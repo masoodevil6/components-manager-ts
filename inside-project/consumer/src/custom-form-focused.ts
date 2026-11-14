@@ -1,5 +1,5 @@
 import {CustomForm} from "component-manager/components/custom-form";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const form = CustomForm({
     prop_customFormGroups: [

@@ -18,7 +18,6 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import type {MethodsConfigType}  from "./Methods";
 // --------------------------------
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon   from "../componentIcon/runtime";
 
 
 /**
@@ -41,7 +40,6 @@ import * as ComponentIcon   from "../componentIcon/runtime";
  *   - body show/hide Ø¨Ø§ mapBoolean(prop_tabSelected == itemTab.id)
  */
 export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTabsStep>>{
-
     constructor(
         config?:  Partial<StructurePropsType & PropsType>,
         methods?: MethodsConfigType<ComponentTabs>,
@@ -392,22 +390,27 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
             return this.renderEmptyContent(attrsDefault);
         }
 
-        const icon = new ComponentIcon.Component(
-            {
-                prop_iconClass: prop_iconClass as any,
-                prop_iconStyles: prop_iconStyles as any,
-                prop_icon: UiIcons.CreateIcon(itemTab.icon as any),
-                prop_iconTitle: itemTab.title as any,
-            } as any,
-            {} as any,
-        );
-
         return CoreReactive.App.section({
             attrs: { ...attrsDefault },
             className: ["text-center", "col-5", "px-0"],
-            children: [
-                icon.getReactiveElement(),
-            ],
+            children: [CoreReactive.App.section({
+                styles: {display: "block", width: "100%"},
+                children: [CoreReactive.App.section({
+                    styles: {display: "block", width: "100%"},
+                    children: [CoreReactive.App.i({
+                        attrsBind: {title: itemTab.title as any},
+                        styles: {outline: "none"},
+                        stylesBind: prop_iconStyles as any,
+                        classBind: [prop_iconClass as any],
+                        on: {
+                            click: (event: Event) => event.preventDefault(),
+                            mouseenter: (event: Event) => event.preventDefault(),
+                            mouseleave: (event: Event) => event.preventDefault(),
+                        },
+                        children: [UiIcons.CreateIcon(itemTab.icon as any)],
+                    })],
+                })],
+            })],
         });
     }
 

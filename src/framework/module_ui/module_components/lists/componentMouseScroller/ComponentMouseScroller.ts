@@ -17,7 +17,6 @@ import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
 // --------------------------------
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
 import {ComponentSidebar} from "../componentSidebar/ComponentSidebar";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
 import {ButtonAction} from "../componentButton/Props";
 
 
@@ -808,6 +807,36 @@ export class ComponentMouseScroller extends ComponentMouseScrollerBase<ReturnTyp
         });
     }
 
+    private renderToolIcon(
+        attrsDefault: PartAttrDefault | undefined,
+        definition: UiIcons.IIconDefinition,
+        onClick: (event: Event) => void,
+    ): CoreReactive.App {
+        const icon = UiIcons.CreateIcon(definition, {
+            size: UtilConst.Sizes.M,
+            primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
+            secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_4),
+        });
+
+        return CoreReactive.App.section({
+            attrs: {...attrsDefault},
+            className: ["mb-1", "d-block"],
+            styles: {cursor: "pointer"},
+            children: [CoreReactive.App.i({
+                styles: {outline: "none"},
+                on: {
+                    click: (event: Event) => {
+                        event.preventDefault();
+                        onClick(event);
+                    },
+                    mouseenter: (event: Event) => event.preventDefault(),
+                    mouseleave: (event: Event) => event.preventDefault(),
+                },
+                children: [icon],
+            })],
+        });
+    }
+
 
     /* ---------------------------------------------
        renderBorderContentToolsContentZoomingIn â€” zoom in icon
@@ -818,28 +847,10 @@ export class ComponentMouseScroller extends ComponentMouseScrollerBase<ReturnTyp
         extra?:        any,
     ): CoreReactive.App {
 
-        const iconInstance = new ComponentIcon(
-            {
-                classList: ["mb-1", "d-block"] as any,
-                styles: { cursor: "pointer" } as any,
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.FilesZoomIn.Definition, {
-                    size: UtilConst.Sizes.M,
-                    primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                    secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_4),
-                }),
-            } as any,
-            {
-                CLICK: (event: any, dataArgs: any, componentArgs: any) => {
-                    const scroller = this._ELEMENT_SCROLLER?.getElement();
-                    const rect = scroller.getBoundingClientRect();
-                    this.fn_scrollerScaleProgress(rect.left, rect.top, -100);
-                },
-            } as any,
-        );
-
-        return CoreReactive.App.section({
-            attrs: { ...attrsDefault },
-            children: [iconInstance.getElement()],
+        return this.renderToolIcon(attrsDefault, UiIcons.Src.FilesZoomIn.Definition, () => {
+            const scroller = this._ELEMENT_SCROLLER?.getElement();
+            const rect = scroller.getBoundingClientRect();
+            this.fn_scrollerScaleProgress(rect.left, rect.top, -100);
         });
     }
 
@@ -853,26 +864,8 @@ export class ComponentMouseScroller extends ComponentMouseScrollerBase<ReturnTyp
         extra?:        any,
     ): CoreReactive.App {
 
-        const iconInstance = new ComponentIcon(
-            {
-                classList: ["mb-1", "d-block"] as any,
-                styles: { cursor: "pointer" } as any,
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.FilesZoomRefresh.Definition, {
-                    size: UtilConst.Sizes.M,
-                    primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                    secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_4),
-                }),
-            } as any,
-            {
-                CLICK: (event: any, dataArgs: any, componentArgs: any) => {
-                    this.pr_setChangeValue(event);
-                },
-            } as any,
-        );
-
-        return CoreReactive.App.section({
-            attrs: { ...attrsDefault },
-            children: [iconInstance.getElement()],
+        return this.renderToolIcon(attrsDefault, UiIcons.Src.FilesZoomRefresh.Definition, (event) => {
+            this.pr_setChangeValue(event);
         });
     }
 
@@ -886,28 +879,10 @@ export class ComponentMouseScroller extends ComponentMouseScrollerBase<ReturnTyp
         extra?:        any,
     ): CoreReactive.App {
 
-        const iconInstance = new ComponentIcon(
-            {
-                classList: ["mb-1", "d-block"] as any,
-                styles: { cursor: "pointer" } as any,
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.FilesZoomOut.Definition, {
-                    size: UtilConst.Sizes.M,
-                    primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                    secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_4),
-                }),
-            } as any,
-            {
-                CLICK: (event: any, dataArgs: any, componentArgs: any) => {
-                    const scroller = this._ELEMENT_SCROLLER?.getElement();
-                    const rect = scroller.getBoundingClientRect();
-                    this.fn_scrollerScaleProgress(rect.left, rect.top, 100);
-                },
-            } as any,
-        );
-
-        return CoreReactive.App.section({
-            attrs: { ...attrsDefault },
-            children: [iconInstance.getElement()],
+        return this.renderToolIcon(attrsDefault, UiIcons.Src.FilesZoomOut.Definition, () => {
+            const scroller = this._ELEMENT_SCROLLER?.getElement();
+            const rect = scroller.getBoundingClientRect();
+            this.fn_scrollerScaleProgress(rect.left, rect.top, 100);
         });
     }
 
@@ -953,26 +928,8 @@ export class ComponentMouseScroller extends ComponentMouseScrollerBase<ReturnTyp
         extra?:        any,
     ): CoreReactive.App {
 
-        const iconInstance = new ComponentIcon(
-            {
-                classList: ["mb-1", "d-block"] as any,
-                styles: { cursor: "pointer" } as any,
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.StatusSun.Definition, {
-                    size: UtilConst.Sizes.M,
-                    primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                    secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_4),
-                }),
-            } as any,
-            {
-                CLICK: (event: any, dataArgs: any, componentArgs: any) => {
-                    this.set("prop_colorMode", MouseScrollerColorMode.LIGHT);
-                },
-            } as any,
-        );
-
-        return CoreReactive.App.section({
-            attrs: { ...attrsDefault },
-            children: [iconInstance.getElement()],
+        return this.renderToolIcon(attrsDefault, UiIcons.Src.StatusSun.Definition, () => {
+            this.set("prop_colorMode", MouseScrollerColorMode.LIGHT);
         });
     }
 
@@ -986,26 +943,8 @@ export class ComponentMouseScroller extends ComponentMouseScrollerBase<ReturnTyp
         extra?:        any,
     ): CoreReactive.App {
 
-        const iconInstance = new ComponentIcon(
-            {
-                classList: ["mb-1", "d-block"] as any,
-                styles: { cursor: "pointer" } as any,
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.StatusMoon.Definition, {
-                    size: UtilConst.Sizes.M,
-                    primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                    secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_4),
-                }),
-            } as any,
-            {
-                CLICK: (event: any, dataArgs: any, componentArgs: any) => {
-                    this.set("prop_colorMode", MouseScrollerColorMode.DARK);
-                },
-            } as any,
-        );
-
-        return CoreReactive.App.section({
-            attrs: { ...attrsDefault },
-            children: [iconInstance.getElement()],
+        return this.renderToolIcon(attrsDefault, UiIcons.Src.StatusMoon.Definition, () => {
+            this.set("prop_colorMode", MouseScrollerColorMode.DARK);
         });
     }
 

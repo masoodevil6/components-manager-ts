@@ -2,7 +2,7 @@ import * as CoreComponents   from "@/core_components";
 import * as CoreEvent        from "@/core_event";
 // --------------------------------
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 // --------------------------------
 import {Props,     PropsType}     from "./Props";
 import {Schemas,   SchemasType}   from "./Schemas";
@@ -57,13 +57,13 @@ export class ComponentInputCheckBoxBase<TWorkflow extends CoreComponents.Compone
 
     protected _COMPONENT_PATTERN = CoreComponents.DefineProp<PropsType & Record<string, any>>({
         ...ComponentStructureTrait.props,
-        ...ComponentLabelTrait.props,
+        ...ComponentLabelTraitDefinition.props,
         ...Props,
     } as any);
 
     protected _COMPONENT_SCHEMA = CoreComponents.DefineSchema<SchemasType, PropsType & Record<string, any>>({
         ...ComponentStructureTrait.schemas,
-        ...ComponentLabelTrait.schemas,
+        ...ComponentLabelTraitDefinition.schemas,
         ...Schemas,
     } as any);
 

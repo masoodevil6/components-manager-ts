@@ -1,9 +1,7 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import * as UtilTools from "@/util_tools";
 import type {StandardStyles} from "@/util_options_std";
 import {Keys} from "../../../module_categories/languages/keys/components/layout";
-import * as ComponentInputSelectOption from "../componentInputSelectOption/runtime";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 const translation = Keys.category.components.layout;
@@ -41,10 +39,12 @@ const columnOptions = Object.values(LayoutColumn).map((value) => ({
     name: value === LayoutColumn.CUSTOM ? "Custom" : value.toLowerCase().replace("_", "-"),
 }));
 
-const columnEditor = UtilTools.Render.ComponentRender.inputSelectOption(
-    ComponentInputSelectOption.Component as any,
-    columnOptions,
-);
+const columnEditor = {
+    OptionComponentSelector: null,
+    OptionComponentOption: {prop_options: columnOptions},
+    OptionComponentLazy: () => import("../componentInputSelectOption/runtime")
+        .then((runtime) => runtime.Component as any),
+};
 
 export type LayoutContentItem = {
     content: unknown;
@@ -63,6 +63,7 @@ export const Props = {
         OptionShow: true,
         OptionComponentSelector: columnEditor.OptionComponentSelector,
         OptionComponentOption: columnEditor.OptionComponentOption,
+        OptionComponentLazy: columnEditor.OptionComponentLazy,
         OptionGroup: PropGroups.layout,
     }),
     prop_layoutClass: Define_ComponentProp<string[]>({

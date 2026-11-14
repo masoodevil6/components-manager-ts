@@ -1,14 +1,14 @@
 import * as CoreComponents from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/inputAcl";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import {Props} from "./Props";
 import type {ExtractSchemasType} from "../../tools/type/TypeHelpers";
 
 export const Schemas = {
     COMPONENT: ComponentStructureTrait.schemas.COMPONENT,
     STRUCTURE: ComponentStructureTrait.schemas.STRUCTURE,
-    ...ComponentLabelTrait.schemas,
+    ...ComponentLabelTraitDefinition.schemas,
     MAIN: {part:"part-input-acl-main", props:[Props.prop_name,Props.prop_value,Props.prop_title,Props.prop_isDisable], name:Keys.category.components.inputAcl.schemas.main.name, description:Keys.category.components.inputAcl.schemas.main.description},
     MENU: {part:"part-input-acl-menu", props:[Props.prop_requestUrl,Props.prop_bodyHeight,Props.prop_bodyTop,Props.prop_isDisable], name:Keys.category.components.inputAcl.schemas.menu.name, description:Keys.category.components.inputAcl.schemas.menu.description},
     SEARCH: {part:"part-input-acl-search", props:[Props.prop_requestTimout], name:Keys.category.components.inputAcl.schemas.search.name, description:Keys.category.components.inputAcl.schemas.search.description},

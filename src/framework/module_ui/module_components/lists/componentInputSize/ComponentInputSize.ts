@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputSizeBase} from "./ComponentInputSizeBase";
 import {PropsConfigType} from "./Props";
@@ -12,14 +11,16 @@ import {MethodsConfigType} from "./Methods";
 import {createInputSizeStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
 import * as ComponentButton from "../componentButton/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
 import {ButtonAction, ButtonSemantic} from "../componentButton/Props";
 
 type Child = {dispose?: () => void; disposeStep?: () => void};
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputSizeValidateRuntime = typeof import("../componentValidate/runtime");
+type InputSizeLabelRuntime = typeof import("../componentLabel/runtime");
+type InputSizeIconRuntime = typeof import("./IconRuntime");
 
 export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof createInputSizeStep>>{
     private static _INSTANCE_COUNT = 0;
@@ -31,6 +32,16 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
     private _SOURCE_VALUE: any = null;
     private _VALUE_UNSUBSCRIBE: (() => void) | null = null;
     private _DISPOSED = false;
+    private _VALIDATE_RUNTIME: InputSizeValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputSizeValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputSizeLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputSizeLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
+    private _ICON_RUNTIME: InputSizeIconRuntime | null = null;
+    private _ICON_RUNTIME_PROMISE: Promise<InputSizeIconRuntime | null> | null = null;
+    private readonly _ICON_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputSize>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputSizeStep());
@@ -45,6 +56,10 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN = [];
         this._INPUT_SIMPLE = null;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._ICON_RUNTIME_PROMISE = null;
+        this._VALIDATOR = null;
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -53,7 +68,7 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         const numberInputStyles = CoreReactive.App.style({children: `.${this._NUMBER_INPUT_CLASS}[type="number"]::-webkit-inner-spin-button, .${this._NUMBER_INPUT_CLASS}[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; } .${this._NUMBER_INPUT_CLASS}[type="number"] { appearance: textfield; -moz-appearance: textfield; }`});
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
             numberInputStyles,
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
         ]});
@@ -63,7 +78,7 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.ICON.part: return this.renderIcon(data);
             case Schemas.INPUT.part: return this.renderInput(data);
@@ -103,16 +118,40 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         const show = data?.prop_labelShow ?? bind.prop_labelShow;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
-        return CoreObservable.App.conditionWhen([show, title, description], (enabled, value, tip) => !!enabled && (!!value || !!tip), () => {
+        return CoreObservable.App.conditionWhen([show, title, description, this._LABEL_RUNTIME_READY], (enabled, value, tip) => !!enabled && (!!value || !!tip), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const props: Record<string, any> = {};
-            for (const key of Object.keys(ComponentLabelTrait.props)) props[key] = data?.[key] ?? bind[key];
+            for (const key of Object.keys(ComponentLabelTraitDefinition.props)) props[key] = data?.[key] ?? bind[key];
             props.classList = ["d-block"];
             props.prop_labelFor = props.prop_labelFor ?? this._INPUT_ID;
             props.styles = CoreObservable.App.computed((custom: Record<string, string>, size: any) => ({...custom, marginBlockEnd: UtilStyle.Css_Margin(size)}), [data?.styles ?? bind.styles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-            const label = ComponentLabelTrait.createLabel(props, {CLICK: () => this.getInput()?.focus()});
+            const label = new runtime.Component(props, {CLICK: () => this.getInput()?.focus()} as any);
             this._CHILDREN.push(label as any);
             return label.getReactiveElement();
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputSizeLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputSize could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private syncValue(value: any): void {
@@ -196,13 +235,18 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         const bind = this._COMPONENT_PROPS_BIND;
         const icon = data?.prop_icon ?? bind.prop_icon;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([icon], (source) => source != null, () => {
+        return CoreObservable.App.conditionWhen([icon, this._ICON_RUNTIME_READY], (source) => source != null, () => {
+            const runtime = this._ICON_RUNTIME;
+            if (!runtime) {
+                void this.loadIconRuntime();
+                return null;
+            }
             const sizeName = CoreConfig.Settings.SizeName.observable();
             const box = CoreObservable.App.computed((size: any) => UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Height(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Padding(size) as any), [sizeName], this.getScope());
             const color = data?.prop_colorIcon ?? bind.prop_colorIcon;
             const colorValue = CoreObservable.App.computed((custom: string | null) => custom || UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1), [color], this.getScope());
-            const iconComponent = new ComponentIcon.Component({
-                prop_icon: CoreObservable.App.computed((definition: any) => UiIcons.CreateIcon(definition, {size: sizeName, primaryColor: colorValue as any}), [icon], this.getScope()) as any,
+            const iconComponent = new runtime.Component({
+                prop_icon: CoreObservable.App.computed((definition: any) => runtime.CreateIcon(definition, {size: sizeName, primaryColor: colorValue as any}), [icon], this.getScope()) as any,
                 styles: CoreObservable.App.computed((value: string) => ({width: value, height: value, flex: "0 0 auto", textAlign: "center"}), [box], this.getScope()) as any,
                 prop_structureStyles: {height: "100%"},
                 prop_iconStyles: CoreObservable.App.computed((value: string) => ({cursor: "pointer", width: value, height: value, lineHeight: value, margin: "auto"}), [box], this.getScope()) as any,
@@ -210,6 +254,25 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
             this._CHILDREN.push(iconComponent as any);
             return iconComponent.getReactiveElement();
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadIconRuntime(): Promise<InputSizeIconRuntime | null> {
+        if (this._ICON_RUNTIME) return Promise.resolve(this._ICON_RUNTIME);
+        if (this._ICON_RUNTIME_PROMISE) return this._ICON_RUNTIME_PROMISE;
+        this._ICON_RUNTIME_PROMISE = import("./IconRuntime")
+            .then((runtime) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._ICON_RUNTIME = runtime;
+                this._ICON_RUNTIME_READY.set(this._ICON_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputSize could not load icon support", error);
+                return null;
+            });
+        return this._ICON_RUNTIME_PROMISE;
     }
 
     private renderButton(data: Record<string, CoreObservable.App<any>>, increment: boolean): CoreReactive.App {
@@ -263,8 +326,13 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         const enabled = data?.prop_hasRules ?? bind.prop_hasRules;
         const rules = data?.prop_listRules ?? bind.prop_listRules;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([enabled, rules, disabled], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
-            const validator = new ComponentValidate.Component({
+        return CoreObservable.App.conditionWhen([enabled, rules, disabled, this._VALIDATE_RUNTIME_READY], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({
                 prop_listRules: rules as any,
                 prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any,
                 prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any,
@@ -272,9 +340,28 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
                 prop_value: CoreObservable.App.computed((value: number | null) => value == null ? "" : String(value), [this._CURRENT_VALUE], this.getScope()) as any,
                 prop_referenceComponent: this,
             } as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement();
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement();
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadValidateRuntime(): Promise<InputSizeValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputSize could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private getBound(value: any): number | null {

@@ -4,7 +4,8 @@ import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import type {ValidatorRule} from "@/util_validators";
 import {Keys} from "../../../module_categories/languages/keys/components/inputJson";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import type {Props as LabelProps} from "../componentLabel/Props";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 const translation = Keys.category.components.inputJson;
@@ -34,4 +35,4 @@ export const Props = {
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof LabelProps>;

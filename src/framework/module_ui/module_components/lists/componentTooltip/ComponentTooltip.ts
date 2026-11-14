@@ -15,7 +15,6 @@ import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {MethodsConfigType}        from "./Methods";
 // --------------------------------
 import * as UiIcons       from "@/ui_icons";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
 import {ComponentFloatMenu} from "../componentFloatMenu/ComponentFloatMenu";
 import {DirectionTypes as FloatMenuDirectionTypes, ShowTypes as FloatMenuShowTypes} from "../componentFloatMenu/Props";
 
@@ -220,15 +219,36 @@ export class ComponentTooltip extends ComponentTooltipBase<ReturnType<typeof cre
             this.getScope(),
         );
 
-        return new ComponentIcon(
-            {
-                prop_icon:       UiIcons.CreateIcon(prop_tooltipIcon ?? UiIcons.Src.SymbolExclumationSquare.Definition),
-                prop_iconClass:  ["position-absolute"],
-                prop_iconStyles:  styles,
-                prop_iconTitle:   prop_tooltipIconTitle,
+        const icon = UiIcons.CreateIcon(prop_tooltipIcon ?? UiIcons.Src.SymbolExclumationSquare.Definition);
+        const iconElement = CoreReactive.App.i({
+            attrs: {...attrsDefault},
+            attrsBind: {title: prop_tooltipIconTitle},
+            styles: {outline: "none"},
+            stylesBind: styles,
+            className: ["position-absolute"],
+            on: {
+                click: (event: Event) => event.preventDefault(),
+                mouseenter: (event: Event) => event.preventDefault(),
+                mouseleave: (event: Event) => event.preventDefault(),
             },
-            {},
-        ).getReactiveElement() as CoreReactive.App;
+            children: [icon],
+        });
+        const iconStructure = CoreReactive.App.component("structure", {
+            className: ["show"],
+            styles: {display: "block"},
+            children: [iconElement],
+        });
+
+        // Keep the established component-icon host and structure layer while
+        // avoiding the full ComponentIcon runtime for this fixed internal icon.
+        return CoreReactive.App.component("icon", {
+            attrs: {...attrsDefault},
+            styles: {display: "block"},
+            stylesBind: {
+                direction: CoreConfig.Settings.DirectionRtl.observable().mapBoolean("rtl", "ltr"),
+            },
+            children: [iconStructure],
+        });
     }
 
 

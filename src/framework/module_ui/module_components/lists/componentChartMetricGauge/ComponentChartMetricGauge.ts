@@ -8,21 +8,25 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {Keys} from "../../../module_categories/languages/keys/components/charts";
 import {ComponentChartMetricGaugeBase} from "./ComponentChartMetricGaugeBase";
-import {ComponentTable} from "../componentTable/ComponentTable";
+import type {ComponentTable} from "../componentTable/ComponentTable";
 import {calculateGauge, type GaugeModel, type MetricBand} from "./Model";
 import {Schemas} from "./Schemas";
 import type {PropsConfigType} from "./Props";
 import type {MethodsConfigType} from "./Methods";
 
+type ChartMetricGaugeTableRuntime = typeof import("../componentTable/runtime");
+
 export class ComponentChartMetricGauge extends ComponentChartMetricGaugeBase {
     private disposed = false;
     private legendTable: ComponentTable | null = null;
+    private legendTableRuntime: ChartMetricGaugeTableRuntime | null = null;
+    private legendTableRuntimePromise: Promise<ChartMetricGaugeTableRuntime> | null = null;
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentChartMetricGauge>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity);
         this.renderComponent(config as any, methods as any, identity?.events ?? null);
     }
     override getElement(): HTMLElement { return super.getElement() as HTMLElement; }
-    dispose(): void { if (!this.disposed) { this.disposed = true; this.legendTable?.dispose(); this.getScope().dispose(); } }
+    dispose(): void { if (!this.disposed) { this.disposed = true; this.legendTable?.dispose(); this.legendTable = null; this.getScope().dispose(); } }
     override renderContentComponent(): CoreReactive.App { return this.executeSchemaPart(Schemas.ROOT.part, {}); }
     override renderManagerComponent(part: string, attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>, extra?: any): CoreReactive.App {
         switch (part) {
@@ -50,7 +54,21 @@ export class ComponentChartMetricGauge extends ComponentChartMetricGaugeBase {
         const legendRows = CoreObservable.App.computed((m: GaugeModel, unit: string) => m.kind === "ready" ? m.bands.map((b) => ({status: b.label, range: `${b.from}–${b.to}${unit ? ` ${unit}` : ""}`})) : [], [model, p.prop_unit], this.getScope());
         const legendHeader = CoreObservable.App.computed((status: string, range: string) => [{id: "status", content: status}, {id: "range", content: range}], [CoreLanguage.App.translate(k.legendStatus), CoreLanguage.App.translate(k.legendRange)], this.getScope());
         const legendStyles = CoreObservable.App.computed((rows: unknown[]) => ({display: rows.length ? "block" : "none", overflowX: "auto"}), [legendRows], this.getScope());
-        this.legendTable = new ComponentTable({prop_header: legendHeader, prop_order: ["status", "range"], prop_data: legendRows, prop_hasColNumber: false, prop_hasColSelector: false, prop_doColSelector: false, prop_tableClass: ["table", "table-sm", "mb-0"], prop_tableItemBodyStyles: {padding: "4px"}, prop_tableItemHeadStyles: {padding: "4px"}} as any);
+        const legendHost = CoreReactive.App.div({attrs: {"data-gauge-legend-host": ""}});
+        const mountLegendTable = () => {
+            if (this.disposed || legendRows.get().length === 0) return;
+            if (!this.legendTableRuntime) {
+                void this.loadLegendTableRuntime().then(mountLegendTable).catch((error) => {
+                    if (!this.disposed) console.error("ComponentChartMetricGauge could not load legend table", error);
+                });
+                return;
+            }
+            if (this.legendTable) return;
+            this.legendTable = new this.legendTableRuntime.Component({prop_header: legendHeader, prop_order: ["status", "range"], prop_data: legendRows, prop_hasColNumber: false, prop_hasColSelector: false, prop_doColSelector: false, prop_tableClass: ["table", "table-sm", "mb-0"], prop_tableItemBodyStyles: {padding: "4px"}, prop_tableItemHeadStyles: {padding: "4px"}} as any);
+            legendHost.getElement().replaceChildren(this.legendTable.getElement());
+        };
+        legendRows.subscribe(mountLegendTable, this.getScope());
+        mountLegendTable();
         const scaleStart = CoreObservable.App.computed((m: GaugeModel, min: number | null, unit: string) => m.kind === "ready" ? `${min}${unit ? ` ${unit}` : ""}` : "", [model, p.prop_min, p.prop_unit], this.getScope());
         const scaleEnd = CoreObservable.App.computed((m: GaugeModel, max: number | null, unit: string) => m.kind === "ready" ? `${max}${unit ? ` ${unit}` : ""}` : "", [model, p.prop_max, p.prop_unit], this.getScope());
         return CoreReactive.App.section({attrs: {...attrs}, classBind: [data.prop_chartClass ?? p.prop_chartClass], stylesBind: data.prop_chartStyles ?? p.prop_chartStyles, children: [
@@ -58,9 +76,25 @@ export class ComponentChartMetricGauge extends ComponentChartMetricGaugeBase {
             CoreReactive.App.div({className: ["small", "mt-1"], attrs: {"data-gauge-assessment": ""}, children: [assessment]}),
             this.executeSchemaPart(Schemas.CHART.part, {}),
             CoreReactive.App.div({className: ["small", "text-muted", "d-flex", "justify-content-between"], styles: {direction: "ltr"}, children: [CoreReactive.App.span({children: [scaleStart]}), CoreReactive.App.span({children: [scaleEnd]})]}),
-            CoreReactive.App.div({className: ["small", "mt-2"], attrs: {"data-gauge-legend": ""}, stylesBind: legendStyles, children: [this.legendTable.getElement()]}),
+            CoreReactive.App.div({className: ["small", "mt-2"], attrs: {"data-gauge-legend": ""}, stylesBind: legendStyles, children: [legendHost]}),
         ]});
     }
+
+    private loadLegendTableRuntime(): Promise<ChartMetricGaugeTableRuntime> {
+        if (!this.legendTableRuntimePromise) {
+            this.legendTableRuntimePromise = import("../componentTable/runtime")
+                .then((runtime) => {
+                    this.legendTableRuntime = runtime;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this.legendTableRuntimePromise = null;
+                    throw error;
+                });
+        }
+        return this.legendTableRuntimePromise;
+    }
+
     private renderChart(attrs: PartAttrDefault): CoreReactive.App {
         const p = this._COMPONENT_PROPS_BIND;
         const svg = CoreReactive.App.svg({attrs: {...attrs, viewBox: "0 0 300 34", "aria-hidden": "true", focusable: "false"}, styles: {width: "100%", height: "34px", display: "block", direction: "ltr"}});

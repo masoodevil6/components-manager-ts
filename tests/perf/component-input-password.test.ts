@@ -27,11 +27,13 @@ describe("ComponentInputPassword", () => {
         expect(form.children[0].tagName.toLowerCase()).toBe("component-icon");
         expect(form.children[1].tagName.toLowerCase()).toBe("component-input-simple");
         expect(form.children[2].tagName.toLowerCase()).toBe("component-icon");
+        expect(form.children[0].querySelector("svg")).not.toBeNull();
+        expect(form.children[2].querySelector("svg")).not.toBeNull();
         expect(root.querySelectorAll("input")).toHaveLength(1);
 
         const input = root.querySelector("input") as HTMLInputElement;
         expect(input.type).toBe("password");
-        expect(input.name).toBe("password[value]");
+        expect(input.name).toBe("password");
         expect(input.value).toBe("initial-secret");
 
         input.focus();
@@ -43,10 +45,16 @@ describe("ComponentInputPassword", () => {
         input.blur();
         expect(blur).toHaveBeenCalledTimes(1);
 
+        const focusCountBeforeIconClick = focus.mock.calls.length;
+        (form.children[0].querySelector("i") as HTMLElement).click();
+        expect(focus).toHaveBeenCalledTimes(focusCountBeforeIconClick + 1);
+
         const visibility = form.children[2].querySelector("i") as HTMLElement;
+        const visibilitySvgBefore = visibility.querySelector("svg")?.innerHTML;
         visibility.click();
         expect(input.type).toBe("text");
         expect(input.value).toBe("new-secret");
+        expect(visibility.querySelector("svg")?.innerHTML).not.toBe(visibilitySvgBefore);
 
         password.dispose();
     });

@@ -58,9 +58,12 @@ const createScenario = (
                         if (!host) throw new Error("The first editor row is unavailable.");
                         host.dispatchEvent(new MouseEvent("mouseenter"));
                     },
-                    waitForReady() {
-                        return Promise.all(creators
+                    async waitForReady() {
+                        await Promise.all(creators
                             .map((creator) => (creator as any)._EDIT_RUNTIME_PROMISE as Promise<unknown> | null)
+                            .filter((promise): promise is Promise<unknown> => promise !== null));
+                        await Promise.all(creators
+                            .map((creator) => (creator as any)._OPTIONS_BORDER_LOAD as Promise<unknown> | null)
                             .filter((promise): promise is Promise<unknown> => promise !== null));
                     },
                     validate() {

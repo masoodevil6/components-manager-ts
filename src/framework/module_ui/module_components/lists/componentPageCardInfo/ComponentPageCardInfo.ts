@@ -10,7 +10,7 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import * as ComponentBorder from "../componentBorder/runtime";
 import * as ComponentButton from "../componentButton/runtime";
 import {ButtonAction, ButtonSemantic, ButtonVariants} from "../componentButton/Props";
-import * as ComponentIcon from "../componentIcon/runtime";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
 import {ComponentPageCardInfoBase} from "./ComponentPageCardInfoBase";
 import {PropsConfigType} from "./Props";
 import {Schemas} from "./Schemas";
@@ -149,17 +149,19 @@ export class ComponentPageCardInfo extends ComponentPageCardInfoBase<ReturnType<
             (value) => value != null,
             () => {
                 const boxSize = CoreObservable.App.computed((value: number) => `${value}px`, [size], this.getScope());
-                const child = new ComponentIcon.Component({
-                    prop_icon: UiIcons.CreateIcon(definition as any, {size: size as any, primaryColor: color as any}),
-                    styles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [boxSize], this.getScope()) as any,
-                    prop_structureStyles: {height: "100%"},
-                    prop_iconClass: ["d-block"],
-                    prop_iconStyles: CoreObservable.App.computed((box: string, iconColor: string) => ({margin: "auto", width: box, height: box, color: iconColor}), [boxSize, color], this.getScope()) as any,
-                } as any);
-                this._CHILDREN.push(child as any);
+                const iconElement = renderInlineIcon(
+                    UiIcons.CreateIcon(definition as any, {size: size as any, primaryColor: color as any}) as any,
+                    {
+                        attrs: {"data-part-name": "part-component"},
+                        containerStyles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [boxSize], this.getScope()),
+                        structureStyles: {height: "100%"},
+                        iconClass: ["d-block"],
+                        iconStyles: CoreObservable.App.computed((box: string, iconColor: string) => ({margin: "auto", width: box, height: box, color: iconColor}), [boxSize, color], this.getScope()),
+                    },
+                );
                 return CoreReactive.App.section({
                     attrs: {...attrs},
-                    children: [child.getReactiveElement() as CoreReactive.App],
+                    children: [iconElement],
                 });
             },
             () => null,

@@ -8,10 +8,13 @@
 
 ```ts
 import {Table} from "component-manager/components/table";
+import "component-manager/styles.css";
 
 const table = Table({prop_data: []});
 document.body.appendChild(table.getElement());
 ```
+
+ورودی‌های ESM جاوااسکریپت و فایل CSS جداگانه‌اند؛ `component-manager/styles.css` را یک‌بار در ورودی برنامه اضافه کنید. برای قرارداد کامل بسته و تست tarball به [راهنمای نصب بسته](./package.md) مراجعه کنید.
 
 مسیرهای قدیمی `component-manager/button`، `component-manager/progress-linear` و `component-manager/json-tree` همچنان پشتیبانی می‌شوند.
 

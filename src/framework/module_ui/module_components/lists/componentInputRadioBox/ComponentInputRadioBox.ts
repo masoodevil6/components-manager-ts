@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputRadioBoxBase} from "./ComponentInputRadioBoxBase";
 import {PropsConfigType, RadioBoxDirection, RadioOptionItem} from "./Props";
@@ -11,15 +10,20 @@ import {Schemas} from "./Schemas";
 import {MethodsConfigType} from "./Methods";
 import {createInputRadioBoxStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
 import * as ComponentElementPosition from "../componentElementPosition/runtime";
 import * as ComponentRecyclerView from "../componentRecyclerView/runtime";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as RadioSelectedIcon} from "../../../module_icons/src/shapeCircle/Definition";
 
 type Child = {dispose?: () => void; disposeStep?: () => void};
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type RadioBoxValidateRuntime = {
+    Validate: typeof import("../componentValidate/runtime");
+};
+type RadioBoxLabelRuntime = typeof import("../componentLabel/runtime");
 
 export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnType<typeof createInputRadioBoxStep>>{
     private readonly _CHILDREN: Child[] = [];
@@ -30,6 +34,14 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
     private _SELECTION_UNSUBSCRIBE: (() => void) | null = null;
     private _INITIAL_CALLBACK_FIRED = false;
     private _DISPOSED = false;
+    private readonly _VALIDATE_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(false);
+    private _VALIDATE_RUNTIME: RadioBoxValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<RadioBoxValidateRuntime> | null = null;
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: RadioBoxLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<RadioBoxLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputRadioBox>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputRadioBoxStep());
@@ -47,13 +59,17 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
         if (this._VALIDATE_CHILD?.dispose) this._VALIDATE_CHILD.dispose();
         else this._VALIDATE_CHILD?.disposeStep?.();
         this._VALIDATE_CHILD = null;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._VALIDATE_CONTENT.set(null);
+        this._VALIDATOR = null;
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
         ]});
@@ -63,7 +79,7 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.OPTIONS.part: return this.renderOptions(attrsDefault, data);
             case Schemas.OPTION.part: return this.renderOption(attrsDefault, extra);
@@ -81,14 +97,38 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
         const bind = this._COMPONENT_PROPS_BIND;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const show = data?.prop_labelShow ?? bind.prop_labelShow;
-        return CoreObservable.App.conditionWhen([show, title], (isShown: boolean, value: string | null) =>
+        return CoreObservable.App.conditionWhen([show, title, this._LABEL_RUNTIME_READY], (isShown: boolean, value: string | null) =>
             !!isShown && typeof value === "string" && value.trim().length > 0, () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const labelProps: Record<string, any> = {};
-            for (const name of Object.keys(ComponentLabelTrait.props)) labelProps[name] = data?.[name] ?? bind[name];
-            const label = ComponentLabelTrait.createLabel(labelProps, {}, {unique: (this as any)._COMPONENT_STEP?.label?.click ?? undefined});
+            for (const name of Object.keys(ComponentLabelTraitDefinition.props)) labelProps[name] = data?.[name] ?? bind[name];
+            const label = new runtime.Component(labelProps, {}, {unique: (this as any)._COMPONENT_STEP?.label?.click ?? undefined});
             this._CHILDREN.push(label as any);
             return label.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<RadioBoxLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputRadioBox could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private renderForm(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -207,7 +247,7 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
         const iconSize = this.getRadioGlyphSize();
         const icon = CoreObservable.App.computed((isSelected: boolean, custom: any, size: any) => {
             if (!isSelected) return null;
-            const iconInstance = custom ?? UiIcons.CreateIcon(UiIcons.Src.ShapeCircle.Definition, {size, primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1)});
+            const iconInstance = custom ?? createInlineIconSvg(RadioSelectedIcon, {size, primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1)});
             const svg = (iconInstance as any)?.getElement?.() as SVGSVGElement | undefined;
             if (svg) {
                 svg.style.position = "absolute";
@@ -225,17 +265,16 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
             width: UtilStyle.Css_IconSize(size),
             height: UtilStyle.Css_IconSize(size),
         }), [this._COMPONENT_PROPS_BIND.prop_iconStyles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-        const child = new ComponentIcon.Component({
-            prop_structureClass: ["w-100"],
-            prop_structureStyles: {width: "100%", height: "100%"},
-            prop_icon: icon as any, prop_iconClass: this._COMPONENT_PROPS_BIND.prop_iconClass, prop_iconStyles: iconStyles as any,
-        } as any);
-        this._OPTION_CHILDREN.push(child as any);
+        const child = CoreReactive.App.i({
+            stylesBind: iconStyles as any,
+            classBind: [this._COMPONENT_PROPS_BIND.prop_iconClass as any],
+            children: [icon as any],
+        });
         const position = new ComponentElementPosition.Component({
             prop_positionClass: ["d-block"],
             prop_positionStyles: {width: "100%", height: "100%"},
             prop_positionType: "relative" as any,
-            prop_content: child.getReactiveElement(),
+            prop_content: child as any,
         } as any);
         this._OPTION_CHILDREN.push(position as any);
         const element = position.getElement() as HTMLElement;
@@ -347,20 +386,44 @@ export class ComponentInputRadioBox extends ComponentInputRadioBoxBase<ReturnTyp
         const bind = this._COMPONENT_PROPS_BIND;
         const rules = data?.prop_listRules ?? bind.prop_listRules;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([rules, disabled], (list: any[], isDisabled: boolean) => Array.isArray(list) && list.length > 0 && !isDisabled,
+        return CoreObservable.App.conditionWhen([rules, disabled, this._VALIDATE_RUNTIME_READY], (list: any[], isDisabled: boolean) => Array.isArray(list) && list.length > 0 && !isDisabled,
             () => {
-                const child = new ComponentValidate.Component({prop_listRules: rules as any, prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any,
-                    prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any,
-                    prop_title: CoreObservable.App.computed((title: string, label: string) => title || label || "", [data?.prop_title ?? bind.prop_title, data?.prop_labelTitle ?? bind.prop_labelTitle], this.getScope()) as any,
-                    prop_value: this._CURRENT_SELECTION as any, prop_referenceComponent: this} as any);
-                if (this._VALIDATE_CHILD?.dispose) this._VALIDATE_CHILD.dispose();
-                else this._VALIDATE_CHILD?.disposeStep?.();
-                this._VALIDATE_CHILD = child as any;
-                const element = child.getElement() as HTMLElement;
-                element.setAttribute("data-part-name", attrs["data-part-name"] ?? Schemas.VALIDATE.part);
-                if (attrs.id) element.id = attrs.id;
-                return element as any as CoreReactive.App;
+                if (!this._VALIDATE_RUNTIME) {
+                    this.ensureValidateRuntime();
+                    return this._VALIDATE_CONTENT;
+                }
+                if (!this._VALIDATE_CONTENT.get()) {
+                    const child = new this._VALIDATE_RUNTIME.Validate.Component({prop_listRules: rules as any, prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any,
+                        prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any,
+                        prop_title: CoreObservable.App.computed((title: string, label: string) => title || label || "", [data?.prop_title ?? bind.prop_title, data?.prop_labelTitle ?? bind.prop_labelTitle], this.getScope()) as any,
+                        prop_value: this._CURRENT_SELECTION as any, prop_referenceComponent: this} as any);
+                    this._VALIDATOR = child;
+                    if (this._VALIDATE_CHILD?.dispose) this._VALIDATE_CHILD.dispose();
+                    else this._VALIDATE_CHILD?.disposeStep?.();
+                    this._VALIDATE_CHILD = child as any;
+                    const element = child.getElement() as HTMLElement;
+                    element.setAttribute("data-part-name", attrs["data-part-name"] ?? Schemas.VALIDATE.part);
+                    if (attrs.id) element.id = attrs.id;
+                    this._VALIDATE_CONTENT.set(element as any as CoreReactive.App);
+                }
+                return this._VALIDATE_CONTENT;
             }, () => null, this.getScope()) as any;
+    }
+
+    private ensureValidateRuntime(): void {
+        if (this._DISPOSED || this._VALIDATE_RUNTIME || this._VALIDATE_RUNTIME_PROMISE) return;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime").then((Validate) => {
+            const runtime = {Validate};
+            if (!this._DISPOSED) this._VALIDATE_RUNTIME = runtime;
+            this._VALIDATE_RUNTIME_READY.set(true);
+            return runtime;
+        }).catch((error) => {
+            this._VALIDATE_RUNTIME_PROMISE = null;
+            throw error;
+        });
+        void this._VALIDATE_RUNTIME_PROMISE.catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentInputRadioBox could not load its validation runtime", error);
+        });
     }
 
     private selectItem(event: Event, option: RadioOptionItem, index: number): void {

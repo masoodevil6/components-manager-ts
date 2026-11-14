@@ -15,7 +15,7 @@ import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import type {ColumnItem}       from "../componentInputListSelector/Props";
 // --------------------------------
-import {ComponentInputListSelector} from "../componentInputListSelector/ComponentInputListSelector";
+type InputListSelectorRuntime = typeof import("../componentInputListSelector/runtime");
 import * as UiIcons     from "@/ui_icons";
 import * as UtilConst   from "@/util_consts";
 import * as UtilStyle   from "@/util_styles";
@@ -35,6 +35,10 @@ import * as UtilStyle   from "@/util_styles";
  *   identity â€” { unique?, emit?, events? }
  */
 export class ComponentTable extends ComponentTableBase<ReturnType<typeof createTableStep>>{
+    private _INPUT_LIST_SELECTOR_RUNTIME: InputListSelectorRuntime | null = null;
+    private _INPUT_LIST_SELECTOR_RUNTIME_PROMISE: Promise<InputListSelectorRuntime | null> | null = null;
+    private readonly _INPUT_LIST_SELECTOR_RUNTIME_READY = new CoreObservable.App(0);
+    private _DISPOSED = false;
 
     constructor(
         config?:  Partial<StructurePropsType & PropsConfigType>,
@@ -58,6 +62,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
 
 
     dispose(): void {
+        this._DISPOSED = true;
         this.disposeStep();
     }
 
@@ -610,16 +615,22 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const prop_colorIconColumnSelector = data?.["prop_colorIconColumnSelector"] ?? bind.prop_colorIconColumnSelector;
 
         return CoreObservable.App.conditionWhen(
-            [prop_hasColSelector, prop_order, prop_header, prop_backgroundColorIconColumnSelector, prop_colorIconColumnSelector],
+            [prop_hasColSelector, prop_order, prop_header, prop_backgroundColorIconColumnSelector, prop_colorIconColumnSelector, this._INPUT_LIST_SELECTOR_RUNTIME_READY],
             (hasColSelector) => hasColSelector === true,
             () => {
+                const runtime = this._INPUT_LIST_SELECTOR_RUNTIME;
+                if (!runtime) {
+                    void this.loadInputListSelectorRuntime();
+                    return null;
+                }
+
                 const columnsArr = CoreObservable.App.computed(
                     (order: string[], header: TableHeaderItem[]) => this.fn_onGetColumnsSelector(order, header),
                     [prop_order, prop_header],
                     this.getScope(),
                 );
 
-                const listSelector = new ComponentInputListSelector(
+                const listSelector = new runtime.Component(
                     {
                         classList: [],
                         styles: {},
@@ -656,6 +667,27 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
             },
             this.getScope(),
         ) as any;
+    }
+
+    private loadInputListSelectorRuntime(): Promise<InputListSelectorRuntime | null> {
+        if (this._INPUT_LIST_SELECTOR_RUNTIME) return Promise.resolve(this._INPUT_LIST_SELECTOR_RUNTIME);
+        if (this._INPUT_LIST_SELECTOR_RUNTIME_PROMISE) return this._INPUT_LIST_SELECTOR_RUNTIME_PROMISE;
+
+        this._INPUT_LIST_SELECTOR_RUNTIME_PROMISE = import("../componentInputListSelector/runtime")
+            .then((runtime) => {
+                this._INPUT_LIST_SELECTOR_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._INPUT_LIST_SELECTOR_RUNTIME = runtime;
+                this._INPUT_LIST_SELECTOR_RUNTIME_READY.set(this._INPUT_LIST_SELECTOR_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._INPUT_LIST_SELECTOR_RUNTIME_PROMISE = null;
+                console.error("ComponentTable could not load column selector support", error);
+                return null;
+            });
+
+        return this._INPUT_LIST_SELECTOR_RUNTIME_PROMISE;
     }
 
 

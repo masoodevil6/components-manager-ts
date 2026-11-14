@@ -27,6 +27,7 @@ beforeAll(() => {
     // Keep Node's native performance — jsdom's Performance.now() has a recursion bug
     globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
         setTimeout(() => cb(performance.now()), 16)) as any;
+    globalThis.cancelAnimationFrame = ((handle: number) => clearTimeout(handle as any)) as any;
 
     globalThis.document.addEventListener = dom.window.document.addEventListener.bind(dom.window.document);
     globalThis.document.removeEventListener = dom.window.document.removeEventListener.bind(dom.window.document);

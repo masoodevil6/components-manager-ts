@@ -15,8 +15,10 @@ import {ComponentTooltipTrait}  from "../../traits/componentTooltipTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 // --------------------------------
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
-import {ComponentMenuMore} from "../componentMenuMore/ComponentMenuMore";
-import {MenuMoreOrientation, type MenuMoreItem} from "../componentMenuMore/Props";
+import type {ComponentMenuMore} from "../componentMenuMore/ComponentMenuMore";
+import type {MenuMoreItem} from "../componentMenuMore/Props";
+
+type LabelMenuMoreRuntime = typeof import("../componentMenuMore/runtime");
 
 
 /**
@@ -52,6 +54,10 @@ import {MenuMoreOrientation, type MenuMoreItem} from "../componentMenuMore/Props
  */
 export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createLabelStep>>{
     private _MENU_MORE: ComponentMenuMore | null = null;
+    private _MENU_MORE_RUNTIME: LabelMenuMoreRuntime | null = null;
+    private _MENU_MORE_RUNTIME_PROMISE: Promise<LabelMenuMoreRuntime> | null = null;
+    private readonly _MENU_MORE_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private _DISPOSED = false;
 
 
     constructor(
@@ -80,8 +86,12 @@ export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createL
        Tooltip Ø¨Ø¯ÙˆÙ† listener JS Ø§Ø³Øª â€” ÙÙ‚Ø· Event Tree Ù¾Ø§Ú© Ù…ÛŒâ€ŒØ´ÙˆØ¯
     --------------------------------------------- */
     dispose(): void {
+        this._DISPOSED = true;
         this._MENU_MORE?.dispose();
         this._MENU_MORE = null;
+        this._MENU_MORE_RUNTIME = null;
+        this._MENU_MORE_RUNTIME_PROMISE = null;
+        this._MENU_MORE_CONTENT.set(null);
         this.disposeStep();
     }
 
@@ -378,44 +388,7 @@ export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createL
             [groups],
             (groupList: LabelGroup[] | null) => Array.isArray(groupList) && groupList.length > 0,
             () => {
-                if (!this._MENU_MORE) {
-                    this._MENU_MORE = new ComponentMenuMore(
-                        {
-                            prop_orientation: MenuMoreOrientation.HORIZONTAL,
-                            prop_isFullWidth: false,
-                            prop_items: displayItems as any,
-                            prop_menuBorder: false,
-                            styles: {
-                                display: "flex",
-                                alignItems: "center",
-                                width: "fit-content",
-                                maxWidth: "100%",
-                                minWidth: "0",
-                                flex: "0 0 auto",
-                            },
-                        } as any,
-                        {
-                            SELECT_ITEM: (event, dataArgs) => {
-                                event.stopPropagation();
-                                const item = dataArgs?.ITEM as MenuMoreItem | undefined;
-                                if (!item) return;
-                                const availableGroups = groups.get() as LabelGroup[] | null;
-                                const selectedGroup = availableGroups?.find((group) => group.id === item.id);
-                                if (!selectedGroup) return;
-                                const previousGroupId = selected.get() as string | null;
-                                this.set("prop_labelGroupSelected", selectedGroup.id);
-                                if (previousGroupId !== selectedGroup.id) {
-                                    this.executeMethod("CHANGE_GROUP", event, { GROUP: selectedGroup });
-                                }
-                                this.executeMethod("SELECT_MENU_ITEM", event, {
-                                    ITEM: selectedGroup,
-                                    PARENT: dataArgs?.PARENT ?? null,
-                                });
-                            },
-                        } as any,
-                    );
-                }
-
+                void this.loadMenuMoreRuntime(displayItems, groups, selected).catch(() => undefined);
                 return CoreReactive.App.section({
                     attrs: { ...attrsDefault },
                     styles: {
@@ -426,12 +399,83 @@ export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createL
                         zIndex: String(UtilStyle.Css_ZIndex(UtilConst.ZIndex.tools_position)),
                     },
                     on: { click: (event: Event) => event.stopPropagation() },
-                    children: [this._MENU_MORE.getReactiveElement() as CoreReactive.App],
+                    children: [this._MENU_MORE_CONTENT],
                 });
             },
             () => null,
             this.getScope(),
         ) as any;
+    }
+
+    private loadMenuMoreRuntime(
+        displayItems: CoreObservable.App<any>,
+        groups: CoreObservable.App<any>,
+        selected: CoreObservable.App<any>,
+    ): Promise<LabelMenuMoreRuntime> {
+        if (this._MENU_MORE_RUNTIME) {
+            this.mountMenuMore(displayItems, groups, selected, this._MENU_MORE_RUNTIME);
+            return Promise.resolve(this._MENU_MORE_RUNTIME);
+        }
+        if (!this._MENU_MORE_RUNTIME_PROMISE) {
+            this._MENU_MORE_RUNTIME_PROMISE = import("../componentMenuMore/runtime")
+                .then((runtime) => {
+                    this._MENU_MORE_RUNTIME = runtime;
+                    this.mountMenuMore(displayItems, groups, selected, runtime);
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._MENU_MORE_RUNTIME_PROMISE = null;
+                    if (!this._DISPOSED) console.error("ComponentLabel could not load group menu support", error);
+                    throw error;
+                });
+        }
+        return this._MENU_MORE_RUNTIME_PROMISE;
+    }
+
+    private mountMenuMore(
+        displayItems: CoreObservable.App<any>,
+        groups: CoreObservable.App<any>,
+        selected: CoreObservable.App<any>,
+        runtime: LabelMenuMoreRuntime,
+    ): void {
+        const availableGroups = groups.get() as LabelGroup[] | null;
+        if (this._DISPOSED || this._MENU_MORE || !Array.isArray(availableGroups) || availableGroups.length === 0) return;
+        this._MENU_MORE = new runtime.Component(
+            {
+                prop_orientation: runtime.MenuMoreOrientation.HORIZONTAL,
+                prop_isFullWidth: false,
+                prop_items: displayItems as any,
+                prop_menuBorder: false,
+                styles: {
+                    display: "flex",
+                    alignItems: "center",
+                    width: "fit-content",
+                    maxWidth: "100%",
+                    minWidth: "0",
+                    flex: "0 0 auto",
+                },
+            } as any,
+            {
+                SELECT_ITEM: (event, dataArgs) => {
+                    event.stopPropagation();
+                    const item = dataArgs?.ITEM as MenuMoreItem | undefined;
+                    if (!item) return;
+                    const availableGroups = groups.get() as LabelGroup[] | null;
+                    const selectedGroup = availableGroups?.find((group) => group.id === item.id);
+                    if (!selectedGroup) return;
+                    const previousGroupId = selected.get() as string | null;
+                    this.set("prop_labelGroupSelected", selectedGroup.id);
+                    if (previousGroupId !== selectedGroup.id) {
+                        this.executeMethod("CHANGE_GROUP", event, { GROUP: selectedGroup });
+                    }
+                    this.executeMethod("SELECT_MENU_ITEM", event, {
+                        ITEM: selectedGroup,
+                        PARENT: dataArgs?.PARENT ?? null,
+                    });
+                },
+            } as any,
+        );
+        this._MENU_MORE_CONTENT.set(this._MENU_MORE.getReactiveElement() as CoreReactive.App);
     }
 
 

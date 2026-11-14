@@ -3,32 +3,79 @@ import * as CoreLanguage from "@/core_languages";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
 import * as UtilConst from "@/util_consts";
-import * as UtilOptionsStd from "@/util_options_std";
 import * as UtilStyle from "@/util_styles";
+import type * as UtilOptionsStdTypes from "@/util_options_std";
 import * as ComponentStructure from "../componentStructure/runtime";
-import * as ComponentInputGroup from "../componentInputGroup/runtime";
-import * as ComponentInputSelectOption from "../componentInputSelectOption/runtime";
-import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentSelectCustomSimple from "../componentSelectCustomSimple/runtime";
-import * as ComponentInputColor from "../componentInputColor/runtime";
-import * as ComponentBorder from "../componentBorder/runtime";
 import * as ComponentCollapse from "../componentCollapse/runtime";
-import {colorSelector} from "../componentInputColor/Props";
-import {Keys} from "../../../module_categories/languages/keys/components/basic";
+import {Keys} from "../../../module_categories/languages/keys/components/basic/styles";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {Props, PropsType, PropsConfigType} from "./Props";
 import {Schemas} from "./Schemas";
 import {Definition} from "./Definition";
+import {createCssStyles} from "../componentElementCreator/CssStyleRuntime";
+
+const STYLE_GROUP = Object.freeze({
+  BORDER: "border",
+  MARGIN: "margin",
+  PADDING: "padding",
+  BORDER_RADIUS: "borderRadius",
+  COLORS: "colors",
+  ELEMENT_SIZE: "elementSize",
+  TEXT: "text",
+});
+
+const STYLE_PROPERTY_GROUPS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  [STYLE_GROUP.BORDER, [
+    "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+    "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+    "border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
+  ]],
+  [STYLE_GROUP.MARGIN, ["margin-top", "margin-right", "margin-bottom", "margin-left"]],
+  [STYLE_GROUP.PADDING, ["padding-top", "padding-right", "padding-bottom", "padding-left"]],
+  [STYLE_GROUP.BORDER_RADIUS, [
+    "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius",
+  ]],
+  [STYLE_GROUP.COLORS, ["background-color", "color"]],
+  [STYLE_GROUP.ELEMENT_SIZE, ["height", "width"]],
+  [STYLE_GROUP.TEXT, ["font-size", "line-height", "text-align", "font-weight", "text-decoration", "text-transform"]],
+];
+
+const STYLE_PROPERTY_GROUP = new Map(
+  STYLE_PROPERTY_GROUPS.flatMap(([groupKey, properties]) => properties.map((property) => [property, groupKey] as const)),
+);
+const STYLE_GROUP_TITLES: Record<string, string> = {
+  [STYLE_GROUP.BORDER]: "Border",
+  [STYLE_GROUP.MARGIN]: "Margin",
+  [STYLE_GROUP.PADDING]: "Padding",
+  [STYLE_GROUP.BORDER_RADIUS]: "Border radius",
+  [STYLE_GROUP.COLORS]: "Colors",
+  [STYLE_GROUP.ELEMENT_SIZE]: "Element size",
+  [STYLE_GROUP.TEXT]: "Text",
+};
+const STYLE_GROUP_ORDER = [
+  STYLE_GROUP.MARGIN,
+  STYLE_GROUP.BORDER,
+  STYLE_GROUP.PADDING,
+  STYLE_GROUP.ELEMENT_SIZE,
+  STYLE_GROUP.BORDER_RADIUS,
+  STYLE_GROUP.COLORS,
+  STYLE_GROUP.TEXT,
+];
 
 type ComponentStylesPropsType = StructurePropsType & PropsType;
 type ComponentStylesConfigType = StructurePropsType & PropsConfigType;
-const STYLE_GROUP_SIZE_ELEMENT_KEY = UtilOptionsStd.Group.ElementSize.Key;
-const INPUT_COMPONENTS = {
-  InputGroup: ComponentInputGroup.Component,
-  InputSimple: ComponentInputSimple.Component,
-  SelectCustomSimple: ComponentSelectCustomSimple.Component,
+type ComponentStylesOptionGroups = typeof import("@/util_options_std/group");
+type ComponentStylesEditorRuntime = {
+  Border: typeof import("../componentBorder/runtime");
+  InputGroup: typeof import("../componentInputGroup/runtime");
+  InputSelectOption: typeof import("../componentInputSelectOption/runtime");
+  InputSimple: typeof import("../componentInputSimple/runtime");
+  SelectCustomSimple: typeof import("../componentSelectCustomSimple/runtime");
+  InputColor: typeof import("../componentInputColor/runtime");
+  OptionGroups: ComponentStylesOptionGroups;
 };
+const STYLE_GROUP_SIZE_ELEMENT_KEY = STYLE_GROUP.ELEMENT_SIZE;
 
 export class ComponentStyles extends ComponentStructure.Component {
   protected override _COMPONENT_DEFINITION = Definition;
@@ -47,12 +94,15 @@ export class ComponentStyles extends ComponentStructure.Component {
   } as any);
 
   private readonly _STYLE_GROUP_EDITORS: any[] = [];
-  private readonly _STYLE_GROUP_BORDERS: InstanceType<typeof ComponentBorder.Component>[] = [];
+  private readonly _STYLE_GROUP_BORDERS: InstanceType<ComponentStylesEditorRuntime["Border"]["Component"]>[] = [];
   private readonly _STYLE_GROUP_COLLAPSES = new Map<string, ComponentCollapse.Component>();
-  private _PREVIEW_MARGIN_BOX: InstanceType<typeof ComponentBorder.Component> | null = null;
-  private _PREVIEW_BORDER_BOX: InstanceType<typeof ComponentBorder.Component> | null = null;
-  private _PREVIEW_PADDING_BOX: InstanceType<typeof ComponentBorder.Component> | null = null;
-  private _PREVIEW_CONTENT_BOX: InstanceType<typeof ComponentBorder.Component> | null = null;
+  private _EDITOR_RUNTIME: ComponentStylesEditorRuntime | null = null;
+  private _EDITOR_RUNTIME_PROMISE: Promise<ComponentStylesEditorRuntime> | null = null;
+  private _DISPOSED = false;
+  private _PREVIEW_MARGIN_BOX: CoreReactive.App | null = null;
+  private _PREVIEW_BORDER_BOX: CoreReactive.App | null = null;
+  private _PREVIEW_PADDING_BOX: CoreReactive.App | null = null;
+  private _PREVIEW_CONTENT_BOX: CoreReactive.App | null = null;
 
   constructor(
     config?: Partial<ComponentStylesConfigType>,
@@ -64,19 +114,17 @@ export class ComponentStyles extends ComponentStructure.Component {
   }
 
   dispose(): void {
+    this._DISPOSED = true;
+    this._EDITOR_RUNTIME_PROMISE = null;
     for (const editor of this._STYLE_GROUP_EDITORS) editor?.dispose?.();
     this._STYLE_GROUP_EDITORS.length = 0;
     for (const collapse of this._STYLE_GROUP_COLLAPSES.values()) collapse.dispose();
     this._STYLE_GROUP_COLLAPSES.clear();
     for (const border of this._STYLE_GROUP_BORDERS) border.dispose();
     this._STYLE_GROUP_BORDERS.length = 0;
-    this._PREVIEW_CONTENT_BOX?.dispose();
     this._PREVIEW_CONTENT_BOX = null;
-    this._PREVIEW_PADDING_BOX?.dispose();
     this._PREVIEW_PADDING_BOX = null;
-    this._PREVIEW_BORDER_BOX?.dispose();
     this._PREVIEW_BORDER_BOX = null;
-    this._PREVIEW_MARGIN_BOX?.dispose();
     this._PREVIEW_MARGIN_BOX = null;
     this.getScope().dispose();
   }
@@ -117,9 +165,9 @@ export class ComponentStyles extends ComponentStructure.Component {
     const values = this.readValues(valuesObservable);
     const collapses = this.getStyleGroupCollapses(selectedProperties);
     const boxModelGroupKeys = new Set<string>([
-      UtilOptionsStd.Group.Margin.Key,
-      UtilOptionsStd.Group.Padding.Key,
-      UtilOptionsStd.Group.ElementSize.Key,
+      STYLE_GROUP.MARGIN,
+      STYLE_GROUP.PADDING,
+      STYLE_GROUP.ELEMENT_SIZE,
     ]);
     const styles = CoreObservable.App.computed(
       (
@@ -130,11 +178,11 @@ export class ComponentStyles extends ComponentStructure.Component {
         borderColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_2),
         borderWidth: "1px",
         padding: "0.75rem 1.25rem",
-        ...UtilOptionsStd.Group.CreateCssStyles(Object.fromEntries(
+        ...createCssStyles(Object.fromEntries(
           (selected ?? []).filter((property) => {
-            const resolved = UtilOptionsStd.Group.ResolveProperty(property);
-            return resolved != null
-              && !boxModelGroupKeys.has(resolved.groupKey)
+            const groupKey = STYLE_PROPERTY_GROUP.get(property);
+            return groupKey != null
+              && !boxModelGroupKeys.has(groupKey)
               && Object.prototype.hasOwnProperty.call(flatValues ?? {}, property);
           })
             .map((property) => [property, flatValues?.[property]]),
@@ -181,12 +229,11 @@ export class ComponentStyles extends ComponentStructure.Component {
     });
     const directions = (prefix: "margin-" | "padding-", sides: Array<"top" | "right" | "bottom" | "left">) =>
       sides.map((side) => ({title: side, property: `${prefix}${side}`}));
-    const marginBoxColor = this.getStyleGroupBorderPalette(UtilOptionsStd.Group.Margin.Key)!;
-    const borderBoxColor = this.getStyleGroupBorderPalette(UtilOptionsStd.Group.Border.Key)!;
-    const paddingBoxColor = this.getStyleGroupBorderPalette(UtilOptionsStd.Group.Padding.Key)!;
+    const marginBoxColor = this.getStyleGroupBorderPalette(STYLE_GROUP.MARGIN)!;
+    const borderBoxColor = this.getStyleGroupBorderPalette(STYLE_GROUP.BORDER)!;
+    const paddingBoxColor = this.getStyleGroupBorderPalette(STYLE_GROUP.PADDING)!;
 
-    this._PREVIEW_CONTENT_BOX ??= new ComponentBorder.Component({
-      prop_content: makeBoxLayer("content", [
+    this._PREVIEW_CONTENT_BOX ??= this.createPreviewBox(makeBoxLayer("content", [
         {title: "width", property: "width"},
         {title: "height", property: "height"},
       ], CoreReactive.App.div({
@@ -196,44 +243,27 @@ export class ComponentStyles extends ComponentStructure.Component {
           stylesBind: styles as any,
           children: ["preview"],
         })],
-      })),
-      prop_contentBackgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.INFO, UtilConst.ColorGrad.GRADE_5),
-      prop_contentColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
-      prop_borderColor: UtilStyle.Css_Color(UtilConst.ColorMain.INFO, UtilConst.ColorGrad.GRADE_2),
-      prop_borderClass: ["w-100"],
-      prop_borderStyles: {padding: "0.5rem", boxSizing: "border-box"},
-    } as any);
-    this._PREVIEW_PADDING_BOX ??= new ComponentBorder.Component({
-      prop_content: makeBoxLayer("padding", directions("padding-", ["top", "right", "bottom", "left"]), this._PREVIEW_CONTENT_BOX.getReactiveElement() as CoreReactive.App),
-      prop_contentBackgroundColor: paddingBoxColor.background,
-      prop_contentColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
-      prop_borderColor: paddingBoxColor.border,
-      prop_borderClass: ["w-100"],
-      prop_borderStyles: {padding: "0.5rem", boxSizing: "border-box"},
-    } as any);
-    this._PREVIEW_BORDER_BOX ??= new ComponentBorder.Component({
-      prop_content: makeBoxLayer("border", [
-        {title: "top", property: UtilOptionsStd.Group.Border.Direction.TOP},
-        {title: "right", property: UtilOptionsStd.Group.Border.Direction.RIGHT},
-        {title: "bottom", property: UtilOptionsStd.Group.Border.Direction.BOTTOM},
-        {title: "left", property: UtilOptionsStd.Group.Border.Direction.LEFT},
-      ], this._PREVIEW_PADDING_BOX.getReactiveElement() as CoreReactive.App),
-      prop_contentBackgroundColor: borderBoxColor.background,
-      prop_contentColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
-      prop_borderColor: borderBoxColor.border,
-      prop_borderClass: ["w-100"],
-      prop_borderStyles: {padding: "0.5rem", boxSizing: "border-box"},
-    } as any);
-    this._PREVIEW_MARGIN_BOX ??= new ComponentBorder.Component({
-      prop_content: makeBoxLayer("margin", directions("margin-", ["top", "right", "bottom", "left"]), this._PREVIEW_BORDER_BOX.getReactiveElement() as CoreReactive.App),
-      prop_contentBackgroundColor: marginBoxColor.background,
-      prop_contentColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
-      prop_borderType: ComponentBorder.BorderTypes.DASHED,
-      prop_borderColor: marginBoxColor.border,
-      prop_width: "100%",
-      prop_borderClass: ["w-100"],
-      prop_borderStyles: {padding: "0.5rem", boxSizing: "border-box"},
-    } as any);
+      })), {
+        background: UtilStyle.Css_Color(UtilConst.ColorMain.INFO, UtilConst.ColorGrad.GRADE_5),
+        color: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
+        border: UtilStyle.Css_Color(UtilConst.ColorMain.INFO, UtilConst.ColorGrad.GRADE_2),
+      });
+    this._PREVIEW_PADDING_BOX ??= this.createPreviewBox(
+      makeBoxLayer("padding", directions("padding-", ["top", "right", "bottom", "left"]), this._PREVIEW_CONTENT_BOX),
+      {background: paddingBoxColor.background, color: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1), border: paddingBoxColor.border},
+    );
+    this._PREVIEW_BORDER_BOX ??= this.createPreviewBox(makeBoxLayer("border", [
+        {title: "top", property: "border-top-width"},
+        {title: "right", property: "border-right-width"},
+        {title: "bottom", property: "border-bottom-width"},
+        {title: "left", property: "border-left-width"},
+      ], this._PREVIEW_PADDING_BOX),
+      {background: borderBoxColor.background, color: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1), border: borderBoxColor.border},
+    );
+    this._PREVIEW_MARGIN_BOX ??= this.createPreviewBox(
+      makeBoxLayer("margin", directions("margin-", ["top", "right", "bottom", "left"]), this._PREVIEW_BORDER_BOX),
+      {background: marginBoxColor.background, color: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1), border: marginBoxColor.border, borderStyle: "dashed"},
+    );
 
     return CoreReactive.App.section({
       attrs: {...attrsDefault},
@@ -243,7 +273,7 @@ export class ComponentStyles extends ComponentStructure.Component {
         CoreReactive.App.section({
           attrs: {"data-part-name": "part-component-styles-preview"},
           styles: {width: "100%", flex: "0 0 auto"},
-          children: [this._PREVIEW_MARGIN_BOX.getReactiveElement() as CoreReactive.App],
+          children: [this._PREVIEW_MARGIN_BOX],
         }),
         CoreReactive.App.section({
           attrs: {"data-part-name": "part-component-styles-editor"},
@@ -254,16 +284,35 @@ export class ComponentStyles extends ComponentStructure.Component {
     });
   }
 
+  private createPreviewBox(
+    content: CoreReactive.App,
+    options: {background: string; color: string; border: string; borderStyle?: "solid" | "dashed"},
+  ): CoreReactive.App {
+    return CoreReactive.App.div({
+      className: ["w-100"],
+      styles: {
+        display: "flow-root",
+        width: "100%",
+        padding: "0.5rem",
+        boxSizing: "border-box",
+        border: `1px ${options.borderStyle ?? "solid"} ${options.border}`,
+        color: options.color,
+        backgroundColor: options.background,
+      },
+      children: [content],
+    });
+  }
+
   private getStyleGroupCollapses(
     selectedProperties: string[],
   ): ComponentCollapse.Component[] {
     const selectedByGroup = new Map<string, string[]>();
     for (const property of selectedProperties) {
-      const resolved = UtilOptionsStd.Group.ResolveProperty(property);
-      if (!resolved) continue;
-      const groupProperties = selectedByGroup.get(resolved.groupKey) ?? [];
+      const groupKey = STYLE_PROPERTY_GROUP.get(property);
+      if (!groupKey) continue;
+      const groupProperties = selectedByGroup.get(groupKey) ?? [];
       groupProperties.push(property);
-      selectedByGroup.set(resolved.groupKey, groupProperties);
+      selectedByGroup.set(groupKey, groupProperties);
     }
 
     for (const [groupKey, properties] of selectedByGroup) {
@@ -273,23 +322,23 @@ export class ComponentStyles extends ComponentStructure.Component {
 
       const titleKey = isSizeElementGroup
         ? Keys.category.components.basic.styles.groups.elementSize.name
-        : groupKey === UtilOptionsStd.Group.Text.Key
+        : groupKey === STYLE_GROUP.TEXT
           ? Keys.category.components.basic.styles.groups.text.name
-          : groupKey === UtilOptionsStd.Group.Colors.Key
+          : groupKey === STYLE_GROUP.COLORS
             ? Keys.category.components.basic.styles.groups.colors.name
-            : groupKey === UtilOptionsStd.Group.Border.Key
+            : groupKey === STYLE_GROUP.BORDER
               ? Keys.category.components.basic.styles.groups.border.name
-              : groupKey === UtilOptionsStd.Group.Margin.Key
+              : groupKey === STYLE_GROUP.MARGIN
                 ? Keys.category.components.basic.styles.groups.margin.name
-                : groupKey === UtilOptionsStd.Group.Padding.Key
+                : groupKey === STYLE_GROUP.PADDING
                   ? Keys.category.components.basic.styles.groups.padding.name
                   : Keys.category.components.basic.styles.groups.borderRadius.name;
-      const standardGroup = UtilOptionsStd.Group.Resolve(groupKey);
       const groupPalette = this.getStyleGroupBorderPalette(groupKey);
       let bodyCreated = false;
+      let bodyLoading = false;
       let collapse: ComponentCollapse.Component;
       collapse = new ComponentCollapse.Component({
-        prop_collapseTitle: this.translate(titleKey, isSizeElementGroup ? "Element size" : standardGroup?.Title ?? "Text"),
+        prop_collapseTitle: this.translate(titleKey, STYLE_GROUP_TITLES[groupKey] ?? "Text"),
         prop_collapseBody: CoreReactive.App.div({className: ["row", "g-3"], children: []}),
         prop_collapseBodyIsOpen: false,
         prop_collapseBorderClass: ["w-100"],
@@ -300,28 +349,36 @@ export class ComponentStyles extends ComponentStructure.Component {
         } : {}),
       } as any, {
         CLICK: (_event, _dataArgs, componentArgs) => {
-          if (!componentArgs?.IS_OPEN || bodyCreated) return;
-          const body = this.createStyleGroupBody(
-            groupKey,
-            properties,
-            this.readValues(this.get("prop_value")),
-          );
-          bodyCreated = true;
-          if (body) collapse.set("prop_collapseBody", body);
+          if (!componentArgs?.IS_OPEN || bodyCreated || bodyLoading) return;
+          bodyLoading = true;
+          collapse.set("prop_collapseBody", CoreReactive.App.div({
+            attrs: {"data-style-editor-loading": "true"},
+            children: ["Loading style editor..."],
+          }));
+          void this.loadEditorRuntime()
+            .then((editorRuntime) => {
+              if (this._DISPOSED || !this._STYLE_GROUP_COLLAPSES.has(collapseKey)) return;
+              const body = this.createStyleGroupBody(
+                groupKey,
+                properties,
+                this.readValues(this.get("prop_value")),
+                editorRuntime,
+              );
+              bodyCreated = true;
+              bodyLoading = false;
+              if (body) collapse.set("prop_collapseBody", body);
+            })
+            .catch((error) => {
+              bodyLoading = false;
+              if (!this._DISPOSED) {
+                console.error("ComponentStyles could not load its style editor", error);
+              }
+            });
         },
       } as any);
       this._STYLE_GROUP_COLLAPSES.set(collapseKey, collapse);
     }
-    const groupOrder = [
-      UtilOptionsStd.Group.Margin.Key,
-      UtilOptionsStd.Group.Border.Key,
-      UtilOptionsStd.Group.Padding.Key,
-      UtilOptionsStd.Group.ElementSize.Key,
-      UtilOptionsStd.Group.BorderRadius.Key,
-      UtilOptionsStd.Group.Colors.Key,
-      UtilOptionsStd.Group.Text.Key,
-    ];
-    const groupOrderIndex = new Map<string, number>(groupOrder.map((groupKey, index) => [groupKey, index]));
+    const groupOrderIndex = new Map<string, number>(STYLE_GROUP_ORDER.map((groupKey, index) => [groupKey, index]));
     return [...this._STYLE_GROUP_COLLAPSES.entries()]
       .sort(([groupA], [groupB]) =>
         (groupOrderIndex.get(groupA) ?? Number.MAX_SAFE_INTEGER)
@@ -330,55 +387,82 @@ export class ComponentStyles extends ComponentStructure.Component {
       .map(([, collapse]) => collapse);
   }
 
+  private loadEditorRuntime(): Promise<ComponentStylesEditorRuntime> {
+    if (this._EDITOR_RUNTIME) return Promise.resolve(this._EDITOR_RUNTIME);
+    if (!this._EDITOR_RUNTIME_PROMISE) {
+      this._EDITOR_RUNTIME_PROMISE = Promise.all([
+        import("../componentBorder/runtime"),
+        import("../componentInputGroup/runtime"),
+        import("../componentInputSelectOption/runtime"),
+        import("../componentInputSimple/runtime"),
+        import("../componentSelectCustomSimple/runtime"),
+        import("../componentInputColor/runtime"),
+          import("@/util_options_std/group"),
+      ]).then(([Border, InputGroup, InputSelectOption, InputSimple, SelectCustomSimple, InputColor, OptionGroups]) => {
+        const runtime = {Border, InputGroup, InputSelectOption, InputSimple, SelectCustomSimple, InputColor, OptionGroups};
+        if (!this._DISPOSED) this._EDITOR_RUNTIME = runtime;
+        return runtime;
+      });
+    }
+    return this._EDITOR_RUNTIME_PROMISE;
+  }
+
   private createStyleGroupBody(
     groupKey: string,
     properties: string[],
     values: Record<string, any>,
+    editorRuntime: ComponentStylesEditorRuntime,
   ): CoreReactive.App | null {
+    const optionGroups = editorRuntime.OptionGroups;
+    const inputComponents = {
+      InputGroup: editorRuntime.InputGroup.Component,
+      InputSimple: editorRuntime.InputSimple.Component,
+      SelectCustomSimple: editorRuntime.SelectCustomSimple.Component,
+    };
     const isSizeElementGroup = groupKey === STYLE_GROUP_SIZE_ELEMENT_KEY;
     let editors: any[] = [];
     if (isSizeElementGroup) {
-      editors = this.createElementSizeEditors(properties, values);
-    } else if (groupKey === UtilOptionsStd.Group.Text.Key) {
-      editors = this.createTextStyleEditors(properties, values);
-    } else if (groupKey === UtilOptionsStd.Group.Colors.Key) {
-      editors = this.createColorEditors(properties, values);
-    } else if (groupKey === UtilOptionsStd.Group.Border.Key) {
+      editors = this.createElementSizeEditors(properties, values, inputComponents, editorRuntime);
+    } else if (groupKey === STYLE_GROUP.TEXT) {
+      editors = this.createTextStyleEditors(properties, values, inputComponents, editorRuntime);
+    } else if (groupKey === STYLE_GROUP.COLORS) {
+      editors = this.createColorEditors(properties, values, editorRuntime);
+    } else if (groupKey === STYLE_GROUP.BORDER) {
       const borderWidthProperties = properties.filter((property) =>
-        Object.values(UtilOptionsStd.Group.Border.Direction).includes(property as UtilOptionsStd.BorderDirection),
-      ) as UtilOptionsStd.BorderDirection[];
+        Object.values(optionGroups.Border.Direction).includes(property as UtilOptionsStdTypes.BorderDirection),
+      ) as UtilOptionsStdTypes.BorderDirection[];
       let borderWidthEditors: any[] = [];
       if (borderWidthProperties.length > 0) {
-        borderWidthEditors = UtilOptionsStd.Group.Border.createDirectionEditors(
-          INPUT_COMPONENTS,
+        borderWidthEditors = optionGroups.Border.createDirectionEditors(
+          inputComponents,
           this.pickValues(borderWidthProperties, values),
           {
             directions: borderWidthProperties,
             directionTitles: {
-              [UtilOptionsStd.Group.Border.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.borderTop.name, "Border top"),
-              [UtilOptionsStd.Group.Border.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRight.name, "Border right"),
-              [UtilOptionsStd.Group.Border.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.borderBottom.name, "Border bottom"),
-              [UtilOptionsStd.Group.Border.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.borderLeft.name, "Border left"),
+              [optionGroups.Border.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.borderTop.name, "Border top"),
+              [optionGroups.Border.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRight.name, "Border right"),
+              [optionGroups.Border.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.borderBottom.name, "Border bottom"),
+              [optionGroups.Border.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.borderLeft.name, "Border left"),
             },
             labels: this.borderInputLabels(),
             onChange: (property, value) => this.setPropValue(property, value),
           },
         );
       }
-      const borderColorEditors = this.createBorderColorEditors(properties, values);
+      const borderColorEditors = this.createBorderColorEditors(properties, values, editorRuntime);
       const borderStyleProperties = properties.filter((property) =>
-        Object.values(UtilOptionsStd.Group.Border.Style.Direction).includes(property as UtilOptionsStd.BorderStyleDirection),
-      ) as UtilOptionsStd.BorderStyleDirection[];
-      const borderStyleEditors = UtilOptionsStd.Group.Border.Style.createDirectionEditors(
-        this.pickValues(borderStyleProperties, values) as UtilOptionsStd.BorderStyleGroupValue<string | null>,
+        Object.values(optionGroups.Border.Style.Direction).includes(property as UtilOptionsStdTypes.BorderStyleDirection),
+      ) as UtilOptionsStdTypes.BorderStyleDirection[];
+      const borderStyleEditors = optionGroups.Border.Style.createDirectionEditors(
+        this.pickValues(borderStyleProperties, values) as UtilOptionsStdTypes.BorderStyleGroupValue<string | null>,
         {
-          selector: ComponentInputSelectOption.Component,
+          selector: editorRuntime.InputSelectOption.Component,
           directions: borderStyleProperties,
           directionTitles: {
-            [UtilOptionsStd.Group.Border.Style.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.borderTopStyle.name, "Border top style"),
-            [UtilOptionsStd.Group.Border.Style.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRightStyle.name, "Border right style"),
-            [UtilOptionsStd.Group.Border.Style.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.borderBottomStyle.name, "Border bottom style"),
-            [UtilOptionsStd.Group.Border.Style.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.borderLeftStyle.name, "Border left style"),
+            [optionGroups.Border.Style.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.borderTopStyle.name, "Border top style"),
+            [optionGroups.Border.Style.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRightStyle.name, "Border right style"),
+            [optionGroups.Border.Style.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.borderBottomStyle.name, "Border bottom style"),
+            [optionGroups.Border.Style.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.borderLeftStyle.name, "Border left style"),
           },
           onChange: (property, value) => this.setPropValue(property, value),
         },
@@ -391,49 +475,49 @@ export class ComponentStyles extends ComponentStructure.Component {
         editorsBySide.set(side, sideEditors);
       }
       editors = ["top", "right", "bottom", "left"].flatMap((side) => editorsBySide.get(side) ?? []);
-    } else if (groupKey === UtilOptionsStd.Group.Margin.Key) {
-      editors = UtilOptionsStd.Group.Margin.createDirectionEditors(
-        this.pickValues(properties, values) as UtilOptionsStd.MarginGroupValues,
+    } else if (groupKey === STYLE_GROUP.MARGIN) {
+      editors = optionGroups.Margin.createDirectionEditors(
+        this.pickValues(properties, values) as UtilOptionsStdTypes.MarginGroupValues,
         {
-          components: INPUT_COMPONENTS,
-          directions: properties as UtilOptionsStd.MarginDirection[],
+          components: inputComponents,
+          directions: properties as UtilOptionsStdTypes.MarginDirection[],
           directionTitles: {
-            [UtilOptionsStd.Group.Margin.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.marginTop.name, "Margin top"),
-            [UtilOptionsStd.Group.Margin.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.marginRight.name, "Margin right"),
-            [UtilOptionsStd.Group.Margin.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.marginBottom.name, "Margin bottom"),
-            [UtilOptionsStd.Group.Margin.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.marginLeft.name, "Margin left"),
+            [optionGroups.Margin.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.marginTop.name, "Margin top"),
+            [optionGroups.Margin.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.marginRight.name, "Margin right"),
+            [optionGroups.Margin.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.marginBottom.name, "Margin bottom"),
+            [optionGroups.Margin.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.marginLeft.name, "Margin left"),
           },
           labels: this.inputLabels("margin"),
           onChange: (property, value) => this.setPropValue(property, value),
         },
       );
-    } else if (groupKey === UtilOptionsStd.Group.Padding.Key) {
-      editors = UtilOptionsStd.Group.Padding.createDirectionEditors(
-        this.pickValues(properties, values) as UtilOptionsStd.PaddingGroupValues,
+    } else if (groupKey === STYLE_GROUP.PADDING) {
+      editors = optionGroups.Padding.createDirectionEditors(
+        this.pickValues(properties, values) as UtilOptionsStdTypes.PaddingGroupValues,
         {
-          components: INPUT_COMPONENTS,
-          directions: properties as UtilOptionsStd.PaddingDirection[],
+          components: inputComponents,
+          directions: properties as UtilOptionsStdTypes.PaddingDirection[],
           directionTitles: {
-            [UtilOptionsStd.Group.Padding.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.paddingTop.name, "Padding top"),
-            [UtilOptionsStd.Group.Padding.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.paddingRight.name, "Padding right"),
-            [UtilOptionsStd.Group.Padding.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.paddingBottom.name, "Padding bottom"),
-            [UtilOptionsStd.Group.Padding.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.paddingLeft.name, "Padding left"),
+            [optionGroups.Padding.Direction.TOP]: this.label(Keys.category.components.basic.styles.props.paddingTop.name, "Padding top"),
+            [optionGroups.Padding.Direction.RIGHT]: this.label(Keys.category.components.basic.styles.props.paddingRight.name, "Padding right"),
+            [optionGroups.Padding.Direction.BOTTOM]: this.label(Keys.category.components.basic.styles.props.paddingBottom.name, "Padding bottom"),
+            [optionGroups.Padding.Direction.LEFT]: this.label(Keys.category.components.basic.styles.props.paddingLeft.name, "Padding left"),
           },
           labels: this.inputLabels("padding"),
           onChange: (property, value) => this.setPropValue(property, value),
         },
       );
-    } else if (groupKey === UtilOptionsStd.Group.BorderRadius.Key) {
-      editors = UtilOptionsStd.Group.BorderRadius.createCornerEditors(
-        this.pickValues(properties, values) as UtilOptionsStd.BorderRadiusGroupValues,
+    } else if (groupKey === STYLE_GROUP.BORDER_RADIUS) {
+      editors = optionGroups.BorderRadius.createCornerEditors(
+        this.pickValues(properties, values) as UtilOptionsStdTypes.BorderRadiusGroupValues,
         {
-          components: INPUT_COMPONENTS,
-          corners: properties as UtilOptionsStd.BorderRadiusCorner[],
+          components: inputComponents,
+          corners: properties as UtilOptionsStdTypes.BorderRadiusCorner[],
           cornerTitles: {
-            [UtilOptionsStd.Group.BorderRadius.Corner.TOP_LEFT]: this.label(Keys.category.components.basic.styles.props.borderRadiusTopLeft.name, "Border radius top left"),
-            [UtilOptionsStd.Group.BorderRadius.Corner.TOP_RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRadiusTopRight.name, "Border radius top right"),
-            [UtilOptionsStd.Group.BorderRadius.Corner.BOTTOM_RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRadiusBottomRight.name, "Border radius bottom right"),
-            [UtilOptionsStd.Group.BorderRadius.Corner.BOTTOM_LEFT]: this.label(Keys.category.components.basic.styles.props.borderRadiusBottomLeft.name, "Border radius bottom left"),
+            [optionGroups.BorderRadius.Corner.TOP_LEFT]: this.label(Keys.category.components.basic.styles.props.borderRadiusTopLeft.name, "Border radius top left"),
+            [optionGroups.BorderRadius.Corner.TOP_RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRadiusTopRight.name, "Border radius top right"),
+            [optionGroups.BorderRadius.Corner.BOTTOM_RIGHT]: this.label(Keys.category.components.basic.styles.props.borderRadiusBottomRight.name, "Border radius bottom right"),
+            [optionGroups.BorderRadius.Corner.BOTTOM_LEFT]: this.label(Keys.category.components.basic.styles.props.borderRadiusBottomLeft.name, "Border radius bottom left"),
           },
           labels: this.inputLabels("borderRadius"),
           onChange: (property, value) => this.setPropValue(property, value),
@@ -453,12 +537,12 @@ export class ComponentStyles extends ComponentStructure.Component {
     const groupPalette = this.getStyleGroupBorderPalette(groupKey);
     let collapseBody: any = bodyContent;
     if (groupPalette) {
-      const bodyBorder = new ComponentBorder.Component({
+      const bodyBorder = new editorRuntime.Border.Component({
         prop_content: bodyContent as any,
         prop_contentBackgroundColor: groupPalette.background,
         prop_contentColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
         prop_borderColor: groupPalette.border,
-        prop_borderType: ComponentBorder.BorderTypes.SOLID,
+        prop_borderType: editorRuntime.Border.BorderTypes.SOLID,
         prop_borderClass: ["w-100"],
         prop_borderStyles: {padding: "0.75rem", boxSizing: "border-box"},
       } as any);
@@ -470,15 +554,15 @@ export class ComponentStyles extends ComponentStructure.Component {
 
   private getStyleGroupBorderPalette(groupKey: string): {background: string; border: string} | null {
     const palettes: Record<string, {background: string; border: string}> = {
-      [UtilOptionsStd.Group.Margin.Key]: {
+      [STYLE_GROUP.MARGIN]: {
         background: UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_5),
         border: UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_2),
       },
-      [UtilOptionsStd.Group.Border.Key]: {
+      [STYLE_GROUP.BORDER]: {
         background: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_4),
         border: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
       },
-      [UtilOptionsStd.Group.Padding.Key]: {
+      [STYLE_GROUP.PADDING]: {
         background: UtilStyle.Css_Color(UtilConst.ColorMain.SUCCESS, UtilConst.ColorGrad.GRADE_5),
         border: UtilStyle.Css_Color(UtilConst.ColorMain.SUCCESS, UtilConst.ColorGrad.GRADE_2),
       },
@@ -486,21 +570,27 @@ export class ComponentStyles extends ComponentStructure.Component {
     return palettes[groupKey] ?? null;
   }
 
-  private createTextStyleEditors(properties: string[], values: Record<string, any>): any[] {
+  private createTextStyleEditors(
+    properties: string[],
+    values: Record<string, any>,
+    inputComponents: Record<string, any>,
+    editorRuntime: ComponentStylesEditorRuntime,
+  ): any[] {
     const editors: any[] = [];
-    const fontSize = UtilOptionsStd.Group.Text.FontSize;
+    const optionGroups = editorRuntime.OptionGroups;
+    const fontSize = optionGroups.Text.FontSize;
     if (properties.includes(fontSize.Key)) {
       editors.push(...fontSize.createEditors({value: values[fontSize.Key]}, {
-        components: INPUT_COMPONENTS,
+        components: inputComponents,
         title: this.label(Keys.category.components.basic.styles.props.fontSize.name, "Font size"),
         labels: this.inputLabels("fontSize"),
         onChange: (value) => this.setPropValue(fontSize.Key, value),
       }));
     }
-    const lineHeight = UtilOptionsStd.Group.Text.LineHeight;
+    const lineHeight = optionGroups.Text.LineHeight;
     if (properties.includes(lineHeight.Key)) {
       editors.push(...lineHeight.createEditors({value: values[lineHeight.Key]}, {
-        components: INPUT_COMPONENTS,
+        components: inputComponents,
         title: this.label(Keys.category.components.basic.styles.props.lineHeight.name, "Line height"),
         labels: this.inputLabels("lineHeight"),
         onChange: (value) => this.setPropValue(lineHeight.Key, value),
@@ -508,14 +598,14 @@ export class ComponentStyles extends ComponentStructure.Component {
     }
     const textProps = Keys.category.components.basic.styles.props;
     const selectDefinitions = [
-      {definition: UtilOptionsStd.Group.Text.Align, title: this.label(textProps.textAlign.name, "Text align")},
-      {definition: UtilOptionsStd.Group.Text.Weight, title: this.label(textProps.fontWeight.name, "Font weight")},
-      {definition: UtilOptionsStd.Group.Text.Decoration, title: this.label(textProps.textDecoration.name, "Text decoration")},
-      {definition: UtilOptionsStd.Group.Text.Transform, title: this.label(textProps.textTransform.name, "Text transform")},
+      {definition: optionGroups.Text.Align, title: this.label(textProps.textAlign.name, "Text align")},
+      {definition: optionGroups.Text.Weight, title: this.label(textProps.fontWeight.name, "Font weight")},
+      {definition: optionGroups.Text.Decoration, title: this.label(textProps.textDecoration.name, "Text decoration")},
+      {definition: optionGroups.Text.Transform, title: this.label(textProps.textTransform.name, "Text transform")},
     ];
     for (const {definition, title} of selectDefinitions) {
       if (!properties.includes(definition.Key)) continue;
-      const component = new ComponentInputSelectOption.Component({
+      const component = new editorRuntime.InputSelectOption.Component({
         prop_name: definition.Key,
         prop_itemSelected: values[definition.Key] ?? null,
         prop_options: definition.Values.map((value) => ({id: value, name: value})),
@@ -533,8 +623,12 @@ export class ComponentStyles extends ComponentStructure.Component {
     return editors;
   }
 
-  private createColorEditors(properties: string[], values: Record<string, any>): any[] {
-    const colors = UtilOptionsStd.Group.Colors;
+  private createColorEditors(
+    properties: string[],
+    values: Record<string, any>,
+    editorRuntime: ComponentStylesEditorRuntime,
+  ): any[] {
+    const colors = editorRuntime.OptionGroups.Colors;
     const editors: any[] = [];
     const definitions = [
       {
@@ -549,14 +643,18 @@ export class ComponentStyles extends ComponentStructure.Component {
 
     for (const {property, title} of definitions) {
       if (!properties.includes(property)) continue;
-      editors.push(this.createColorEditor(property, title, values[property]));
+      editors.push(this.createColorEditor(property, title, values[property], editorRuntime));
     }
 
     return editors;
   }
 
-  private createBorderColorEditors(properties: string[], values: Record<string, any>): any[] {
-    const border = UtilOptionsStd.Group.Border;
+  private createBorderColorEditors(
+    properties: string[],
+    values: Record<string, any>,
+    editorRuntime: ComponentStylesEditorRuntime,
+  ): any[] {
+    const border = editorRuntime.OptionGroups.Border;
     const labels = Keys.category.components.basic.styles.props;
     const definitions = [
       {property: border.Color.TOP, title: this.label(labels.borderTopColor.name, "Border top color")},
@@ -568,19 +666,24 @@ export class ComponentStyles extends ComponentStructure.Component {
       .filter(({property}) => properties.includes(property))
       .map(({property, title}) => ({
         direction: property,
-        ...this.createColorEditor(property, title, values[property]),
+        ...this.createColorEditor(property, title, values[property], editorRuntime),
       }));
   }
 
-  private createColorEditor(property: string, title: string, value: unknown): any {
+  private createColorEditor(
+    property: string,
+    title: string,
+    value: unknown,
+    editorRuntime: ComponentStylesEditorRuntime,
+  ): any {
     const initialColor = this.resolveColorEditorValue(value);
     const colorValue = new CoreObservable.App<string | null>(initialColor);
     const selectedColor = new CoreObservable.App<string | null>(initialColor);
-    const component = new ComponentInputColor.Component({
+    const component = new editorRuntime.InputColor.Component({
       prop_name: property,
       prop_value: colorValue,
       prop_colorSelected: selectedColor,
-      prop_colorSelector: colorSelector.Full,
+      prop_colorSelector: editorRuntime.InputColor.colorSelector.Full,
       prop_labelTitle: title,
       prop_structureStyles: {width: "100%"},
     } as any);
@@ -607,19 +710,25 @@ export class ComponentStyles extends ComponentStructure.Component {
     return `#${channels.slice(1, 4).map((channel) => Number(channel).toString(16).padStart(2, "0")).join("")}`;
   }
 
-  private createElementSizeEditors(properties: string[], values: Record<string, any>): any[] {
+  private createElementSizeEditors(
+    properties: string[],
+    values: Record<string, any>,
+    inputComponents: Record<string, any>,
+    editorRuntime: ComponentStylesEditorRuntime,
+  ): any[] {
     const editors: any[] = [];
-    if (properties.includes(UtilOptionsStd.Group.ElementSize.Height.Key)) {
-      editors.push(...UtilOptionsStd.Group.ElementSize.Height.createEditors({value: values.height}, {
-        components: INPUT_COMPONENTS,
+    const elementSize = editorRuntime.OptionGroups.ElementSize;
+    if (properties.includes(elementSize.Height.Key)) {
+      editors.push(...elementSize.Height.createEditors({value: values.height}, {
+        components: inputComponents,
         title: this.label(Keys.category.components.basic.styles.groups.height.name, "Height"),
         labels: this.inputLabels("height"),
         onChange: (value) => this.setPropValue("height", value),
       }));
     }
-    if (properties.includes(UtilOptionsStd.Group.ElementSize.Width.Key)) {
-      editors.push(...UtilOptionsStd.Group.ElementSize.Width.createEditors({value: values.width}, {
-        components: INPUT_COMPONENTS,
+    if (properties.includes(elementSize.Width.Key)) {
+      editors.push(...elementSize.Width.createEditors({value: values.width}, {
+        components: inputComponents,
         title: this.label(Keys.category.components.basic.styles.groups.width.name, "Width"),
         labels: this.inputLabels("width"),
         onChange: (value) => this.setPropValue("width", value),

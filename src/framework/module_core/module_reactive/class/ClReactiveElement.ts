@@ -1,6 +1,6 @@
 import * as CoreObservable  from "@/core_observable";
 import * as CoreEvent       from "@/core_event";
-import * as Util            from "@/util";
+import {ClStyleValue} from "../../../module_util/module_styles/class/ClStyleValue";
 import {
     Attach_Current_ComponentWorkflowChild,
     Capture_ComponentWorkflowComposition,
@@ -272,7 +272,7 @@ export class ClReactiveElement {
 
             this._bindObservable(observable, value => {
 
-                if (value instanceof Util.Styles.ClStyleValue) {
+                if (value instanceof ClStyleValue) {
                     this._setStyle(key, value);
                     return;
                 }

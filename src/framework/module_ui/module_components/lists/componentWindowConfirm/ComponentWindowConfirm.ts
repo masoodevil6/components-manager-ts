@@ -14,9 +14,9 @@ import {PartAttrDefault}              from "@/core_components";
 import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {PropsConfigType as WindowConfirmPropsConfigType} from "./Props";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
 // --------------------------------
 import * as ComponentWindow  from "../componentWindow/runtime";
-import * as ComponentIcon    from "../componentIcon/runtime";
 
 
 /**
@@ -150,14 +150,12 @@ export class ComponentWindowConfirm extends ComponentWindowConfirmBase<ReturnTyp
         const bodyChildren: any[] = [];
 
         if (iconValue != null) {
-            const iconComp = new ComponentIcon.Component(
-                {
-                    prop_icon: UiIcons.CreateIcon(prop_icon, {
-                        size: UtilConst.Sizes.L,
-                        primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_1),
-                    }),
-                } as any,
-                {},
+            const iconElement = renderInlineIcon(
+                UiIcons.CreateIcon(prop_icon, {
+                    size: UtilConst.Sizes.L,
+                    primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_1),
+                }) as any,
+                {attrs: {"data-part-name": "part-component"}},
             );
             bodyChildren.push(
                 CoreReactive.App.section({
@@ -175,7 +173,7 @@ export class ComponentWindowConfirm extends ComponentWindowConfirmBase<ReturnTyp
                                 transform: "scale(2.5)",
                                 transformOrigin: "center",
                             },
-                            children: [iconComp.getReactiveElement()],
+                            children: [iconElement],
                         })
                     ],
                 })

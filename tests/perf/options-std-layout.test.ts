@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {ValidateStandardStyles} from "@/util_options_std";
+import {Group, IsStandardStyleProperty, ValidateStandardStyles} from "@/util_options_std";
 
 describe("standardized layout styles", () => {
     it("accepts and normalizes the componentLayoutCreator example styles", () => {
@@ -19,6 +19,24 @@ describe("standardized layout styles", () => {
             minHeight: "5rem",
             alignItems: "center",
         });
+    });
+
+    it("keeps the lightweight validator aligned with every standard option group", () => {
+        const properties = [
+            ...Group.Border.Properties,
+            ...Group.Margin.Properties,
+            ...Group.Padding.Properties,
+            ...Group.BorderRadius.Properties,
+            ...Group.Colors.Properties,
+            ...Group.ElementSize.Properties,
+            ...Group.Text.Properties,
+            ...Group.Layout.Properties,
+        ];
+
+        for (const property of properties) {
+            expect(IsStandardStyleProperty(property), property).toBe(true);
+        }
+        expect(IsStandardStyleProperty("unknown-property")).toBe(false);
     });
 
     it("rejects unregistered properties and non-standard layout values", () => {

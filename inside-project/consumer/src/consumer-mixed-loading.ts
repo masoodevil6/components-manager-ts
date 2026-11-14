@@ -1,6 +1,6 @@
 import {Button} from "component-manager/components/button";
 import {loadComponent} from "component-manager/lazy";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const app = document.querySelector("#app")!;
 const navigation = document.createElement("nav");

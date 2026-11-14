@@ -2,13 +2,14 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
 import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
-import * as UiIcons from "@/ui_icons";
 import * as UtilStyle from "@/util_styles";
 import {PartAttrDefault} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/collapseLine";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-import * as ComponentIcon from "../componentIcon/runtime";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
+import {Definition as ArrowChevronDownIcon} from "../../../module_icons/src/arrowChevronDown/Definition";
+import {Definition as ArrowChevronUpIcon} from "../../../module_icons/src/arrowChevronUp/Definition";
 import {ComponentCollapseLineBase} from "./ComponentCollapseLineBase";
 import {createCollapseLineStep} from "./Step";
 import {Schemas} from "./Schemas";
@@ -16,7 +17,7 @@ import {PropsConfigType} from "./Props";
 import {MethodsConfigType} from "./Methods";
 
 export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<typeof createCollapseLineStep>>{
-    private _ARROW_ICON: InstanceType<typeof ComponentIcon.Component> | null = null;
+    private _ARROW_ICON: CoreReactive.App | null = null;
     private _DISPOSED = false;
 
     constructor(
@@ -35,10 +36,6 @@ export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<
     dispose(): void {
         if (this._DISPOSED) return;
         this._DISPOSED = true;
-        const arrow = this._ARROW_ICON as any;
-        arrow?.dispose?.();
-        arrow?.disposeStep?.();
-        arrow?.getScope?.().dispose();
         this._ARROW_ICON = null;
         this.getScope().dispose();
         this.disposeStep();
@@ -296,26 +293,29 @@ export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<
         const arrowStyles = data?.["prop_collapseLineArrowStyles"] ?? bind.prop_collapseLineArrowStyles;
 
         if (!this._ARROW_ICON) {
+            const sizeName = CoreConfig.Settings.SizeName.observable();
             const icon = CoreObservable.App.computed(
-                (open: boolean, color: string | null) => UiIcons.CreateIcon(
-                    open ? UiIcons.Src.ArrowChevronUp.Definition : UiIcons.Src.ArrowChevronDown.Definition,
-                    {
-                        primaryColor: color ?? "transparent",
-                        secondaryColor: color ?? "transparent",
-                    },
-                ),
-                [isOpen, lineBackground],
+                (open: boolean, color: string | null, currentSize: string | number) =>
+                    createInlineIconSvg(
+                        open ? ArrowChevronUpIcon : ArrowChevronDownIcon,
+                        {
+                            size: currentSize,
+                            primaryColor: color ?? "transparent",
+                            secondaryColor: color ?? "transparent",
+                        },
+                    ),
+                [isOpen, lineBackground, sizeName],
                 this.getScope(),
             );
-            this._ARROW_ICON = new ComponentIcon.Component({
-                prop_icon: icon,
-                prop_iconClass: arrowClass,
-                prop_iconStyles: CoreObservable.App.computed(
+            this._ARROW_ICON = renderInlineIcon(icon as any, {
+                attrs: {"data-part-name": "part-component"},
+                iconClassBind: [arrowClass],
+                iconStyles: CoreObservable.App.computed(
                     (styles: Record<string, string> | null) => ({width: "1rem", height: "1rem", flexShrink: "0", ...(styles ?? {})}),
                     [arrowStyles],
                     this.getScope(),
                 ),
-            } as any, {});
+            });
         }
 
         return CoreReactive.App.span({

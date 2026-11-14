@@ -2,7 +2,7 @@ import * as CoreReactive   from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
-import * as UiIcons        from "@/ui_icons";
+import {CreateIcon}        from "@/ui_icons";
 // --------------------------------
 import {ComponentSidebarBase}    from "./ComponentSidebarBase";
 import {createSidebarStep}       from "./Step";
@@ -13,9 +13,10 @@ import {PropsConfigType as SidebarPropsConfigType, SidebarDirection} from "./Pro
 import {PartAttrDefault}       from "@/core_components";
 import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
 // --------------------------------
-import {ComponentButton} from "../componentButton/ComponentButton";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
-import {ButtonAction} from "../componentButton/Props";
+import {getSidebarToggleIconDefinition} from "./SidebarToggleIcon";
+
+type SidebarToggleButtonRuntime = typeof import("../componentButton/ComponentButton");
+type SidebarToggleButtonAction = import("../componentButton/Props").ButtonAction;
 
 
 /**
@@ -43,6 +44,11 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
     private _SIDEBAR_IS_OPEN_SOURCE: unknown = null;
     private _SIDEBAR_IS_OPEN_UNSUBSCRIBE: (() => void) | null = null;
     private _SIDEBAR_OPEN_DELAY_TIMER: number | null = null;
+    private _TOGGLE_BUTTON_RUNTIME: SidebarToggleButtonRuntime | null = null;
+    private _TOGGLE_BUTTON_RUNTIME_PROMISE: Promise<SidebarToggleButtonRuntime | null> | null = null;
+    private _TOGGLE_BUTTON_INSTANCE: InstanceType<SidebarToggleButtonRuntime["ComponentButton"]> | null = null;
+    private _ACTIVE_TOGGLE_BUTTON_HOST: HTMLElement | null = null;
+    private _SIDEBAR_DISPOSED = false;
 
     constructor(
         config?:  Partial<StructurePropsType & SidebarPropsConfigType>,
@@ -69,6 +75,10 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
        Plan 9.1 â€” Component Disposal
     --------------------------------------------- */
     dispose(): void {
+        this._SIDEBAR_DISPOSED = true;
+        this._ACTIVE_TOGGLE_BUTTON_HOST = null;
+        this._TOGGLE_BUTTON_INSTANCE?.dispose();
+        this._TOGGLE_BUTTON_INSTANCE = null;
         this.clearSidebarOpenDelay();
         this._SIDEBAR_IS_OPEN_UNSUBSCRIBE?.();
         this._SIDEBAR_IS_OPEN_UNSUBSCRIBE = null;
@@ -418,13 +428,19 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
 
         const prop_sidebarContent   = data?.["prop_sidebarContent"]   ?? bind.prop_sidebarContent;
         const prop_sidebarBtnOpenHas = data?.["prop_sidebarBtnOpenHas"] ?? bind.prop_sidebarBtnOpenHas;
+        const prop_show = data?.["prop_show"] ?? bind.prop_show;
+        const prop_sidebarToggleVisible = CoreObservable.App.computed(
+            (show, hasToggle) => Boolean(show && hasToggle),
+            [prop_show, prop_sidebarBtnOpenHas],
+            this.getScope(),
+        );
 
         return CoreReactive.App.section({
             attrs: {
                 ...attrsDefault,
             },
             children: CoreObservable.App.conditionSwitch(
-                prop_sidebarBtnOpenHas,
+                prop_sidebarToggleVisible as any,
                 {
                     true: () => CoreReactive.App.div({
                         children: [
@@ -432,11 +448,10 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
                             this.executeSchemaPart(Schemas.CONTENT_SIDEBAR_CONTENT_POSITION.part, {}),
                         ],
                     }),
-                    false: () => CoreReactive.App.div({
-                        children: [
-                            prop_sidebarContent,
-                        ],
-                    }),
+                    false: () => {
+                        this._ACTIVE_TOGGLE_BUTTON_HOST = null;
+                        return CoreReactive.App.div({children: [prop_sidebarContent]});
+                    },
                 },
                 this.getScope(),
             ),
@@ -544,42 +559,75 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
         extra?:        any,
     ): CoreReactive.App {
 
-        const bind = this._COMPONENT_PROPS_BIND;
-
-        const prop_sidebarBtnOpenSize = data?.["prop_sidebarBtnOpenSize"] ?? bind.prop_sidebarBtnOpenSize;
-
-        const buttonInstance = new ComponentButton(
-            {
-                classList: [],
-                prop_btnStyles: {
-                    padding: "0",
-                },
-                prop_btnWidth: CoreObservable.App.computed(
-                    (size) => `${size}px`,
-                    [prop_sidebarBtnOpenSize],
-                    this.getScope(),
-                ) as any,
-                prop_btnHeight: CoreObservable.App.computed(
-                    (size) => `${size}px`,
-                    [prop_sidebarBtnOpenSize],
-                    this.getScope(),
-                ) as any,
-                prop_btnType: ButtonAction.BUTTON,
-                prop_btnTitle: this.executeSchemaPart(Schemas.CONTENT_SIDEBAR_CONTENT_POSITION_BUTTON_ICON.part, {}),
-            },
-            {
-                CLICK: (event: Event, dataArgs: any, componentArgs: any) => {
-                    const isOpen = this.get("prop_sidebarIsOpen");
-                    this.set("prop_sidebarIsOpen", !isOpen);
-                },
-            } as any,
-        );
-
-        return (buttonInstance as any).getReactiveElement
-            ? (buttonInstance as any).getReactiveElement()
-            : buttonInstance as any;
+        const host = CoreReactive.App.section({
+            attrs: {...attrsDefault, "data-sidebar-toggle-button-host": ""},
+            styles: {display: "contents"},
+        });
+        this._ACTIVE_TOGGLE_BUTTON_HOST = host.getElement();
+        this.mountToggleButton(host);
+        return host;
     }
 
+    private mountToggleButton(host: CoreReactive.App): void {
+        const hostElement = host.getElement();
+        void this.loadToggleButtonRuntime().then((runtime) => {
+            if (!runtime || this._SIDEBAR_DISPOSED || this._ACTIVE_TOGGLE_BUTTON_HOST !== hostElement) return;
+
+            if (!this._TOGGLE_BUTTON_INSTANCE) {
+                const bind = this._COMPONENT_PROPS_BIND;
+                const prop_sidebarBtnOpenSize = bind.prop_sidebarBtnOpenSize;
+                this._TOGGLE_BUTTON_INSTANCE = new runtime.ComponentButton(
+                    {
+                        classList: [],
+                        prop_btnStyles: {padding: "0"},
+                        prop_btnWidth: CoreObservable.App.computed(
+                            (size) => `${size}px`,
+                            [prop_sidebarBtnOpenSize],
+                            this.getScope(),
+                        ) as any,
+                        prop_btnHeight: CoreObservable.App.computed(
+                            (size) => `${size}px`,
+                            [prop_sidebarBtnOpenSize],
+                            this.getScope(),
+                        ) as any,
+                        prop_btnType: "button" as SidebarToggleButtonAction,
+                        prop_btnTitle: this.executeSchemaPart(Schemas.CONTENT_SIDEBAR_CONTENT_POSITION_BUTTON_ICON.part, {}),
+                    } as any,
+                    {
+                        CLICK: () => {
+                            const isOpen = this.get("prop_sidebarIsOpen");
+                            this.set("prop_sidebarIsOpen", !isOpen);
+                        },
+                    } as any,
+                );
+            }
+
+            const reactiveButton = (this._TOGGLE_BUTTON_INSTANCE as any).getReactiveElement?.();
+            const buttonElement = reactiveButton?.getElement?.() ?? this._TOGGLE_BUTTON_INSTANCE?.getElement();
+            if (buttonElement && buttonElement.parentElement !== hostElement) {
+                hostElement.replaceChildren(buttonElement);
+            }
+        });
+    }
+
+    private loadToggleButtonRuntime(): Promise<SidebarToggleButtonRuntime | null> {
+        if (this._TOGGLE_BUTTON_RUNTIME) return Promise.resolve(this._TOGGLE_BUTTON_RUNTIME);
+        if (this._TOGGLE_BUTTON_RUNTIME_PROMISE) return this._TOGGLE_BUTTON_RUNTIME_PROMISE;
+
+        this._TOGGLE_BUTTON_RUNTIME_PROMISE = import("../componentButton/ComponentButton")
+            .then((runtime) => {
+                this._TOGGLE_BUTTON_RUNTIME = runtime;
+                this._TOGGLE_BUTTON_RUNTIME_PROMISE = null;
+                return runtime;
+            })
+            .catch((error) => {
+                this._TOGGLE_BUTTON_RUNTIME_PROMISE = null;
+                console.error("ComponentSidebar could not load its toggle button", error);
+                return null;
+            });
+
+        return this._TOGGLE_BUTTON_RUNTIME_PROMISE;
+    }
 
     /* ---------------------------------------------
        renderContentSidebarContentPositionButtonIcon â€” Ø¢ÛŒÚ©ÙˆÙ† Ø¯Ú©Ù…Ù‡ toggle
@@ -603,26 +651,7 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
 
         const iconDefObservable = CoreObservable.App.computed(
             (isOpen, direction) => {
-                let iconName: string;
-
-                switch (direction) {
-                    case SidebarDirection.TTB:
-                        iconName = isOpen ? "arrowChevronUp" : "ArrowChevronDown";
-                        break;
-                    case SidebarDirection.RTL:
-                        iconName = isOpen ? "ArrowChevronRight" : "ArrowChevronLeft";
-                        break;
-                    case SidebarDirection.BTT:
-                        iconName = isOpen ? "ArrowChevronDown" : "ArrowChevronUp";
-                        break;
-                    case SidebarDirection.LTR:
-                    default:
-                        iconName = isOpen ? "ArrowChevronLeft" : "ArrowChevronRight";
-                        break;
-                }
-
-                const iconModule = (UiIcons.Src as any)?.[iconName];
-                return iconModule?.Definition ?? null;
+                return getSidebarToggleIconDefinition(isOpen, direction);
             },
             [delayedSidebarIsOpen, prop_sidebarDirection],
             this.getScope(),
@@ -633,22 +662,21 @@ export class ComponentSidebar extends ComponentSidebarBase<ReturnType<typeof cre
             [prop_sidebarBtnOpenSize],
             this.getScope(),
         );
-
-        const iconInstance = new ComponentIcon(
-            {
-                prop_iconStyles: {
-                    textAlign: "center",
-                },
-                prop_icon: UiIcons.CreateIcon(iconDefObservable as any, {
-                    size:      iconSizeObservable as any,
-                    primaryColor: iconColor,
-                }),
-            } as any,
-            {} as any,
-        );
-
-        return (iconInstance as any).getReactiveElement
-            ? (iconInstance as any).getReactiveElement()
-            : iconInstance as any;
+        return CoreReactive.App.i({
+            attrs: {...attrsDefault},
+            styles: {
+                outline: "none",
+                textAlign: "center",
+            },
+            on: {
+                click: (event: Event) => event.preventDefault(),
+                mouseenter: (event: Event) => event.preventDefault(),
+                mouseleave: (event: Event) => event.preventDefault(),
+            },
+            children: [CreateIcon(iconDefObservable as any, {
+                size: iconSizeObservable as any,
+                primaryColor: iconColor,
+            })],
+        });
     }
 }

@@ -16,7 +16,14 @@ afterEach(() => {
 });
 
 describe("ComponentTimerDown", () => {
-    it("counts down, finishes once, and sends retry through the button", () => {
+    it("does not load optional tooltip or resend-button components during initial render", () => {
+        const timer = UiCategory.UI.Contents.TimerDown({prop_description: null});
+        expect((timer as any)._TOOLTIP_RUNTIME_PROMISE).toBeNull();
+        expect((timer as any)._BUTTON_RUNTIME_PROMISE).toBeNull();
+        timer.dispose();
+    });
+
+    it("counts down, finishes once, and sends retry through the button", async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date("2026-09-28T12:00:00.000Z"));
         const finished = vi.fn();
@@ -35,6 +42,9 @@ describe("ComponentTimerDown", () => {
         vi.advanceTimersByTime(3000);
         expect(digits()).toBe("--:--");
         expect(finished).toHaveBeenCalledTimes(1);
+        const buttonRuntime = (timer as any)._BUTTON_RUNTIME_PROMISE as Promise<unknown>;
+        expect(buttonRuntime).toBeInstanceOf(Promise);
+        await buttonRuntime;
 
         const button = element.querySelector('[data-part-name="part-timer-down-text-button"] button') as HTMLButtonElement;
         expect(button).not.toBeNull();
@@ -62,12 +72,15 @@ describe("ComponentTimerDown", () => {
         second.dispose();
     });
 
-    it("renders the tooltip and follows system language and options", () => {
+    it("loads the tooltip only when its description is present and follows system language and options", async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date("2026-09-28T12:00:00.000Z"));
         const timer = UiCategory.UI.Contents.TimerDown({prop_description: "Delivery details"}, {});
         const element = timer.getElement() as HTMLElement;
         document.body.appendChild(element);
+        const tooltipRuntime = (timer as any)._TOOLTIP_RUNTIME_PROMISE as Promise<unknown>;
+        expect(tooltipRuntime).toBeInstanceOf(Promise);
+        await tooltipRuntime;
         expect(element.querySelector('[data-part-name="part-timer-down-form"] > component-tooltip')).not.toBeNull();
 
         timer.call_startCountdown(Date.now() + 10_000);
@@ -76,6 +89,17 @@ describe("ComponentTimerDown", () => {
         expect(element.textContent).toContain("تا ارسال دوبارهٔ کد");
         expect(element.textContent).not.toContain("تا ارسال مجدد کد");
         timer.dispose();
+    });
+
+    it("does not mount an optional tooltip after disposal during its import", async () => {
+        const timer = UiCategory.UI.Contents.TimerDown({prop_description: "Delivery details"}) as any;
+        const tooltipRuntime = timer._TOOLTIP_RUNTIME_PROMISE as Promise<unknown>;
+        timer.dispose();
+
+        await tooltipRuntime;
+        await Promise.resolve();
+
+        expect(timer._TOOLTIP_COMPONENT).toBeNull();
     });
 
     it("restarts cleanly and completes a past deadline immediately", () => {

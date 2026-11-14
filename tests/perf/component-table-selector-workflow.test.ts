@@ -5,6 +5,7 @@ import {ComponentPositionMenu} from "../../src/framework/module_ui/module_compon
 import {ComponentFloatMenu} from "../../src/framework/module_ui/module_components/lists/componentFloatMenu/ComponentFloatMenu";
 import {ComponentButton} from "../../src/framework/module_ui/module_components/lists/componentButton/ComponentButton";
 import {ComponentBorder} from "../../src/framework/module_ui/module_components/lists/componentBorder/ComponentBorder";
+import {ComponentListSelectedScroller} from "../../src/framework/module_ui/module_components/lists/componentListSelectedScroller/ComponentListSelectedScroller";
 import {ComponentTable} from "../../src/framework/module_ui/module_components/lists/componentTable/ComponentTable";
 import * as CoreConfig from "@/core_configs";
 import * as UtilStyle from "@/util_styles";
@@ -42,6 +43,14 @@ Object.assign(categories, {
 
 const mounted: ComponentTable[] = [];
 
+async function waitUntil(predicate: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+        if (predicate()) return;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(predicate()).toBe(true);
+}
+
 afterEach(() => {
     mounted.splice(0).forEach((component) => component.dispose());
     document.body.innerHTML = "";
@@ -49,6 +58,68 @@ afterEach(() => {
 });
 
 describe("ComponentTable column selector workflow", () => {
+    it("keeps the optional label runtime unloaded until a tooltip is configured", async () => {
+        const withoutLabel = new ComponentInputListSelector({prop_columns: [{id: "name", title: "Name", selected: true}]} as any);
+        expect((withoutLabel as any)._LABEL_RUNTIME).toBeNull();
+        withoutLabel.dispose();
+
+        const withLabel = new ComponentInputListSelector({
+            prop_columns: [{id: "name", title: "Name", selected: true}],
+            prop_labelTitle: "Columns",
+            prop_labelTooltipDescription: "Choose visible columns",
+        } as any);
+        try {
+            document.body.appendChild(withLabel.getElement());
+            await waitUntil(() => (withLabel as any)._LABEL_RUNTIME !== null);
+            expect(withLabel.getElement().querySelector("component-label")).not.toBeNull();
+        } finally {
+            withLabel.dispose();
+        }
+    });
+
+    it("loads the selected-list scroller only when that section is shown", async () => {
+        const hidden = new ComponentInputListSelector({
+            prop_showListSelected: false,
+            prop_columns: [{id: "name", title: "Name", selected: true}],
+        } as any);
+        try {
+            hidden.getElement();
+            expect((hidden as any)._LIST_SELECTED_SCROLLER_RUNTIME).toBeNull();
+        } finally {
+            hidden.dispose();
+        }
+
+        const visible = new ComponentInputListSelector({
+            prop_showListSelected: true,
+            prop_columns: [{id: "name", title: "Name", selected: true}],
+        } as any);
+        try {
+            document.body.appendChild(visible.getElement());
+            expect((visible as any)._LIST_SELECTED_SCROLLER_RUNTIME).toBeNull();
+            await waitUntil(() => (visible as any)._LIST_SELECTED_SCROLLER_RUNTIME !== null);
+            const scroller = [...(visible as any)._workflowChildComponents.values()]
+                .map((entry: any) => entry.component)
+                .find((component: unknown) => component instanceof ComponentListSelectedScroller);
+            expect(scroller).toBeDefined();
+            expect(visible.getElement().contains(scroller.getElement())).toBe(true);
+        } finally {
+            visible.dispose();
+        }
+    });
+
+    it("does not load column selector support when the feature is disabled", () => {
+        const table = new ComponentTable({
+            prop_header: [{id: "name", content: "Name"}],
+            prop_order: ["name"],
+            prop_data: [{name: "Ava"}],
+            prop_hasColSelector: false,
+        } as any);
+        mounted.push(table);
+
+        expect((table as any)._INPUT_LIST_SELECTOR_RUNTIME).toBeNull();
+        expect(table.getElement().querySelector("component-input-list-selector")).toBeNull();
+    });
+
     it("keeps the portalled column menu open and its child workflow stable across clicks", async () => {
         const openSelector = vi.spyOn(ComponentInputListSelector.prototype as any, "fn_onClickIcon");
         const table = new ComponentTable({
@@ -61,38 +132,57 @@ describe("ComponentTable column selector workflow", () => {
 
         const root = table.getElement() as HTMLElement;
         document.body.appendChild(root);
+        await waitUntil(() => (table as any)._INPUT_LIST_SELECTOR_RUNTIME !== null);
         const selector = [...(table as any)._workflowChildComponents.values()]
             .map((entry: any) => entry.component)
             .find((component: unknown) => component instanceof ComponentInputListSelector);
-        const positionMenu = [...(selector as any)._workflowChildComponents.values()]
-            .map((entry: any) => entry.component)
-            .find((component: unknown) => component instanceof ComponentPositionMenu);
-        const selectorIcon = root.querySelector<HTMLElement>("component-input-list-selector component-icon i");
+        let selectorIcon = root.querySelector<HTMLElement>('[data-part-name="part-main-form-float-menu"] i');
 
-        expect(positionMenu).toBeDefined();
+        expect((selector as any)._POSITION_MENU_RUNTIME).toBeNull();
+        expect((selector as any)._POSITION_MENU_INSTANCE).toBeNull();
+        expect((selector as any)._LIST_SELECTED_SCROLLER_RUNTIME).toBeNull();
         expect(selectorIcon).not.toBeNull();
         const iconSlot = root.querySelector<HTMLElement>('[data-part-name="part-main-form-float-menu"]');
         expect(iconSlot?.style.flexShrink).toBe("0");
+        selectorIcon!.click();
+
+        await waitUntil(() => (selector as any)._POSITION_MENU_INSTANCE !== null);
+        const positionMenu = (selector as any)._POSITION_MENU_INSTANCE as ComponentPositionMenu;
+        const workflowPositionMenu = [...(selector as any)._workflowChildComponents.values()]
+            .map((entry: any) => entry.component)
+            .find((component: unknown) => component instanceof ComponentPositionMenu);
+        expect(workflowPositionMenu).toBe(positionMenu);
+        expect(root.querySelector('[data-part-name="part-main-form-float-menu"]')).toBe(iconSlot);
+        expect(iconSlot?.querySelector("i")).not.toBeNull();
         const menuElement = positionMenu.getElement() as HTMLElement;
         const iconSize = UtilStyle.Css_IconSize(CoreConfig.Settings.SizeName.observable().get());
         expect(menuElement.style.width).toBe(iconSize);
         expect(menuElement.style.height).toBe(iconSize);
-        expect((positionMenu as any)._FLOAT_MENU_RUNTIME).toBeNull();
-        expect((positionMenu as any)._FLOAT_MENU_INSTANCE).toBeNull();
-        selectorIcon!.click();
 
         for (let attempt = 0; attempt < 100 && !((positionMenu as any)._FLOAT_MENU_INSTANCE?._IS_SHOW); attempt++) {
             await new Promise((resolve) => setTimeout(resolve, 0));
         }
+        selectorIcon = positionMenu.getElement().querySelector<HTMLElement>('[data-part-name="part-formFloatMenu-selector"] i');
+        expect(selectorIcon).not.toBeNull();
         expect((positionMenu as any).get("prop_menuIsOpen")).toBe(true);
+        for (let attempt = 0; attempt < 100 && !(selector as any)._checkBoxInstance; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        expect((selector as any)._checkBoxInstance).toBeDefined();
 
         const floatMenu = (positionMenu as any)._FLOAT_MENU_INSTANCE as ComponentFloatMenu;
         expect(floatMenu.get("prop_floatUsePortal")).toBe(true);
         await new Promise((resolve) => setTimeout(resolve, 50));
+        const popup = (floatMenu as any)._PORTALLED_POPUP as HTMLElement | null;
+        for (let attempt = 0; attempt < 100 && !popup?.querySelector("[data-float-menu-scroll-region]"); attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        expect((floatMenu as any)._IS_SHOW).toBe(true);
+        expect((floatMenu as any)._BORDER_INSTANCE).not.toBeNull();
+        expect(popup?.querySelector("[data-float-menu-scroll-region]")).not.toBeNull();
         // jsdom does not consistently flush nested animation frames; invoke the
         // same positioning pass directly after the click has opened the menu.
         (floatMenu as any).adjustPopupToViewport();
-        const popup = (floatMenu as any)._PORTALLED_POPUP as HTMLElement | null;
         expect(popup).not.toBeNull();
         expect(popup!.parentElement).toBe(document.body);
         expect(popup!.style.overflowY).toBe("visible");

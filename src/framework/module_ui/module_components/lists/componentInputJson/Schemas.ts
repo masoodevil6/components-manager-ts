@@ -1,7 +1,8 @@
 import * as CoreComponents from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {Props as LabelProps} from "../componentLabel/Props";
 import {Keys} from "../../../module_categories/languages/keys/components/inputJson";
+import {Keys as InputKeys} from "../../../module_categories/languages/keys/components/input";
 import {Props} from "./Props";
 import type {ExtractSchemasType} from "../../tools/type/TypeHelpers";
 
@@ -10,7 +11,12 @@ const translation = Keys.category.components.inputJson.schemas;
 export const Schemas = {
     COMPONENT: ComponentStructureTrait.schemas.COMPONENT,
     STRUCTURE: ComponentStructureTrait.schemas.STRUCTURE,
-    ...ComponentLabelTrait.schemas,
+    LABEL: {
+        part: "part-input-label",
+        props: Object.values(LabelProps),
+        name: InputKeys.category.components.input.schemas.label.name,
+        description: InputKeys.category.components.input.schemas.label.description,
+    },
     FORM: {part: "part-input-json-form", props: [Props.prop_backgroundColorForm, Props.prop_formBorderRadius], name: translation.form.name, description: translation.form.description},
     HEADER: {part: "part-input-json-form-header", props: [Props.prop_headerTitle], name: translation.header.name, description: translation.header.description},
     EDITOR: {part: "part-input-json-form-editor", props: [Props.prop_editorHeight], name: translation.editor.name, description: translation.editor.description},

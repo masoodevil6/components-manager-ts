@@ -4,7 +4,8 @@ import {Keys} from "../../../module_categories/languages/keys/components/inputCh
 import * as UiIcons          from "@/ui_icons";
 import * as UtilConst        from "@/util_consts";
 import * as UtilStyle        from "@/util_styles";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ValidatorRule}  from "@/util_validators";
 import type {
     ExtractPropsType,
@@ -49,7 +50,7 @@ export const Props = {
         description:  Keys.category.components.inputCheckBox.props.name.description,
     }),
 
-    ...ComponentLabelTrait.props,
+    ...ComponentLabelTraitDefinition.props,
 
     /// --- BorderIcon ---
     prop_borderIconClass: Define_ComponentProp<string[]>({
@@ -243,4 +244,4 @@ export const Props = {
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
 
 
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

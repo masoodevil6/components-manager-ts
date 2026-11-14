@@ -1,25 +1,3 @@
-import {autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap} from "@codemirror/autocomplete";
-import {defaultKeymap, history, historyKeymap} from "@codemirror/commands";
-import {bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting} from "@codemirror/language";
-import {lintKeymap} from "@codemirror/lint";
-import {highlightSelectionMatches, searchKeymap} from "@codemirror/search";
-import {
-    crosshairCursor,
-    drawSelection,
-    dropCursor,
-    EditorView,
-    highlightActiveLine,
-    highlightActiveLineGutter,
-    highlightSpecialChars,
-    keymap,
-    lineNumbers,
-    placeholder,
-    rectangularSelection,
-} from "@codemirror/view";
-import {Compartment, EditorState} from "@codemirror/state";
-import {html} from "@codemirror/lang-html";
-import {javascript} from "@codemirror/lang-javascript";
-import {json} from "@codemirror/lang-json";
 import * as CoreReactive from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
@@ -27,16 +5,24 @@ import * as CoreComponents from "@/core_components";
 import * as CoreEvent from "@/core_event";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentButton from "../componentButton/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentMenuMore from "../componentMenuMore/runtime";
-import * as ComponentConsole from "../componentConsole/runtime";
-import {ButtonAction, ButtonSemantic, ButtonVariants} from "../componentButton/Props";
+import type * as ComponentConsole from "../componentConsole/runtime";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as ArrowChevronDownIcon} from "../../../module_icons/src/arrowChevronDown/Definition";
+import {Definition as ArrowChevronRightIcon} from "../../../module_icons/src/arrowChevronRight/Definition";
+import {Definition as FileApplicationIcon} from "../../../module_icons/src/fileApplication/Definition";
+import {Definition as SeparatorHorizontalIcon} from "../../../module_icons/src/separatorHorizontal/Definition";
+import {Definition as SeparatorVerticalIcon} from "../../../module_icons/src/separatorVertical/Definition";
+import {Definition as ShapePlayIcon} from "../../../module_icons/src/shapePlay/Definition";
+import {Definition as StatusDebugIcon} from "../../../module_icons/src/statusDebug/Definition";
+import {Definition as StatusMoonIcon} from "../../../module_icons/src/statusMoon/Definition";
+import {Definition as StatusSunIcon} from "../../../module_icons/src/statusSun/Definition";
+import {Definition as StatusThemeIcon} from "../../../module_icons/src/statusTheme/Definition";
+import {Html as HtmlLanguageIcon, JavaScript as JavaScriptLanguageIcon} from "../../../module_icons/src/programmingLanguage/Definition";
 import {ComponentCodeMirrorBase} from "./ComponentCodeMirrorBase";
 import {CodeMirrorLanguage, PropsConfigType} from "./Props";
 import {Schemas} from "./Schemas";
@@ -47,9 +33,14 @@ import type {ConsoleEntry, ConsoleLevel} from "../componentConsole/Types";
 
 const CODE_MIRROR_CONSOLE_HEIGHT = "220px";
 
-const COPY_ICON: UiIcons.IIconDefinition = {
-    title: UiIcons.Src.FileApplication.Definition.title,
-    description: UiIcons.Src.FileApplication.Definition.description,
+type CodeMirrorConsoleRuntime = typeof import("../componentConsole/runtime");
+type CodeMirrorMenuMoreRuntime = typeof import("../componentMenuMore/runtime");
+type CodeMirrorEditorRuntime = typeof import("./EditorRuntime");
+type CodeMirrorButtonRuntime = typeof import("../componentButton/runtime");
+
+const COPY_ICON: IconDefinition = {
+    title: FileApplicationIcon.title,
+    description: FileApplicationIcon.description,
     viewBoxX: 24,
     viewBoxY: 24,
     render(context) {
@@ -66,43 +57,19 @@ const COPY_ICON: UiIcons.IIconDefinition = {
     },
 };
 
-function createCodeMirrorSetup(markerDOM: (open: boolean) => HTMLElement): any[] {
-    return [
-        lineNumbers(),
-        highlightActiveLineGutter(),
-        highlightSpecialChars(),
-        history(),
-        foldGutter({markerDOM}),
-        drawSelection(),
-        dropCursor(),
-        EditorState.allowMultipleSelections.of(true),
-        indentOnInput(),
-        syntaxHighlighting(defaultHighlightStyle, {fallback: true}),
-        bracketMatching(),
-        closeBrackets(),
-        autocompletion(),
-        rectangularSelection(),
-        crosshairCursor(),
-        highlightActiveLine(),
-        highlightSelectionMatches(),
-        keymap.of([
-            ...closeBracketsKeymap,
-            ...defaultKeymap,
-            ...searchKeymap,
-            ...historyKeymap,
-            ...foldKeymap,
-            ...completionKeymap,
-            ...lintKeymap,
-        ]),
-    ];
-}
-
 export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<typeof createCodeMirrorStep>>{
-    private _EDITOR: EditorView | null = null;
+    private _EDITOR: any = null;
+    private _EDITOR_RUNTIME: CodeMirrorEditorRuntime | null = null;
+    private _EDITOR_RUNTIME_PROMISE: Promise<CodeMirrorEditorRuntime> | null = null;
     private _HEADER_BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
-    private _HEADER_MENU: InstanceType<typeof ComponentMenuMore.Component> | null = null;
-    private _HEADER_LANGUAGE_ICON: InstanceType<typeof ComponentIcon.Component> | null = null;
-    private _EDITOR_COPY_BUTTON: InstanceType<typeof ComponentButton.Component> | null = null;
+    private _HEADER_MENU: InstanceType<CodeMirrorMenuMoreRuntime["Component"]> | null = null;
+    private _MENU_MORE_RUNTIME: CodeMirrorMenuMoreRuntime | null = null;
+    private _MENU_MORE_RUNTIME_PROMISE: Promise<CodeMirrorMenuMoreRuntime | null> | null = null;
+    private readonly _HEADER_MENU_CONTENT = new CoreObservable.App<any>(null);
+    private _HEADER_LANGUAGE_ICON: CoreReactive.App | null = null;
+    private _EDITOR_COPY_BUTTON: InstanceType<CodeMirrorButtonRuntime["Component"]> | null = null;
+    private _EDITOR_COPY_BUTTON_HOST: HTMLElement | null = null;
+    private _EDITOR_COPY_BUTTON_RUNTIME_PROMISE: Promise<CodeMirrorButtonRuntime> | null = null;
     private _BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
     private _EDITOR_BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
     private _RUN_BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
@@ -113,18 +80,24 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         workflow: CoreEvent.TStepRef;
         component: any;
     }>();
+    private _CONSOLE_RUNTIME: CodeMirrorConsoleRuntime | null = null;
+    private _CONSOLE_RUNTIME_PROMISE: Promise<CodeMirrorConsoleRuntime> | null = null;
     private _CONSOLE_COMPONENT: InstanceType<typeof ComponentConsole.Component> | null = null;
     private _CONSOLE_PANE: CoreReactive.App | null = null;
+    private readonly _CONSOLE_CONTENT = new CoreObservable.App<any>(null);
     private readonly _CONSOLE_ENTRIES = new CoreObservable.App<ConsoleEntry[]>([]);
     private readonly _SHOW_CONSOLE = new CoreObservable.App(false);
     private readonly _RUN_MESSAGE_LISTENER = (event: MessageEvent) => this.handleRunMessage(event);
-    private _FOLD_ICON_OPEN: InstanceType<typeof ComponentIcon.Component> | null = null;
-    private _FOLD_ICON_CLOSED: InstanceType<typeof ComponentIcon.Component> | null = null;
-    private _LANGUAGE_COMPARTMENT = new Compartment();
-    private _READ_ONLY_COMPARTMENT = new Compartment();
-    private _PLACEHOLDER_COMPARTMENT = new Compartment();
-    private _WRAPPING_COMPARTMENT = new Compartment();
-    private _THEME_COMPARTMENT = new Compartment();
+    private _FOLD_ICON_OPEN: SVGSVGElement | null = null;
+    private _FOLD_ICON_CLOSED: SVGSVGElement | null = null;
+    private _LANGUAGE_COMPARTMENT: any = null;
+    private readonly _LANGUAGE_EXTENSION_CACHE = new Map<CodeMirrorLanguage, any>();
+    private readonly _LANGUAGE_EXTENSION_PROMISES = new Map<CodeMirrorLanguage, Promise<any>>();
+    private _LANGUAGE_REQUEST_VERSION = 0;
+    private _READ_ONLY_COMPARTMENT: any = null;
+    private _PLACEHOLDER_COMPARTMENT: any = null;
+    private _WRAPPING_COMPARTMENT: any = null;
+    private _THEME_COMPARTMENT: any = null;
     private _IS_DARK_THEME = new CoreObservable.App(false);
     private _IS_VERTICAL_LAYOUT = new CoreObservable.App(false);
     private _APPLYING_EXTERNAL_VALUE = false;
@@ -148,9 +121,10 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         this._EDITOR = null;
         this._HEADER_MENU?.dispose();
         this._HEADER_MENU = null;
+        this._HEADER_MENU_CONTENT.set(null);
         this._EDITOR_COPY_BUTTON?.dispose();
         this._EDITOR_COPY_BUTTON = null;
-        this.disposeFoldIcon(this._HEADER_LANGUAGE_ICON);
+        this._EDITOR_COPY_BUTTON_HOST = null;
         this._HEADER_LANGUAGE_ICON = null;
         this._HEADER_BORDER?.dispose();
         this._HEADER_BORDER = null;
@@ -167,9 +141,8 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         window.removeEventListener("message", this._RUN_MESSAGE_LISTENER);
         this._CONSOLE_COMPONENT?.dispose();
         this._CONSOLE_COMPONENT = null;
+        this._CONSOLE_CONTENT.set(null);
         this._CONSOLE_PANE = null;
-        this.disposeFoldIcon(this._FOLD_ICON_OPEN);
-        this.disposeFoldIcon(this._FOLD_ICON_CLOSED);
         this._FOLD_ICON_OPEN = null;
         this._FOLD_ICON_CLOSED = null;
         this.getScope().dispose();
@@ -233,11 +206,11 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
                 id: "code-mirror-theme-group",
                 items: [{
                     id: "code-mirror-theme",
-                    icon: UiIcons.Src.StatusTheme.Definition,
+                    icon: StatusThemeIcon,
                     openOn: "hover",
                     children: [
-                        {id: "code-mirror-theme-light", title: "Light", icon: UiIcons.Src.StatusSun.Definition, action: "theme-light"},
-                        {id: "code-mirror-theme-dark", title: "Dark", icon: UiIcons.Src.StatusMoon.Definition, action: "theme-dark"},
+                        {id: "code-mirror-theme-light", title: "Light", icon: StatusSunIcon, action: "theme-light"},
+                        {id: "code-mirror-theme-dark", title: "Dark", icon: StatusMoonIcon, action: "theme-dark"},
                     ],
                 }],
             }];
@@ -246,83 +219,56 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
                     type: "group",
                     id: "code-mirror-separators-group",
                     items: [
-                        {id: "code-mirror-separator-horizontal", icon: UiIcons.Src.SeparatorHorizontal.Definition, action: "layout-vertical"},
-                        {id: "code-mirror-separator-vertical", icon: UiIcons.Src.SeparatorVertical.Definition, action: "layout-horizontal"},
+                        {id: "code-mirror-separator-horizontal", icon: SeparatorHorizontalIcon, action: "layout-vertical"},
+                        {id: "code-mirror-separator-vertical", icon: SeparatorVerticalIcon, action: "layout-horizontal"},
                     ],
                 }, {
                     type: "group",
                     id: "code-mirror-run-group",
                     items: [
-                        {id: "code-mirror-console", title: "Console", icon: UiIcons.Src.StatusDebug.Definition, action: "console"},
-                        {id: "code-mirror-run", title: "Run", icon: UiIcons.Src.ShapePlay.Definition, action: "run"},
+                        {id: "code-mirror-console", title: "Console", icon: StatusDebugIcon, action: "console"},
+                        {id: "code-mirror-run", title: "Run", icon: ShapePlayIcon, action: "run"},
                     ],
                 });
             }
             return groups;
         }, [requestedCanRun, this._COMPONENT_PROPS_BIND.prop_language], this.getScope());
-        this._HEADER_MENU = new ComponentMenuMore.Component({
-            styles: {
-                display: "block",
-                width: "fit-content",
-                maxWidth: "100%",
-                minWidth: "0",
-                flex: "0 0 auto",
-                marginInlineStart: "auto",
-            },
-            prop_orientation: ComponentMenuMore.MenuMoreOrientation.HORIZONTAL,
-            prop_direction: CoreObservable.App.computed(
-                (isRtl: boolean) => isRtl
-                    ? ComponentMenuMore.MenuMoreDirection.LTR
-                    : ComponentMenuMore.MenuMoreDirection.RTL,
-                [CoreConfig.Settings.DirectionRtl.observable()],
-                this.getScope(),
-            ),
-            prop_items: menuItems,
-        } as any, {
-            SELECT_ITEM: (_event, dataArgs) => {
-                if (dataArgs?.ITEM?.action === "language-html") this.set("prop_language", CodeMirrorLanguage.HTML);
-                if (dataArgs?.ITEM?.action === "language-javascript") this.set("prop_language", CodeMirrorLanguage.JAVASCRIPT);
-                if (dataArgs?.ITEM?.action === "language-json") this.set("prop_language", CodeMirrorLanguage.JSON);
-                if (dataArgs?.ITEM?.action === "theme-light") this._IS_DARK_THEME.set(false);
-                if (dataArgs?.ITEM?.action === "theme-dark") this._IS_DARK_THEME.set(true);
-                if (dataArgs?.ITEM?.action === "layout-horizontal") this._IS_VERTICAL_LAYOUT.set(false);
-                if (dataArgs?.ITEM?.action === "layout-vertical") this._IS_VERTICAL_LAYOUT.set(true);
-                if (dataArgs?.ITEM?.action === "run") this.runCurrentCode();
-                if (dataArgs?.ITEM?.action === "console") this._SHOW_CONSOLE.set(!this._SHOW_CONSOLE.get());
-            },
-        } as any);
+        this.loadHeaderMenu(menuItems);
         const headerIconColor = UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1);
         const headerIconSize = CoreObservable.App.computed(
             (sizeName: UtilConst.Sizes) => UtilStyle.Css_IconSize(sizeName),
             [CoreConfig.Settings.SizeName.observable()],
             this.getScope(),
         );
-        const languageIconDefinition = CoreObservable.App.computed(
-            (language: CodeMirrorLanguage) => {
+        const headerIconSecondaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1);
+        const languageIcon = CoreObservable.App.computed(
+            (language: CodeMirrorLanguage, sizeName: UtilConst.Sizes) => {
                 const normalized = this.normalizeLanguage(language);
-                if (normalized === CodeMirrorLanguage.JAVASCRIPT) return UiIcons.Src.ProgrammingJavaScript;
-                if (normalized === CodeMirrorLanguage.JSON) return UiIcons.Src.FileApplication.Definition;
-                return UiIcons.Src.MarkupHtml;
+                const definition = normalized === CodeMirrorLanguage.JAVASCRIPT
+                    ? JavaScriptLanguageIcon
+                    : normalized === CodeMirrorLanguage.JSON
+                        ? FileApplicationIcon
+                        : HtmlLanguageIcon;
+                return createInlineIconSvg(definition, {
+                    size: sizeName,
+                    primaryColor: headerIconColor,
+                    secondaryColor: headerIconSecondaryColor,
+                });
             },
-            [this._COMPONENT_PROPS_BIND.prop_language],
+            [this._COMPONENT_PROPS_BIND.prop_language, CoreConfig.Settings.SizeName.observable()],
             this.getScope(),
         );
-        this._HEADER_LANGUAGE_ICON = new ComponentIcon.Component({
-            prop_icon: UiIcons.CreateIcon(languageIconDefinition as any, {
-                size: CoreConfig.Settings.SizeName.observable(),
-                primaryColor: headerIconColor,
-                secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
-            }) as any,
-            styles: CoreObservable.App.computed((size: string) => ({
+        this._HEADER_LANGUAGE_ICON = CoreReactive.App.span({
+            stylesBind: CoreObservable.App.computed((size: string) => ({
                 display: "inline-flex",
                 width: size,
                 height: size,
                 flex: `0 0 ${size}`,
                 alignItems: "center",
                 justifyContent: "center",
-            }), [headerIconSize], this.getScope()) as any,
-            prop_iconStyles: CoreObservable.App.computed((size: string) => ({display: "block", width: size, height: size}), [headerIconSize], this.getScope()) as any,
-        } as any);
+            }), [headerIconSize], this.getScope()),
+            children: [languageIcon as any],
+        });
         const headerTitleText = CoreObservable.App.computed(
             (title: string | null, language: CodeMirrorLanguage) => {
                 const customTitle = title?.trim();
@@ -380,7 +326,7 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
                 width: "60%",
                 minWidth: "0",
             },
-            children: [this._HEADER_MENU.getReactiveElement()],
+            children: [this._HEADER_MENU_CONTENT],
         });
         const headerContent = CoreReactive.App.section({
             attrs: {"data-part-name": "part-code-mirror-header-content"},
@@ -513,40 +459,7 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
             },
             children: [this._EDITOR_BORDER.getReactiveElement()],
         });
-        this._EDITOR_COPY_BUTTON = new ComponentButton.Component({
-            styles: CoreObservable.App.computed((isRtl: boolean, size: UtilConst.Sizes) => {
-                const padding = UtilStyle.Css_Padding(size);
-                const controlSize = UtilStyle.Css_SizeCalc(
-                    padding as any,
-                    UtilConst.Operation.ADD,
-                    UtilStyle.Css_Height(size) as any,
-                    UtilConst.Operation.ADD,
-                    padding as any,
-                );
-                return {
-                    display: "block",
-                    position: "absolute",
-                    top: padding,
-                    ...(isRtl ? {left: padding} : {right: padding}),
-                    zIndex: "3",
-                    width: controlSize,
-                    height: controlSize,
-                    minWidth: controlSize,
-                    minHeight: controlSize,
-                };
-            }, [directionRtl, sizeName], this.getScope()) as any,
-            prop_btnTitle: "Copy code",
-            prop_btnType: ButtonAction.BUTTON,
-            prop_btnVariant: ButtonVariants.ICON,
-            prop_btnSemantic: ButtonSemantic.PRIMARY,
-            prop_btnIcon: COPY_ICON,
-            prop_btnIconStyles: {width: "18px", height: "18px"},
-            prop_btnTitleStyles: {display: "none"},
-            prop_btnStyles: {width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", padding: "0"},
-        } as any, {
-            CLICK: () => this.copyEditorContent(),
-        } as any);
-        (editorPane.getElement() as HTMLElement).append(this._EDITOR_COPY_BUTTON.getElement() as HTMLElement);
+        this._EDITOR_COPY_BUTTON_HOST = editorPane.getElement() as HTMLElement;
 
         const runPane = CoreObservable.App.conditionWhen(
             [canRun],
@@ -713,8 +626,115 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
     }
 
     private renderConsolePane(): CoreReactive.App {
-        if (this._CONSOLE_PANE) return this._CONSOLE_PANE;
-        this._CONSOLE_COMPONENT = new ComponentConsole.Component({
+        if (this._CONSOLE_PANE) {
+            if (this._CONSOLE_RUNTIME && !this._CONSOLE_COMPONENT) this.mountConsole(this._CONSOLE_RUNTIME);
+            return this._CONSOLE_PANE;
+        }
+        this._CONSOLE_PANE = CoreReactive.App.section({
+            attrs: {"data-part-name": "part-code-mirror-console"},
+            styles: {
+                display: "block",
+                width: "100%",
+                height: CODE_MIRROR_CONSOLE_HEIGHT,
+                maxHeight: CODE_MIRROR_CONSOLE_HEIGHT,
+                minWidth: "0",
+                minHeight: CODE_MIRROR_CONSOLE_HEIGHT,
+                flex: `0 0 ${CODE_MIRROR_CONSOLE_HEIGHT}`,
+                overflow: "hidden",
+                boxSizing: "border-box",
+            },
+            children: [this._CONSOLE_CONTENT as any],
+        });
+
+        if (this._CONSOLE_RUNTIME) {
+            this.mountConsole(this._CONSOLE_RUNTIME);
+        } else {
+            void this.loadConsoleRuntime()
+                .then((runtime) => {
+                    if (!this._DISPOSED && this._SHOW_CONSOLE.get()) this.mountConsole(runtime);
+                })
+                .catch((error) => console.error("ComponentCodeMirror could not load console", error));
+        }
+        return this._CONSOLE_PANE;
+    }
+
+    private loadHeaderMenu(menuItems: CoreObservable.App<any>): void {
+        void this.loadMenuMoreRuntime().then((runtime) => {
+            if (!runtime || this._DISPOSED || this._HEADER_MENU) return;
+
+            this._HEADER_MENU = new runtime.Component({
+                styles: {
+                    display: "block",
+                    width: "fit-content",
+                    maxWidth: "100%",
+                    minWidth: "0",
+                    flex: "0 0 auto",
+                    marginInlineStart: "auto",
+                },
+                prop_orientation: runtime.MenuMoreOrientation.HORIZONTAL,
+                prop_direction: CoreObservable.App.computed(
+                    (isRtl: boolean) => isRtl
+                        ? runtime.MenuMoreDirection.LTR
+                        : runtime.MenuMoreDirection.RTL,
+                    [CoreConfig.Settings.DirectionRtl.observable()],
+                    this.getScope(),
+                ),
+                prop_items: menuItems,
+            } as any, {
+                SELECT_ITEM: (_event, dataArgs) => {
+                    if (dataArgs?.ITEM?.action === "language-html") this.set("prop_language", CodeMirrorLanguage.HTML);
+                    if (dataArgs?.ITEM?.action === "language-javascript") this.set("prop_language", CodeMirrorLanguage.JAVASCRIPT);
+                    if (dataArgs?.ITEM?.action === "language-json") this.set("prop_language", CodeMirrorLanguage.JSON);
+                    if (dataArgs?.ITEM?.action === "theme-light") this._IS_DARK_THEME.set(false);
+                    if (dataArgs?.ITEM?.action === "theme-dark") this._IS_DARK_THEME.set(true);
+                    if (dataArgs?.ITEM?.action === "layout-horizontal") this._IS_VERTICAL_LAYOUT.set(false);
+                    if (dataArgs?.ITEM?.action === "layout-vertical") this._IS_VERTICAL_LAYOUT.set(true);
+                    if (dataArgs?.ITEM?.action === "run") this.runCurrentCode();
+                    if (dataArgs?.ITEM?.action === "console") this._SHOW_CONSOLE.set(!this._SHOW_CONSOLE.get());
+                },
+            } as any);
+            this._HEADER_MENU_CONTENT.set(this._HEADER_MENU.getReactiveElement() as any);
+        });
+    }
+
+    private loadMenuMoreRuntime(): Promise<CodeMirrorMenuMoreRuntime | null> {
+        if (this._MENU_MORE_RUNTIME) return Promise.resolve(this._MENU_MORE_RUNTIME);
+        if (this._MENU_MORE_RUNTIME_PROMISE) return this._MENU_MORE_RUNTIME_PROMISE;
+
+        this._MENU_MORE_RUNTIME_PROMISE = import("../componentMenuMore/runtime")
+            .then((runtime) => {
+                this._MENU_MORE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return null;
+                this._MENU_MORE_RUNTIME = runtime;
+                return runtime;
+            })
+            .catch((error) => {
+                this._MENU_MORE_RUNTIME_PROMISE = null;
+                console.error("ComponentCodeMirror could not load header menu support", error);
+                return null;
+            });
+
+        return this._MENU_MORE_RUNTIME_PROMISE;
+    }
+
+    private loadConsoleRuntime(): Promise<CodeMirrorConsoleRuntime> {
+        if (!this._CONSOLE_RUNTIME_PROMISE) {
+            this._CONSOLE_RUNTIME_PROMISE = import("../componentConsole/runtime")
+                .then((runtime) => {
+                    this._CONSOLE_RUNTIME = runtime;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._CONSOLE_RUNTIME_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._CONSOLE_RUNTIME_PROMISE;
+    }
+
+    private mountConsole(runtime: CodeMirrorConsoleRuntime): void {
+        if (this._DISPOSED || this._CONSOLE_COMPONENT) return;
+        this._CONSOLE_COMPONENT = new runtime.Component({
             styles: {
                 display: "block",
                 width: "100%",
@@ -754,22 +774,7 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
             prop_showClearButton: true,
             prop_showLevelFilter: true,
         } as any);
-        this._CONSOLE_PANE = CoreReactive.App.section({
-            attrs: {"data-part-name": "part-code-mirror-console"},
-            styles: {
-                display: "block",
-                width: "100%",
-                height: CODE_MIRROR_CONSOLE_HEIGHT,
-                maxHeight: CODE_MIRROR_CONSOLE_HEIGHT,
-                minWidth: "0",
-                minHeight: CODE_MIRROR_CONSOLE_HEIGHT,
-                flex: `0 0 ${CODE_MIRROR_CONSOLE_HEIGHT}`,
-                overflow: "hidden",
-                boxSizing: "border-box",
-            },
-            children: [this._CONSOLE_COMPONENT.getReactiveElement() as any],
-        });
-        return this._CONSOLE_PANE;
+        this._CONSOLE_CONTENT.set(this._CONSOLE_COMPONENT.getReactiveElement() as any);
     }
 
     private renderEditor(
@@ -790,6 +795,28 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         const themeLightBackgroundColor = data?.["prop_themeLightBackgroundColor"] ?? bind.prop_themeLightBackgroundColor;
         const themeDarkBackgroundColor = data?.["prop_themeDarkBackgroundColor"] ?? bind.prop_themeDarkBackgroundColor;
         const sizeName = CoreConfig.Settings.SizeName.observable();
+        const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
+        const editorCopyButtonStyles = CoreObservable.App.computed((isRtl: boolean, size: UtilConst.Sizes) => {
+            const padding = UtilStyle.Css_Padding(size);
+            const controlSize = UtilStyle.Css_SizeCalc(
+                padding as any,
+                UtilConst.Operation.ADD,
+                UtilStyle.Css_Height(size) as any,
+                UtilConst.Operation.ADD,
+                padding as any,
+            );
+            return {
+                display: "block",
+                position: "absolute",
+                top: padding,
+                ...(isRtl ? {left: padding} : {right: padding}),
+                zIndex: "3",
+                width: controlSize,
+                height: controlSize,
+                minWidth: controlSize,
+                minHeight: controlSize,
+            };
+        }, [directionRtl, sizeName], this.getScope()) as any;
         const requestedCanRun = data?.["prop_canRun"] ?? bind.prop_canRun;
         const canRun = CoreObservable.App.computed(
             (allowRun: boolean, editorLanguage: CodeMirrorLanguage) => !!allowRun && this.normalizeLanguage(editorLanguage) !== CodeMirrorLanguage.JSON,
@@ -822,63 +849,98 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
             ),
         });
 
+        void this.loadEditorRuntime()
+            .then((runtime) => {
+                if (this._DISPOSED) return;
+                this._EDITOR_RUNTIME = runtime;
+                this.mountEditorRuntime(runtime, host, {
+                    bind, value, language, readOnly, editorPlaceholder, lineWrapping,
+                    sizeName, numbersBackgroundColor, numbersColor, numberActiveBackgroundColor,
+                    lineActiveBackgroundColor, themeLightBackgroundColor, themeDarkBackgroundColor,
+                    editorCopyButtonStyles,
+                });
+            })
+            .catch((error) => {
+                if (!this._DISPOSED) console.error("ComponentCodeMirror could not load editor runtime", error);
+            });
+
+        return host;
+    }
+
+    private mountEditorRuntime(
+        runtime: CodeMirrorEditorRuntime,
+        host: CoreReactive.App,
+        props: {
+            bind: typeof this._COMPONENT_PROPS_BIND;
+            value: CoreObservable.App<any>;
+            language: CoreObservable.App<any>;
+            readOnly: CoreObservable.App<any>;
+            editorPlaceholder: CoreObservable.App<any>;
+            lineWrapping: CoreObservable.App<any>;
+            sizeName: CoreObservable.App<any>;
+            numbersBackgroundColor: CoreObservable.App<any>;
+            numbersColor: CoreObservable.App<any>;
+            numberActiveBackgroundColor: CoreObservable.App<any>;
+            lineActiveBackgroundColor: CoreObservable.App<any>;
+            themeLightBackgroundColor: CoreObservable.App<any>;
+            themeDarkBackgroundColor: CoreObservable.App<any>;
+            editorCopyButtonStyles: CoreObservable.App<any>;
+        },
+    ): void {
+        const {
+            bind, value, language, readOnly, editorPlaceholder, lineWrapping, sizeName,
+            numbersBackgroundColor, numbersColor, numberActiveBackgroundColor,
+            lineActiveBackgroundColor, themeLightBackgroundColor, themeDarkBackgroundColor,
+            editorCopyButtonStyles,
+        } = props;
+        this._LANGUAGE_COMPARTMENT = new runtime.Compartment();
+        this._READ_ONLY_COMPARTMENT = new runtime.Compartment();
+        this._PLACEHOLDER_COMPARTMENT = new runtime.Compartment();
+        this._WRAPPING_COMPARTMENT = new runtime.Compartment();
+        this._THEME_COMPARTMENT = new runtime.Compartment();
+
         const initialLanguage = this.normalizeLanguage(language.get());
-        const initialPlaceholder = editorPlaceholder.get();
-        const initialSize = sizeName.get();
-        this._FOLD_ICON_OPEN ??= this.createFoldIcon(UiIcons.Src.ArrowChevronDown.Definition);
-        this._FOLD_ICON_CLOSED ??= this.createFoldIcon(UiIcons.Src.ArrowChevronRight.Definition);
+        this._FOLD_ICON_OPEN ??= this.createFoldIcon(ArrowChevronDownIcon);
+        this._FOLD_ICON_CLOSED ??= this.createFoldIcon(ArrowChevronRightIcon);
         const initialTheme = this.themeExtension(
-            initialSize,
-            numbersBackgroundColor.get(),
-            numbersColor.get(),
-            numberActiveBackgroundColor.get(),
-            lineActiveBackgroundColor.get(),
-            themeLightBackgroundColor.get(),
-            themeDarkBackgroundColor.get(),
-            this._IS_DARK_THEME.get(),
+            sizeName.get(), numbersBackgroundColor.get(), numbersColor.get(),
+            numberActiveBackgroundColor.get(), lineActiveBackgroundColor.get(),
+            themeLightBackgroundColor.get(), themeDarkBackgroundColor.get(), this._IS_DARK_THEME.get(),
         );
         const updateTheme = () => this.reconfigure(
             this._THEME_COMPARTMENT,
             this.themeExtension(
-                sizeName.get(),
-                numbersBackgroundColor.get(),
-                numbersColor.get(),
-                numberActiveBackgroundColor.get(),
-                lineActiveBackgroundColor.get(),
-                themeLightBackgroundColor.get(),
-                themeDarkBackgroundColor.get(),
-                this._IS_DARK_THEME.get(),
+                sizeName.get(), numbersBackgroundColor.get(), numbersColor.get(),
+                numberActiveBackgroundColor.get(), lineActiveBackgroundColor.get(),
+                themeLightBackgroundColor.get(), themeDarkBackgroundColor.get(), this._IS_DARK_THEME.get(),
             ),
         );
         const extensions = [
-            createCodeMirrorSetup((open) => this.createFoldMarkerDOM(open)),
-            this._LANGUAGE_COMPARTMENT.of(this.languageExtension(initialLanguage)),
+            runtime.createCodeMirrorSetup((open) => this.createFoldMarkerDOM(open)),
+            this._LANGUAGE_COMPARTMENT.of([]),
             this._READ_ONLY_COMPARTMENT.of(this.readOnlyExtension(Boolean(readOnly.get()))),
-            this._PLACEHOLDER_COMPARTMENT.of(this.placeholderExtension(initialPlaceholder)),
-            this._WRAPPING_COMPARTMENT.of(Boolean(lineWrapping.get()) ? EditorView.lineWrapping : []),
+            this._PLACEHOLDER_COMPARTMENT.of(this.placeholderExtension(editorPlaceholder.get())),
+            this._WRAPPING_COMPARTMENT.of(Boolean(lineWrapping.get()) ? runtime.EditorView.lineWrapping : []),
             this._THEME_COMPARTMENT.of(initialTheme),
-            EditorView.updateListener.of((update) => {
+            runtime.EditorView.updateListener.of((update) => {
                 if (!update.docChanged || this._APPLYING_EXTERNAL_VALUE || this._DISPOSED) return;
                 const nextValue = update.state.doc.toString();
                 const currentLanguage = this.normalizeLanguage(bind.prop_language.get());
                 this.set("prop_value", nextValue);
-                this.executeMethod("CHANGE", new Event("change"), {
-                    VALUE: nextValue,
-                    LANGUAGE: currentLanguage,
-                });
+                this.executeMethod("CHANGE", new Event("change"), {VALUE: nextValue, LANGUAGE: currentLanguage});
             }),
         ];
 
-        this._EDITOR = new EditorView({
-            state: EditorState.create({doc: value.get() ?? "", extensions}),
+        this._EDITOR = new runtime.EditorView({
+            state: runtime.EditorState.create({doc: value.get() ?? "", extensions}),
             parent: host.getElement() as HTMLElement,
         });
-
         value.subscribe((nextValue) => this.applyExternalValue(nextValue), this.getScope());
-        language.subscribe((nextLanguage) => this.reconfigure(this._LANGUAGE_COMPARTMENT, this.languageExtension(this.normalizeLanguage(nextLanguage))), this.getScope());
+        language.subscribe((nextLanguage) => this.requestLanguageExtension(this.normalizeLanguage(nextLanguage)), this.getScope());
+        this.requestLanguageExtension(initialLanguage);
         readOnly.subscribe((nextReadOnly) => this.reconfigure(this._READ_ONLY_COMPARTMENT, this.readOnlyExtension(Boolean(nextReadOnly))), this.getScope());
         editorPlaceholder.subscribe((nextPlaceholder) => this.reconfigure(this._PLACEHOLDER_COMPARTMENT, this.placeholderExtension(nextPlaceholder)), this.getScope());
-        lineWrapping.subscribe((wrap) => this.reconfigure(this._WRAPPING_COMPARTMENT, Boolean(wrap) ? EditorView.lineWrapping : []), this.getScope());
+        lineWrapping.subscribe((wrap) => this.reconfigure(this._WRAPPING_COMPARTMENT, Boolean(wrap) ? runtime.EditorView.lineWrapping : []), this.getScope());
         sizeName.subscribe(updateTheme, this.getScope());
         numbersBackgroundColor.subscribe(updateTheme, this.getScope());
         numbersColor.subscribe(updateTheme, this.getScope());
@@ -888,7 +950,53 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         themeDarkBackgroundColor.subscribe(updateTheme, this.getScope());
         this._IS_DARK_THEME.subscribe(updateTheme, this.getScope());
 
-        return host;
+        void this.loadEditorCopyButtonRuntime()
+            .then((runtime) => {
+                if (this._DISPOSED || this._EDITOR_COPY_BUTTON || !this._EDITOR_COPY_BUTTON_HOST) return;
+                this._EDITOR_COPY_BUTTON = new runtime.Component({
+                    styles: editorCopyButtonStyles,
+                    prop_btnTitle: "Copy code",
+                    prop_btnType: "button",
+                    prop_btnVariant: "icon",
+                    prop_btnSemantic: "submit",
+                    prop_btnIcon: COPY_ICON,
+                    prop_btnIconStyles: {width: "18px", height: "18px"},
+                    prop_btnTitleStyles: {display: "none"},
+                    prop_btnStyles: {width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", padding: "0"},
+                } as any, {
+                    CLICK: () => this.copyEditorContent(),
+                } as any);
+                this._EDITOR_COPY_BUTTON_HOST.append(this._EDITOR_COPY_BUTTON.getElement() as HTMLElement);
+            })
+            .catch((error) => {
+                if (!this._DISPOSED) console.error("ComponentCodeMirror could not load copy button runtime", error);
+            });
+    }
+
+    private loadEditorRuntime(): Promise<CodeMirrorEditorRuntime> {
+        if (!this._EDITOR_RUNTIME_PROMISE) {
+            this._EDITOR_RUNTIME_PROMISE = import("./EditorRuntime")
+                .then((runtime) => {
+                    this._EDITOR_RUNTIME = runtime;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._EDITOR_RUNTIME_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._EDITOR_RUNTIME_PROMISE;
+    }
+
+    private loadEditorCopyButtonRuntime(): Promise<CodeMirrorButtonRuntime> {
+        if (!this._EDITOR_COPY_BUTTON_RUNTIME_PROMISE) {
+            this._EDITOR_COPY_BUTTON_RUNTIME_PROMISE = import("../componentButton/runtime")
+                .catch((error) => {
+                    this._EDITOR_COPY_BUTTON_RUNTIME_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._EDITOR_COPY_BUTTON_RUNTIME_PROMISE;
     }
 
     private applyExternalValue(rawValue: string | null | undefined): void {
@@ -1132,8 +1240,8 @@ try { (0, eval)(source); } catch (error) { write(error && error.stack ? error.st
 </script></body></html>`;
     }
 
-    private reconfigure(compartment: Compartment, extension: any): void {
-        if (!this._EDITOR || this._DISPOSED) return;
+    private reconfigure(compartment: any, extension: any): void {
+        if (!this._EDITOR || !compartment || this._DISPOSED) return;
         this._EDITOR.dispatch({effects: compartment.reconfigure(extension)});
     }
 
@@ -1143,35 +1251,70 @@ try { (0, eval)(source); } catch (error) { write(error && error.stack ? error.st
         return CodeMirrorLanguage.HTML;
     }
 
-    private languageExtension(language: CodeMirrorLanguage): any {
-        if (language === CodeMirrorLanguage.JAVASCRIPT) return javascript();
-        if (language === CodeMirrorLanguage.JSON) return json();
-        return html();
+    private requestLanguageExtension(language: CodeMirrorLanguage): void {
+        const requestVersion = ++this._LANGUAGE_REQUEST_VERSION;
+        const cachedExtension = this._LANGUAGE_EXTENSION_CACHE.get(language);
+        if (cachedExtension) {
+            this.reconfigure(this._LANGUAGE_COMPARTMENT, cachedExtension);
+            return;
+        }
+
+        void this.loadLanguageExtension(language)
+            .then((extension) => {
+                if (
+                    this._DISPOSED ||
+                    requestVersion !== this._LANGUAGE_REQUEST_VERSION ||
+                    this.normalizeLanguage(this._COMPONENT_PROPS_BIND.prop_language.get()) !== language
+                ) return;
+                this.reconfigure(this._LANGUAGE_COMPARTMENT, extension);
+            })
+            .catch((error) => {
+                if (!this._DISPOSED) console.error(`ComponentCodeMirror could not load ${language} language support`, error);
+            });
+    }
+
+    private loadLanguageExtension(language: CodeMirrorLanguage): Promise<any> {
+        const pending = this._LANGUAGE_EXTENSION_PROMISES.get(language);
+        if (pending) return pending;
+
+        const extensionPromise = language === CodeMirrorLanguage.HTML
+            ? import("@codemirror/lang-html").then(({html}) => html())
+            : language === CodeMirrorLanguage.JAVASCRIPT
+                ? import("@codemirror/lang-javascript").then(({javascript}) => javascript())
+                : import("@codemirror/lang-json").then(({json}) => json());
+
+        const trackedPromise = extensionPromise
+            .then((extension) => {
+                this._LANGUAGE_EXTENSION_PROMISES.delete(language);
+                if (!this._DISPOSED) this._LANGUAGE_EXTENSION_CACHE.set(language, extension);
+                return extension;
+            })
+            .catch((error) => {
+                this._LANGUAGE_EXTENSION_PROMISES.delete(language);
+                throw error;
+            });
+
+        this._LANGUAGE_EXTENSION_PROMISES.set(language, trackedPromise);
+        return trackedPromise;
     }
 
     private readOnlyExtension(readOnly: boolean): any[] {
-        return [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
+        const runtime = this._EDITOR_RUNTIME;
+        if (!runtime) return [];
+        return [runtime.EditorState.readOnly.of(readOnly), runtime.EditorView.editable.of(!readOnly)];
     }
 
     private placeholderExtension(value: string | null | undefined): any {
-        return value ? placeholder(value) : [];
+        return value && this._EDITOR_RUNTIME ? this._EDITOR_RUNTIME.placeholder(value) : [];
     }
 
-    private createFoldIcon(definition: UiIcons.IIconDefinition): InstanceType<typeof ComponentIcon.Component> {
+    private createFoldIcon(definition: IconDefinition): SVGSVGElement {
         const color = UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1);
-        const icon = new ComponentIcon.Component({
-            prop_icon: UiIcons.CreateIcon(definition, {size: 14, primaryColor: color}),
-            prop_iconClass: ["d-flex", "align-items-center", "justify-content-center"],
-            prop_iconStyles: {display: "flex", width: "100%", height: "100%", pointerEvents: "none"},
-            prop_structureStyles: {display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center"},
-            styles: {display: "inline-flex", width: "14px", height: "14px", flex: "0 0 14px", alignItems: "center", justifyContent: "center"},
-        } as any);
-        return icon;
+        return createInlineIconSvg(definition, {size: 14, primaryColor: color}).getElement() as SVGSVGElement;
     }
 
     private createFoldMarkerDOM(open: boolean): HTMLElement {
-        const component = open ? this._FOLD_ICON_OPEN : this._FOLD_ICON_CLOSED;
-        const sourceSvg = (component?.getElement() as HTMLElement | undefined)?.querySelector("svg");
+        const sourceSvg = open ? this._FOLD_ICON_OPEN : this._FOLD_ICON_CLOSED;
         const marker = document.createElement("span");
         const title = open ? "Fold line" : "Unfold line";
 
@@ -1200,12 +1343,6 @@ try { (0, eval)(source); } catch (error) { write(error && error.stack ? error.st
         return marker;
     }
 
-    private disposeFoldIcon(icon: InstanceType<typeof ComponentIcon.Component> | null): void {
-        if (!icon) return;
-        icon.disposeStep();
-        icon.getScope().dispose();
-    }
-
     private themeExtension(
         size: any,
         numbersBackgroundColor: string,
@@ -1221,7 +1358,9 @@ try { (0, eval)(source); } catch (error) { write(error && error.stack ? error.st
             UtilConst.ColorGrad.GRADE_1,
         );
         const backgroundColor = isDark ? themeDarkBackgroundColor : themeLightBackgroundColor;
-        return EditorView.theme({
+        const runtime = this._EDITOR_RUNTIME;
+        if (!runtime) return [];
+        return runtime.EditorView.theme({
             "&": {
                 height: "100%",
                 zIndex: "0",

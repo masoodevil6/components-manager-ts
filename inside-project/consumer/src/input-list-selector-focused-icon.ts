@@ -1,6 +1,6 @@
 import {InputListSelector} from "component-manager/components/input-list-selector";
 import {Framework} from "component-manager";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const selector = InputListSelector({
     prop_labelTitle: "Choose columns",

@@ -18,9 +18,44 @@ afterEach(() => {
 });
 
 describe("ComponentDraggableOrdersY", () => {
+    it("renders a standard inline pin icon and toggles pinned state on click", () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        vi.spyOn(console, "log").mockImplementation(() => {});
+
+        const component = new ComponentDraggableOrdersY({
+            prop_draggableItems: ["first", "second"].map((id) => ({
+                id,
+                isPin: false,
+                body: () => CoreReactive.App.section({children: [id]}),
+            })),
+            prop_draggableOrders: ["first", "second"],
+        } as any);
+        const root = component.getElement() as HTMLElement;
+        document.body.appendChild(root);
+
+        const iconHost = root.querySelector<HTMLElement>("component-icon[data-part-name='part-component']");
+        const pinIcon = iconHost?.querySelector<HTMLElement>("[data-part-name='part-icon'][title='pin']");
+        expect(pinIcon).not.toBeNull();
+        expect(pinIcon?.querySelector("svg path")).not.toBeNull();
+        expect(pinIcon?.querySelector("svg line")).not.toBeNull();
+        expect(iconHost?.querySelector("[data-part-name='part-structure']")).not.toBeNull();
+        expect(pinIcon?.style.width).toBe("20px");
+        expect(pinIcon?.style.height).toBe("20px");
+        expect(pinIcon?.style.cursor).toBe("pointer");
+        expect(pinIcon?.style.opacity).toBe("1");
+
+        pinIcon?.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
+
+        expect((component.get("prop_draggableItems") as any[]).find((item) => item.id === "first")?.isPin).toBe(true);
+        expect(pinIcon?.querySelector("svg line")).toBeNull();
+        expect(component.get("prop_draggableOrders")).toEqual(["second"]);
+        (component as any).dispose?.();
+    });
+
     it("reorders rows when nested content stops mouse events, while preserving click gestures", () => {
         vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(callback, 0));
         vi.spyOn(console, "debug").mockImplementation(() => {});
+        vi.spyOn(console, "log").mockImplementation(() => {});
 
         const bodyRenderCount = new Map<string, number>();
         const component = new ComponentDraggableOrdersY({

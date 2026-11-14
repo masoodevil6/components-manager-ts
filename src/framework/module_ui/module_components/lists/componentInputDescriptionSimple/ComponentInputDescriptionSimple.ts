@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputDescriptionSimpleBase} from "./ComponentInputDescriptionSimpleBase";
 import {PropsConfigType} from "./Props";
@@ -13,12 +12,12 @@ import {createInputDescriptionSimpleStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
+import {Definition as CalcCrossIcon} from "../../../module_icons/src/calcCross/Definition";
 
 export class ComponentInputDescriptionSimple extends ComponentInputDescriptionSimpleBase<ReturnType<typeof createInputDescriptionSimpleStep>>{
     private readonly _FOCUSED = new CoreObservable.App<boolean>(false);
     private _TEXTAREA: HTMLTextAreaElement | null = null;
-    private _CLEAR_ICON: (InstanceType<typeof ComponentIcon.Component> & {disposeStep?: () => void}) | null = null;
     private _ROOT_CLICK_LISTENER: ((event: Event) => void) | null = null;
     private _BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
     private _DISPOSED = false;
@@ -41,10 +40,8 @@ export class ComponentInputDescriptionSimple extends ComponentInputDescriptionSi
     dispose(): void {
         if (this._DISPOSED) return;
         this._DISPOSED = true;
-        this._CLEAR_ICON?.disposeStep?.();
         if (this._ROOT_CLICK_LISTENER) (this.getElement() as HTMLElement).removeEventListener("click", this._ROOT_CLICK_LISTENER, true);
         this._BORDER?.dispose();
-        this._CLEAR_ICON = null;
         this._ROOT_CLICK_LISTENER = null;
         this._BORDER = null;
         this._TEXTAREA = null;
@@ -189,14 +186,14 @@ export class ComponentInputDescriptionSimple extends ComponentInputDescriptionSi
             UtilConst.Operation.ADD, UtilStyle.Css_Padding(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Height(size) as any,
             UtilConst.Operation.ADD, UtilStyle.Css_BorderWidth(size) as any,
         ), [sizeName], this.getScope());
-        const clearSvg = UiIcons.CreateIcon(UiIcons.Src.CalcCross.Definition);
+        const clearSvg = createInlineIconSvg(CalcCrossIcon);
         clearSvg.getElement().style.height = "calc(var(--borderWidthMedium) + var(--paddingMedium) + var(--paddingMedium) + var(--heightMedium) + var(--borderWidthMedium))";
-        this._CLEAR_ICON = new ComponentIcon.Component({
-            prop_structureStyles: {height: "100%"},
-            prop_icon: clearSvg,
-            prop_iconClass: ["d-block", "text-center", "h-100"],
-            prop_iconStyles: {cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%"},
-        }) as any;
+        const clearIcon = renderInlineIcon(clearSvg as any, {
+            attrs: {"data-part-name": "part-component"},
+            structureStyles: {height: "100%"},
+            iconClass: ["d-block", "text-center", "h-100"],
+            iconStyles: {cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%"},
+        });
         return CoreReactive.App.section({
             attrs: {...attrsDefault},
             className: ["component-input-description-simple-clear"],
@@ -206,7 +203,7 @@ export class ComponentInputDescriptionSimple extends ComponentInputDescriptionSi
                 height: iconSize,
                 display: CoreObservable.App.computed((isDisabled) => isDisabled ? "none" : "block", [disabled], this.getScope()),
             },
-            children: [this._CLEAR_ICON.getReactiveElement()],
+            children: [clearIcon],
         });
     }
 

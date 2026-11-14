@@ -503,14 +503,14 @@ export class ClComponentBase<
         }
         return this._COMPONENT_CONTENT;
     }
-    getElement() {
+    getElement(): HTMLElement {
         Attach_Current_ComponentWorkflowChild(this);
         if (this._COMPONENT_CONTENT && typeof this._COMPONENT_CONTENT.getElement === 'function') {
             const element = this._COMPONENT_CONTENT.getElement();
             Register_ComponentWorkflowElement(element, this);
-            return element;
+            return element as HTMLElement;
         }
-        return this._COMPONENT_CONTENT;
+        return this._COMPONENT_CONTENT as unknown as HTMLElement;
     }
 
     //--------------------------------------------------

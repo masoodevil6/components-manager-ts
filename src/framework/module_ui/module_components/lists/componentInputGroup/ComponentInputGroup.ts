@@ -6,7 +6,7 @@ import * as UtilStyle from "@/util_styles";
 import { PartAttrDefault } from "@/core_components";
 import { ComponentInputBase } from "../componentInput/ComponentInputBase";
 import { ComponentStructureTrait } from "../../traits/componentStructureTrait";
-import { ComponentLabelTrait } from "../../traits/componentLabelTrait";
+import { ComponentLabelTraitDefinition } from "../../traits/componentLabelTrait/Definition";
 import type { PropsType as StructurePropsType } from "../componentStructure/Props";
 import {
   Props,
@@ -36,6 +36,7 @@ type InputValueBinding = {
   unsubscribeValue: () => void;
   changeHooks: InputChangeHook[];
 };
+type InputGroupLabelRuntime = typeof import("../componentLabel/runtime");
 
 const INPUT_RADIUS_PROPS = [
   "prop_inputBorderRadius",
@@ -55,7 +56,7 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
     Record<string, any>
   >({
     ...ComponentStructureTrait.props,
-    ...ComponentLabelTrait.props,
+    ...ComponentLabelTraitDefinition.props,
     ...Props,
   } as any);
   protected override _COMPONENT_SCHEMA: any = CoreComponents.DefineSchema<
@@ -63,7 +64,7 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
     Record<string, any>
   >({
     ...ComponentStructureTrait.schemas,
-    ...ComponentLabelTrait.schemas,
+    ...ComponentLabelTraitDefinition.schemas,
     ...Schemas,
   } as any);
   protected override _COMPONENT_METHODS: any = CoreComponents.DefineMethod<any, any>(
@@ -77,6 +78,9 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
   private readonly _CREATED_INPUTS = new Map<object, CreatedInput>();
   private readonly _ITEM_RADIUS_DEFAULTS = new WeakMap<object, Record<string, any>>();
   private _DISPOSED = false;
+  private _LABEL_RUNTIME: InputGroupLabelRuntime | null = null;
+  private _LABEL_RUNTIME_PROMISE: Promise<InputGroupLabelRuntime | null> | null = null;
+  private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
   constructor(
     config?: Partial<StructurePropsType & PropsConfigType>,
@@ -112,6 +116,7 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
     }
     this._INPUT_COMPONENTS.clear();
     this._CREATED_INPUTS.clear();
+    this._LABEL_RUNTIME_PROMISE = null;
     this.getScope().dispose();
     this.disposeStep();
   }
@@ -123,7 +128,7 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
     return CoreReactive.App.section({
       attrs: { ...attrsDefault },
       children: [
-        this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+        this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
         this.executeSchemaPart(Schemas.FORM.part, {}),
       ],
     });
@@ -148,7 +153,7 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
           attrsDefault,
           data,
         );
-      case ComponentLabelTrait.schemas.LABEL.part:
+      case ComponentLabelTraitDefinition.schemas.LABEL.part:
         return this.renderLabel(data);
       case Schemas.FORM.part:
         return this.renderForm(attrsDefault, data);
@@ -173,14 +178,19 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
     const inputs = data?.prop_inputs ?? bind.prop_inputs;
 
     return CoreObservable.App.conditionWhen(
-      [show, title, description],
+      [show, title, description, this._LABEL_RUNTIME_READY],
       (isShown, labelTitle, labelDescription) =>
         !!isShown &&
         ((labelTitle != null && labelTitle !== "") ||
           (labelDescription != null && labelDescription !== "")),
       () => {
+        const runtime = this._LABEL_RUNTIME;
+        if (!runtime) {
+          void this.loadLabelRuntime();
+          return null;
+        }
         const labelProps: Record<string, any> = {};
-        for (const propName of Object.keys(ComponentLabelTrait.props)) {
+        for (const propName of Object.keys(ComponentLabelTraitDefinition.props)) {
           labelProps[propName] = data?.[propName] ?? bind[propName];
         }
         labelProps.prop_labelGroups = CoreObservable.App.computed(
@@ -196,17 +206,36 @@ export class ComponentInputGroup extends ComponentInputBase<ReturnType<typeof cr
             CoreConfig.Settings.SizeName.get(),
           ),
         };
-        const label = ComponentLabelTrait.createLabel(labelProps, {
+        const label = new runtime.Component(labelProps, {
           CHANGE_GROUP: (event: Event, dataArgs: any) => {
             this.executeMethod("CHANGE_GROUP", event, { GROUP: dataArgs?.GROUP });
           },
-        });
+        } as any);
         this._CHILDREN.push(label as any);
         return label.getReactiveElement() as CoreReactive.App;
       },
       () => null,
       this.getScope(),
     ) as any;
+  }
+
+  private loadLabelRuntime(): Promise<InputGroupLabelRuntime | null> {
+    if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+    if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+    this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+      .then((runtime) => {
+        this._LABEL_RUNTIME_PROMISE = null;
+        if (this._DISPOSED) return runtime;
+        this._LABEL_RUNTIME = runtime;
+        this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+        return runtime;
+      })
+      .catch((error) => {
+        this._LABEL_RUNTIME_PROMISE = null;
+        if (!this._DISPOSED) console.error("ComponentInputGroup could not load label support", error);
+        return null;
+      });
+    return this._LABEL_RUNTIME_PROMISE;
   }
 
   private renderForm(

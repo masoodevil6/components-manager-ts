@@ -29,6 +29,7 @@ export default defineConfig({
     resolve: {alias: [
         ...focusedAliases,
         ...iconAliases,
+        {find: /^component-manager\/styles\.css$/, replacement: resolve(libraryRoot, "dist/package/component-manager.css")},
         {find: /^component-manager\/button$/, replacement: resolve(libraryRoot, "dist/package/focused/button.mjs")},
         {find: /^component-manager\/progress-linear$/, replacement: resolve(libraryRoot, "dist/package/focused/progress-linear.mjs")},
         {find: /^component-manager\/json-tree$/, replacement: resolve(libraryRoot, "dist/package/focused/json-tree.mjs")},

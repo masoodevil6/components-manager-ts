@@ -4,8 +4,6 @@ import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import {ComponentTooltip} from "../componentTooltip/ComponentTooltip";
-import {ComponentButton} from "../componentButton/ComponentButton";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentTimerDownBase} from "./ComponentTimerDownBase";
 import {createTimerDownStep} from "./Step";
@@ -18,6 +16,11 @@ import {ButtonAction, ButtonSemantic} from "../componentButton/Props";
 import {TooltipDirectionTypes} from "../componentTooltip/Props";
 import {Keys} from "../../../module_categories/languages/keys/components/timerDown";
 
+type TimerDownTooltipModule = typeof import("../componentTooltip/ComponentTooltip");
+type TimerDownTooltipInstance = InstanceType<TimerDownTooltipModule["ComponentTooltip"]>;
+type TimerDownButtonModule = typeof import("../componentButton/runtime");
+type TimerDownButtonInstance = InstanceType<TimerDownButtonModule["Component"]>;
+
 export class ComponentTimerDown extends ComponentTimerDownBase<ReturnType<typeof createTimerDownStep>>{
     private _FINISH_TIMER_INTERVAL: ReturnType<typeof setInterval> | null = null;
     private _TIMER_DOWN_MINUTE_ONE = new CoreObservable.App("-");
@@ -28,6 +31,14 @@ export class ComponentTimerDown extends ComponentTimerDownBase<ReturnType<typeof
     private _TIMER_DOWN_STARTED = new CoreObservable.App(false);
     private _DISPOSED = false;
     private _CHILD_COMPONENTS: Array<{dispose(): void}> = [];
+    private _TOOLTIP_RUNTIME: TimerDownTooltipModule | null = null;
+    private _TOOLTIP_RUNTIME_PROMISE: Promise<TimerDownTooltipModule> | null = null;
+    private _TOOLTIP_COMPONENT: TimerDownTooltipInstance | null = null;
+    private _TOOLTIP_REQUEST_VERSION = 0;
+    private _BUTTON_RUNTIME: TimerDownButtonModule | null = null;
+    private _BUTTON_RUNTIME_PROMISE: Promise<TimerDownButtonModule> | null = null;
+    private _RETRY_BUTTON: TimerDownButtonInstance | null = null;
+    private _BUTTON_REQUEST_VERSION = 0;
 
     constructor(
         config?: Partial<StructurePropsType & PropsType>,
@@ -39,10 +50,15 @@ export class ComponentTimerDown extends ComponentTimerDownBase<ReturnType<typeof
     }
 
     dispose(): void {
+        if (this._DISPOSED) return;
         this._DISPOSED = true;
+        this._TOOLTIP_REQUEST_VERSION++;
+        this._BUTTON_REQUEST_VERSION++;
         this.stopCountdown();
         this._CHILD_COMPONENTS.forEach((child) => child.dispose());
         this._CHILD_COMPONENTS = [];
+        this._TOOLTIP_COMPONENT = null;
+        this._RETRY_BUTTON = null;
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -101,17 +117,12 @@ export class ComponentTimerDown extends ComponentTimerDownBase<ReturnType<typeof
         const description = data?.["prop_description"] ?? bind.prop_description;
         const icon = data?.["prop_tooltipIcon"] ?? bind.prop_tooltipIcon;
         return CoreObservable.App.conditionWhen([description, icon], (value) => value != null && value !== "", () =>
-                this.attachChild(new ComponentTooltip({
-                    styles: { position: "absolute", top: "0", insetInlineEnd: "0", width: "100%", height: "100%", zIndex: "80" },
-                    prop_structureStyles: { height: "100%" },
-                    prop_tooltipDescription: description.get(),
-                    prop_tooltipIcon: icon.get(),
-                    prop_tooltipIconPosition: UtilStyle.Css_SizeUnit(2.5, UtilConst.Units.PERCENT),
-                    prop_tooltipDirection: TooltipDirectionTypes.BOTTOM,
-                    prop_tooltipBackground: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
-                    prop_tooltipColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
-                } as any, {})),
-                () => null, this.getScope());
+                this.renderTooltipOnDemand(description.get(), icon.get()),
+                () => {
+                    this._TOOLTIP_REQUEST_VERSION++;
+                    this.disposeTooltipComponent();
+                    return null;
+                }, this.getScope());
     }
 
     private renderTimer(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -225,9 +236,104 @@ export class ComponentTimerDown extends ComponentTimerDownBase<ReturnType<typeof
             [resendText, CoreConfig.Settings.Language.observable()], this.getScope());
         return CoreReactive.App.section({ attrs: { ...attrsDefault }, styles: { display: "flex", alignItems: "center", flex: "0 0 auto", width: "auto" }, children: [
             CoreObservable.App.conditionWhen([show, this._TIMER_DOWN_FINISH], (visible, finished) => visible && finished, () =>
-                this.attachChild(new ComponentButton({ prop_btnTitle: title, prop_btnSemantic: ButtonSemantic.BACK, prop_btnType: ButtonAction.BUTTON, prop_btnClass: [] } as any, { CLICK: (event) => this.executeMethod("CLICK_RETRY", event, {}) })),
-                () => null, this.getScope()),
+                this.renderRetryButton(title),
+                () => {
+                    this._BUTTON_REQUEST_VERSION++;
+                    return null;
+                }, this.getScope()),
         ] });
+    }
+
+    private renderTooltipOnDemand(description: string, icon: PropsType["prop_tooltipIcon"]): CoreReactive.App {
+        if (this._TOOLTIP_COMPONENT) return this._TOOLTIP_COMPONENT.getReactiveElement();
+
+        const placeholder = CoreReactive.App.span();
+        const placeholderElement = placeholder.getElement();
+        const requestVersion = ++this._TOOLTIP_REQUEST_VERSION;
+        void this.loadTooltipRuntime().then((runtime) => {
+            if (this._DISPOSED || requestVersion !== this._TOOLTIP_REQUEST_VERSION) return;
+            const component = new runtime.ComponentTooltip({
+                styles: {position: "absolute", top: "0", insetInlineEnd: "0", width: "100%", height: "100%", zIndex: "80"},
+                prop_structureStyles: {height: "100%"},
+                prop_tooltipDescription: description,
+                prop_tooltipIcon: icon,
+                prop_tooltipIconPosition: UtilStyle.Css_SizeUnit(2.5, UtilConst.Units.PERCENT),
+                prop_tooltipDirection: TooltipDirectionTypes.BOTTOM,
+                prop_tooltipBackground: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
+                prop_tooltipColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
+            } as any, {});
+            this._TOOLTIP_COMPONENT = component;
+            this.attachChild(component);
+            if (placeholderElement.parentNode) placeholderElement.replaceWith(component.getElement() as Node);
+        }).catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentTimerDown could not load its tooltip", error);
+        });
+        return placeholder;
+    }
+
+    private renderRetryButton(title: CoreObservable.App<any>): CoreReactive.App {
+        if (this._RETRY_BUTTON) return this._RETRY_BUTTON.getReactiveElement();
+
+        const placeholder = CoreReactive.App.span();
+        const placeholderElement = placeholder.getElement();
+        const requestVersion = ++this._BUTTON_REQUEST_VERSION;
+        void this.loadButtonRuntime().then((runtime) => {
+            if (this._DISPOSED || requestVersion !== this._BUTTON_REQUEST_VERSION) return;
+            const component = new runtime.Component({
+                prop_btnTitle: title,
+                prop_btnSemantic: ButtonSemantic.BACK,
+                prop_btnType: ButtonAction.BUTTON,
+                prop_btnClass: [],
+            } as any, {
+                CLICK: (event) => this.executeMethod("CLICK_RETRY", event, {}),
+            } as any);
+            this._RETRY_BUTTON = component;
+            this.attachChild(component);
+            if (placeholderElement.parentNode) placeholderElement.replaceWith(component.getElement() as Node);
+        }).catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentTimerDown could not load its retry button", error);
+        });
+        return placeholder;
+    }
+
+    private loadTooltipRuntime(): Promise<TimerDownTooltipModule> {
+        if (this._TOOLTIP_RUNTIME) return Promise.resolve(this._TOOLTIP_RUNTIME);
+        if (!this._TOOLTIP_RUNTIME_PROMISE) {
+            this._TOOLTIP_RUNTIME_PROMISE = import("../componentTooltip/ComponentTooltip")
+                .then((runtime) => {
+                    this._TOOLTIP_RUNTIME = runtime;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._TOOLTIP_RUNTIME_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._TOOLTIP_RUNTIME_PROMISE;
+    }
+
+    private loadButtonRuntime(): Promise<TimerDownButtonModule> {
+        if (this._BUTTON_RUNTIME) return Promise.resolve(this._BUTTON_RUNTIME);
+        if (!this._BUTTON_RUNTIME_PROMISE) {
+            this._BUTTON_RUNTIME_PROMISE = import("../componentButton/runtime")
+                .then((runtime) => {
+                    this._BUTTON_RUNTIME = runtime;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._BUTTON_RUNTIME_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._BUTTON_RUNTIME_PROMISE;
+    }
+
+    private disposeTooltipComponent(): void {
+        if (!this._TOOLTIP_COMPONENT) return;
+        const index = this._CHILD_COMPONENTS.indexOf(this._TOOLTIP_COMPONENT);
+        if (index >= 0) this._CHILD_COMPONENTS.splice(index, 1);
+        this._TOOLTIP_COMPONENT.dispose();
+        this._TOOLTIP_COMPONENT = null;
     }
 
     call_startCountdown(timeUnixEnd: number): void {

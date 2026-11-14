@@ -5,7 +5,7 @@ import * as UtilStyle from "@/util_styles";
 import type {ValidatorRule} from "@/util_validators";
 import {Keys as KeysInput} from "../../../module_categories/languages/keys/components/input";
 import {Keys as KeysInputColor} from "../../../module_categories/languages/keys/components/inputColor";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import type {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 const inputProps = KeysInput.category.components.input.props;

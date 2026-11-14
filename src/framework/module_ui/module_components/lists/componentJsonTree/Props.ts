@@ -4,7 +4,7 @@ import * as CoreLanguage from "@/core_languages";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic";
+import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic/props";
 import {Keys as KeysJsonTree} from "../../../module_categories/languages/keys/components/jsonTree";
 import {Props as BorderProps} from "../componentBorder/Props";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";

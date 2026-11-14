@@ -2,7 +2,7 @@ import * as CoreComponents from "@/core_components";
 import * as CoreObservable from "@/core_observable";
 import * as CoreLanguage from "@/core_languages";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic";
+import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic/props";
 import {Keys as KeysConsole} from "../../../module_categories/languages/keys/components/console";
 import {Props as BorderProps} from "../componentBorder/Props";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";

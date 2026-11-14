@@ -1,11 +1,13 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import type {ValidatorRule} from "@/util_validators";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as UserPhoneIcon} from "../../../module_icons/src/userPhone/Definition";
 import {Keys as KeysInput} from "../../../module_categories/languages/keys/components/input";
 import {Keys as KeysInputPhone} from "../../../module_categories/languages/keys/components/inputPhone";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 export interface PhoneOption {
@@ -23,7 +25,7 @@ export const Props = {
     prop_backgroundColorForm: Define_ComponentProp<string>({prop: "prop_backgroundColorForm", default: "var(--secondaryColor1)", name: KeysInput.category.components.input.props.backgroundColorForm.name, description: KeysInput.category.components.input.props.backgroundColorForm.description}),
     prop_formBorderRadius: Define_ComponentProp<UtilConst.Sizes | null>({prop: "prop_formBorderRadius", default: null, name: KeysInput.category.components.input.props.formBorderRadius.name, description: KeysInput.category.components.input.props.formBorderRadius.description}),
     prop_colorIcon: Define_ComponentProp<string | null>({prop: "prop_colorIcon", default: null, name: KeysInput.category.components.input.props.colorIcon.name, description: KeysInput.category.components.input.props.colorIcon.description}),
-    prop_icon: Define_ComponentProp<UiIcons.IIconDefinition | null>({prop: "prop_icon", default: UiIcons.Src.UserPhone.Definition, name: KeysInput.category.components.input.props.icon.name, description: KeysInput.category.components.input.props.icon.description}),
+    prop_icon: Define_ComponentProp<IconDefinition | null>({prop: "prop_icon", default: UserPhoneIcon, name: KeysInput.category.components.input.props.icon.name, description: KeysInput.category.components.input.props.icon.description}),
     prop_inputClass: Define_ComponentProp<string[]>({prop: "prop_inputClass", default: ["form-control"], name: KeysInput.category.components.input.props.inputClass.name, description: KeysInput.category.components.input.props.inputClass.description}),
     prop_inputStyles: Define_ComponentProp<Record<string, string>>({prop: "prop_inputStyles", default: {}, name: KeysInput.category.components.input.props.inputStyles.name, description: KeysInput.category.components.input.props.inputStyles.description}),
     prop_placeholder: Define_ComponentProp<string | null>({prop: "prop_placeholder", default: null, name: KeysInput.category.components.input.props.placeholder.name, description: KeysInput.category.components.input.props.placeholder.description}),
@@ -42,4 +44,4 @@ export const Props = {
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

@@ -9,12 +9,14 @@ import {Schemas} from "./Schemas";
 import {MethodsConfigType} from "./Methods";
 import {createInputPriceStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentInput from "../componentInput/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
 
 type Disposable = {dispose?: () => void; disposeStep?: () => void};
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputPriceValidateRuntime = typeof import("../componentValidate/runtime");
+type InputPriceLabelRuntime = typeof import("../componentLabel/runtime");
 
 export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<typeof createInputPriceStep>>{
     private _INPUT_COMPONENT: InstanceType<typeof ComponentInput.Component> | null = null;
@@ -26,6 +28,13 @@ export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<type
     private _SOURCE_UNSUBSCRIBE: (() => void) | null = null;
     private _SYNCING_SOURCE = false;
     private _DISPOSED = false;
+    private _VALIDATE_RUNTIME: InputPriceValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputPriceValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputPriceLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputPriceLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputPrice>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputPriceStep());
@@ -40,13 +49,16 @@ export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<type
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN.length = 0;
         this._INPUT_COMPONENT = null;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._VALIDATOR = null;
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault, _data: Record<string, CoreObservable.App<any>>, _extra?: any): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
             this.executeSchemaPart(Schemas.CALCULATOR.part, {}),
@@ -58,7 +70,7 @@ export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<type
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(attrsDefault, data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(attrsDefault, data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.VALIDATE.part: return this.renderValidate(attrsDefault, data);
             case Schemas.CALCULATOR.part: return this.renderCalculator(attrsDefault, data);
@@ -72,18 +84,42 @@ export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<type
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
         const show = data?.prop_labelShow ?? bind.prop_labelShow;
-        return CoreObservable.App.conditionWhen([show, title, description], (visible, label, tooltip) =>
+        return CoreObservable.App.conditionWhen([show, title, description, this._LABEL_RUNTIME_READY], (visible, label, tooltip) =>
             !!visible && ((label != null && label !== "") || (tooltip != null && tooltip !== "")), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const props: Record<string, any> = {};
-            for (const name of Object.keys(ComponentLabelTrait.props)) props[name] = data?.[name] ?? bind[name];
+            for (const name of Object.keys(ComponentLabelTraitDefinition.props)) props[name] = data?.[name] ?? bind[name];
             props.classList = ["d-block"];
             props.styles = {marginBlockEnd: UtilStyle.Css_Margin(CoreConfig.Settings.SizeName.get())};
-            const child = ComponentLabelTrait.createLabel(props, {
+            const child = new runtime.Component(props, {
                 CLICK: () => this.getInputElement()?.focus(),
-            });
+            } as any);
             this._CHILDREN.push(child as any);
             return child.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputPriceLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputPrice could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private renderForm(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -121,17 +157,41 @@ export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<type
         const title = data?.prop_title ?? bind.prop_title;
         const absolute = data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule;
         const messages = data?.prop_msgRules ?? bind.prop_msgRules;
-        return CoreObservable.App.conditionWhen([enabled, rules], (isEnabled, list) => !!isEnabled && Array.isArray(list) && list.length > 0, () => {
-            const validator = new ComponentValidate.Component({
+        return CoreObservable.App.conditionWhen([enabled, rules, this._VALIDATE_RUNTIME_READY], (isEnabled, list) => !!isEnabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({
                 prop_listRules: rules as any,
                 prop_msgRules: messages as any,
                 prop_isAbsolute: absolute as any,
                 prop_title: CoreObservable.App.computed((customTitle, label) => customTitle || label || "", [title, data?.prop_labelTitle ?? bind.prop_labelTitle], this.getScope()) as any,
                 prop_value: this._DISPLAY_VALUE as any,
             } as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadValidateRuntime(): Promise<InputPriceValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputPrice could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private renderCalculator(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {

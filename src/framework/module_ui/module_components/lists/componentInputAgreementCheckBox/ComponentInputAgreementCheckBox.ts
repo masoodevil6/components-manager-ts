@@ -2,6 +2,7 @@ import * as CoreReactive   from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as CoreConfig     from "@/core_configs";
 import * as CoreLanguage   from "@/core_languages";
+import * as CoreComponents from "@/core_components";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
 // --------------------------------
@@ -18,7 +19,11 @@ import {PropsType as StructurePropsType}        from "../componentStructure/Prop
 import {Keys} from "../../../module_categories/languages/keys/components/inputAgreementCheckBox";
 // --------------------------------
 import {ComponentInputCheckBox}                 from "../componentInputCheckBox/ComponentInputCheckBox";
-import {ComponentDraggableOrdersY}               from "../componentDraggableOrdersY/ComponentDraggableOrdersY";
+import type {DraggableItem}                      from "../componentDraggableOrdersY/Props";
+
+type InputAgreementOrderRuntime = {
+    DraggableOrdersY: typeof import("../componentDraggableOrdersY/ComponentDraggableOrdersY");
+};
 
 
 /**
@@ -40,6 +45,9 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
 
     private _CHECK_BOX_ALL: ComponentInputCheckBox | null = null;
     private _dragJustFinished = false;
+    private _DRAGGABLE_RUNTIME: InputAgreementOrderRuntime | null = null;
+    private _DRAGGABLE_RUNTIME_PROMISE: Promise<InputAgreementOrderRuntime> | null = null;
+    private readonly _DRAGGABLE_RUNTIME_READY = new CoreObservable.App(false);
 
 
     constructor(
@@ -64,6 +72,7 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
 
 
     dispose(): void {
+        this._DRAGGABLE_RUNTIME_PROMISE = null;
         this.disposeStep();
     }
 
@@ -271,6 +280,8 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
         extra?:        any,
     ): CoreReactive.App {
 
+        const workflowComposition = CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition();
+
         const bind = this._COMPONENT_PROPS_BIND;
 
         const prop_checkBoxList       = data?.["prop_checkBoxList"]       ?? bind.prop_checkBoxList;
@@ -292,7 +303,25 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
                     const newList = this.pr_getListOrdered(listCheckBox, order);
 
                     if (orderStatus) {
-                        const items: ComponentDraggableOrdersY.DraggableItem[] = [];
+                        const hasDraggableItems = Array.isArray(newList)
+                            && newList.some((item: AgreementCheckBoxItem | null | undefined) => item != null && item.hasOwnProperty("id"));
+                        if (!hasDraggableItems) return [];
+
+                        const runtime = this._DRAGGABLE_RUNTIME;
+                        if (!runtime) {
+                            this.ensureDraggableRuntime();
+                            const fallback: CoreReactive.App[] = [];
+                            if (newList && Array.isArray(newList)) {
+                                for (let i = 0; i < newList.length; i++) {
+                                    const itemCheckBox = newList[i];
+                                    if (itemCheckBox != null && itemCheckBox.hasOwnProperty("id")) {
+                                        fallback.push(this.executeSchemaPart(Schemas.MAIN_CHECK_BOX_LIST_CHECK_BOX_ITEM.part, {itemCheckBox}) as CoreReactive.App);
+                                    }
+                                }
+                            }
+                            return fallback;
+                        }
+                        const items: DraggableItem[] = [];
                         if (newList && Array.isArray(newList)) {
                             for (let i = 0; i < newList.length; i++) {
                                 const itemCheckBox = newList[i];
@@ -308,7 +337,7 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
                                 }
                             }
                         }
-                        const draggable = new ComponentDraggableOrdersY(
+                        const createDraggable = () => new runtime.DraggableOrdersY.ComponentDraggableOrdersY(
                             {
                                 prop_draggableOrders:      order ?? [],
                                 prop_draggableItems:       items,
@@ -325,6 +354,9 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
                                 },
                             } as any,
                         );
+                        const draggable = workflowComposition
+                            ? CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(workflowComposition, createDraggable)
+                            : createDraggable();
                         return [draggable.getReactiveElement() as CoreReactive.App];
                     }
 
@@ -344,10 +376,24 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
                     }
                     return list;
                 },
-                [prop_checkBoxOrderStatus, prop_checkBoxList, prop_checkBoxOrder],
+                    [prop_checkBoxOrderStatus, prop_checkBoxList, prop_checkBoxOrder, this._DRAGGABLE_RUNTIME_READY],
                 this.getScope(),
             ),
         });
+    }
+
+    private ensureDraggableRuntime(): void {
+        if (this._DRAGGABLE_RUNTIME || this._DRAGGABLE_RUNTIME_PROMISE) return;
+        this._DRAGGABLE_RUNTIME_PROMISE = import("../componentDraggableOrdersY/ComponentDraggableOrdersY").then((DraggableOrdersY) => {
+            const runtime = {DraggableOrdersY};
+            this._DRAGGABLE_RUNTIME = runtime;
+            this._DRAGGABLE_RUNTIME_READY.set(true);
+            return runtime;
+        }).catch((error) => {
+            this._DRAGGABLE_RUNTIME_PROMISE = null;
+            throw error;
+        });
+        void this._DRAGGABLE_RUNTIME_PROMISE.catch((error) => console.error("ComponentInputAgreementCheckBox could not load its ordering runtime", error));
     }
 
 

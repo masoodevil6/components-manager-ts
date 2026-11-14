@@ -5,7 +5,8 @@ import type {ValidatorRule} from "@/util_validators";
 import {Keys as KeysInput} from "../../../module_categories/languages/keys/components/input";
 import {Keys as KeysInputPrice} from "../../../module_categories/languages/keys/components/inputPrice";
 import {Props as InputProps} from "../componentInput/Props";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 export interface CalculatorItem {
@@ -68,4 +69,4 @@ export type PropsType = Omit<ExtractPropsType<typeof Props>, "prop_value"> & {
 } & ComponentLabelPropsType;
 export type PropsConfigType = Omit<ExtractPropsConfigType<typeof Props>, "prop_value"> & {
     prop_value?: string | number | null | CoreObservable.App<string | number | null>;
-} & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+} & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

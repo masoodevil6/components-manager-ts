@@ -18,8 +18,8 @@ import { PartAttrDefault } from "@/core_components";
 import { ComponentStructureTrait } from "../../traits/componentStructureTrait";
 import { PropsType as StructurePropsType } from "../componentStructure/Props";
 // --------------------------------
-import * as UiIcons from "@/ui_icons";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
+import {Definition as FileWindowCloseIcon} from "../../../module_icons/src/fileWindowClose/Definition";
 
 
 /**
@@ -436,7 +436,7 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
 
 
     /* ---------------------------------------------
-       renderCloseIcon — رندر ComponentIcon برای بستن پیام (Plan 8.2.8)
+       renderCloseIcon — رندر آیکون inline برای بستن پیام (Plan 8.2.8)
        on click → this.executeMethod("CLOSE_MESSAGE", ...)
        then → CoreEvent.App.request to scope.body (per-message routing)
 
@@ -457,66 +457,58 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
         // Plan 8.2.8 — scope از extra (از renderMessages پاس داده شده)
         const scope = extra?.scope as MessageEventScope | undefined;
 
-        const iconElement = new ComponentIcon(
-            {
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.FileWindowClose.Definition, {
-                    primaryColor:  CoreObservable.App.computed(
-                        (type, iconColor) => {
-                            switch (type) {
-                                case MessageTypes.SUCCESS: return UtilStyle.Css_Color(UtilConst.ColorMain.SUCCESS  , UtilConst.ColorGrad.GRADE_1);
-                                case MessageTypes.WARNING: return UtilStyle.Css_Color(UtilConst.ColorMain.WARNING  , UtilConst.ColorGrad.GRADE_1);
-                                case MessageTypes.ERROR:   return UtilStyle.Css_Color(UtilConst.ColorMain.ERROR    , UtilConst.ColorGrad.GRADE_1);
-                                default: return iconColor
-                            }
-                        },
-                        [
-                            prop_type, prop_iconColor
-                        ],
-                        this.getScope()
-                    )
-                }),
-                prop_iconClass:  ["cursor-pointer"],
-                prop_iconStyles: { "inset-inline-end": "5px", "top": "5px", "position": "absolute" },
+        const iconSize = CoreConfig.Settings.SizeName.observable();
+        const language = CoreConfig.Settings.Language.observable();
+        const icon = CoreObservable.App.computed(
+            (type, iconColor, sizeName: string | number) => {
+                let primaryColor = iconColor;
+                switch (type) {
+                    case MessageTypes.SUCCESS: primaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.SUCCESS, UtilConst.ColorGrad.GRADE_1); break;
+                    case MessageTypes.WARNING: primaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_1); break;
+                    case MessageTypes.ERROR: primaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.ERROR, UtilConst.ColorGrad.GRADE_1); break;
+                }
+                return createInlineIconSvg(FileWindowCloseIcon, {size: sizeName, primaryColor});
             },
-            {
-                CLICK: (event: Event) => {
+            [prop_type, prop_iconColor, iconSize, language],
+            this.getScope(),
+        );
 
-                    event.preventDefault();
+        const iconElement = renderInlineIcon(icon as any, {
+            attrs: {"data-part-name": "part-component"},
+            iconClass: ["cursor-pointer"],
+            iconStyles: {"inset-inline-end": "5px", top: "5px", position: "absolute"},
+            onClick: (event: Event) => {
 
-                    // ۱. اول: اطلاع‌رسانی به مصرف‌کننده با id صحیح
-                    //    (قبل از حذف پیام — index و text هنوز معتبر هستند)
-                    this.executeMethod("CLOSE_MESSAGE", event, {
-                        MESSAGE_ID:    extra?.id,
-                        MESSAGE_INDEX: extra?.index,
-                        MESSAGE_TEXT:  extra?.messageText,
-                        MESSAGE_TYPE:  prop_type.get(),
-                    });
+                event.preventDefault();
 
-                    // ۲. بعد: ارسال Request به scope.body همین پیام (Plan 8.2.8)
-                    //    source: scope.icon.close — target: scope.body
-                    //    Routing توسط Event Tree — نه handler مرکزی
-                    if (scope) {
-                        CoreEvent.App.request(
-                            CoreEvent.requestMap([
-                                [scope.body, {
-                                    action:  "close",
-                                    id:      extra?.id,
-                                    index:   extra?.index,
-                                    text:    extra?.messageText,
-                                    type:    prop_type.get(),
-                                }],
-                            ]),
-                            scope.icon.close,
-                        );
-                    }
-                },
+                // ۱. اول: اطلاع‌رسانی به مصرف‌کننده با id صحیح
+                //    (قبل از حذف پیام — index و text هنوز معتبر هستند)
+                this.executeMethod("CLOSE_MESSAGE", event, {
+                    MESSAGE_ID:    extra?.id,
+                    MESSAGE_INDEX: extra?.index,
+                    MESSAGE_TEXT:  extra?.messageText,
+                    MESSAGE_TYPE:  prop_type.get(),
+                });
+
+                // ۲. بعد: ارسال Request به scope.body همین پیام (Plan 8.2.8)
+                //    source: scope.icon.close — target: scope.body
+                //    Routing توسط Event Tree — نه handler مرکزی
+                if (scope) {
+                    CoreEvent.App.request(
+                        CoreEvent.requestMap([
+                            [scope.body, {
+                                action:  "close",
+                                id:      extra?.id,
+                                index:   extra?.index,
+                                text:    extra?.messageText,
+                                type:    prop_type.get(),
+                            }],
+                        ]),
+                        scope.icon.close,
+                    );
+                }
             },
-            {
-                // Plan 8.2.8/9.1 — unique از scope.root.icon — actual icon Step
-                // (scope.icon is a wrapper { close }, not a Step — Plan 9.1 fix)
-                unique: scope?.root?.icon ?? undefined,
-            },
-        ).getElement();
+        });
 
         return CoreReactive.App.span({
             children: [iconElement],

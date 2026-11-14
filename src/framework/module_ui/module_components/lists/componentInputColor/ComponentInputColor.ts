@@ -4,7 +4,7 @@ import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import * as UiIcons from "@/ui_icons";
+import * as CoreComponents from "@/core_components";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputColorBase} from "./ComponentInputColorBase";
 import {PropsConfigType} from "./Props";
@@ -15,17 +15,26 @@ import {Keys} from "../../../module_categories/languages/keys/components/inputCo
 import {createInputColorStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
-import {RegisterLabelColorOptionEditor} from "../componentLabel/Props";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentFloatMenu from "../componentFloatMenu/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
-import * as ComponentSelectCustomSimple from "../componentSelectCustomSimple/runtime";
-import * as ComponentButton from "../componentButton/runtime";
+import {Props as ComponentLabelProps, RegisterLabelColorOptionEditor} from "../componentLabel/Props";
 import {ButtonAction, ButtonSemantic} from "../componentButton/Props";
+import {IconVariant} from "../../../module_icons/basic/enums";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as FileClearBroomIcon} from "../../../module_icons/src/fileClearBroom/Definition";
+import {Definition as FileEmptyIcon} from "../../../module_icons/src/fileEmpty/Definition";
+import {Definition as StatusIsTrueIcon} from "../../../module_icons/src/statusIsTrue/Definition";
 
 type Child = {dispose?: () => void; disposeStep?: () => void};
 type DragMode = "sl" | "hue" | "opacity" | null;
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputColorValidateRuntime = typeof import("../componentValidate/runtime");
+type ComponentFloatMenuInstance = InstanceType<typeof import("../componentFloatMenu/runtime").Component>;
+type ComponentSelectCustomSimpleInstance = InstanceType<typeof import("../componentSelectCustomSimple/runtime").Component>;
+type InputColorLabelRuntime = typeof import("../componentLabel/runtime");
+type InputColorPickerRuntime = {
+    FloatMenu: typeof import("../componentFloatMenu/runtime");
+    SelectCustomSimple: typeof import("../componentSelectCustomSimple/runtime");
+    Button: typeof import("../componentButton/runtime");
+};
 
 export class ComponentInputColor extends ComponentInputColorBase<ReturnType<typeof createInputColorStep>>{
     private readonly _VALUE = new CoreObservable.App<string | null>(null);
@@ -47,11 +56,23 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
     private _PICKER_WAS_OPEN = false;
     private _PICKER_CONFIRMED = false;
     private readonly _CHILDREN: Child[] = [];
-    private _FLOAT_MENU: InstanceType<typeof ComponentFloatMenu.Component> | null = null;
-    private _FORMAT_SELECT: InstanceType<typeof ComponentSelectCustomSimple.Component> | null = null;
+    private _FLOAT_MENU: ComponentFloatMenuInstance | null = null;
+    private _FORMAT_SELECT: ComponentSelectCustomSimpleInstance | null = null;
+    private readonly _FORM_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private _FORM_DATA: Record<string, CoreObservable.App<any>> | null = null;
+    private _PICKER_RUNTIME: InputColorPickerRuntime | null = null;
+    private _PICKER_RUNTIME_PROMISE: Promise<InputColorPickerRuntime> | null = null;
+    private _PICKER_OPEN_REQUESTED = false;
     private _UNSUBSCRIBE: Array<() => void> = [];
     private _INITIALIZED = false;
     private _DISPOSED = false;
+    private _VALIDATE_RUNTIME: InputColorValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputColorValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputColorLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputColorLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
     private _DRAG: DragMode = null;
     private _RECENT_COLOR_TIMER: number | null = null;
     private _COPY_SUCCESS_TIMER: number | null = null;
@@ -93,6 +114,13 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         if (this._RECENT_COLOR_TIMER !== null) window.clearTimeout(this._RECENT_COLOR_TIMER);
         if (this._COPY_SUCCESS_TIMER !== null) window.clearTimeout(this._COPY_SUCCESS_TIMER);
         this._UNSUBSCRIBE.forEach((unsubscribe) => unsubscribe());
+        this._PICKER_RUNTIME_PROMISE = null;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._VALIDATOR = null;
+        this._FORM_DATA = null;
+        this._PICKER_OPEN_REQUESTED = false;
+        this._FORM_CONTENT.set(null);
         window.removeEventListener("pointermove", this._MOVE);
         window.removeEventListener("pointerup", this._UP);
         window.removeEventListener("pointercancel", this._UP);
@@ -105,7 +133,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
 
     override renderContentComponent(attrsDefault: PartAttrDefault): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(Schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
         ]});
@@ -115,7 +143,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case Schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.FORM_COLOR_BOX.part:
             case Schemas.SWATCH.part: return this.renderSwatch(attrsDefault, data);
@@ -141,22 +169,131 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         const shown = data?.prop_labelShow ?? bind.prop_labelShow;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
-        return CoreObservable.App.conditionWhen([shown, title, description], (show, value, tip) => !!show && (!!value || !!tip), () => {
+        const workflowComposition = CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition();
+        return CoreObservable.App.conditionWhen([shown, title, description, this._LABEL_RUNTIME_READY], (show, value, tip) => !!show && (!!value || !!tip), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const props: Record<string, any> = {};
-            for (const key of Object.keys(ComponentLabelTrait.props)) props[key] = data?.[key] ?? bind[key];
+            for (const key of Object.keys(ComponentLabelProps)) props[key] = data?.[key] ?? bind[key];
             props.classList = ["d-block"];
             props.styles = CoreObservable.App.computed((custom: Record<string, string>, size: any) => ({
                 ...(custom ?? {}),
                 marginBlockEnd: UtilStyle.Css_Margin(size),
             }), [data?.styles ?? bind.styles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-            const child = ComponentLabelTrait.createLabel(props, {});
+            const createLabel = () => new runtime.Component(props, {} as any);
+            const child = workflowComposition
+                ? CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(workflowComposition, createLabel)
+                : createLabel();
             this._CHILDREN.push(child as any);
             return child.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
     }
 
+    private loadLabelRuntime(): Promise<InputColorLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputColor could not load its label runtime", error);
+                return null;
+            });
+
+        return this._LABEL_RUNTIME_PROMISE;
+    }
+
     private renderForm(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
         this.initialize(data);
+        this._FORM_DATA = data;
+        if (!this._FORM_CONTENT.get()) this._FORM_CONTENT.set(this.renderFormFallback(data));
+        return CoreReactive.App.section({
+            attrs: {...attrs},
+            children: [this._FORM_CONTENT],
+        });
+    }
+
+    private renderFormFallback(data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
+        const bind = this._COMPONENT_PROPS_BIND;
+        const display = data?.prop_colorSelector ?? bind.prop_colorSelector;
+        return CoreObservable.App.conditionWhen([display], (mode: colorSelector) => mode === colorSelector.Full,
+            () => CoreReactive.App.section({
+                className: ["d-flex", "align-items-center", "w-100", "cursor-pointer"],
+                on: {click: () => this.ensurePickerRuntime()},
+                children: [
+                    this.executeSchemaPart(Schemas.FORM_COLOR_BOX.part, {}),
+                    this.executeSchemaPart(Schemas.FORM_COLOR_TEXT.part, {}),
+                    this.executeSchemaPart(Schemas.FORM_ICON.part, {}),
+                ],
+            }),
+            () => display.get() === colorSelector.COLOR_TEXT
+                ? CoreReactive.App.section({
+                    className: ["d-inline-flex", "align-items-center", "cursor-pointer"],
+                    on: {click: () => this.ensurePickerRuntime()},
+                    children: [this.executeSchemaPart(Schemas.FORM_COLOR_TEXT.part, {})],
+                })
+                : CoreReactive.App.section({
+                    className: ["d-inline-flex", "align-items-center", "cursor-pointer"],
+                    on: {click: () => this.ensurePickerRuntime()},
+                    children: [this.executeSchemaPart(Schemas.FORM_COLOR_BOX.part, {})],
+                }),
+            this.getScope(),
+        ) as any;
+    }
+
+    private ensurePickerRuntime(): void {
+        if (this._DISPOSED) return;
+        const disabled = this._FORM_DATA?.prop_isDisable ?? this._COMPONENT_PROPS_BIND.prop_isDisable;
+        if (CoreObservable.App.isObservable(disabled) ? disabled.get() : disabled) return;
+        this._PICKER_OPEN_REQUESTED = true;
+        if (this._PICKER_RUNTIME) {
+            this._IS_OPEN.set(true);
+            return;
+        }
+        void this.loadPickerRuntime()
+            .then((runtime) => {
+                if (this._DISPOSED) return;
+                if (this._PICKER_OPEN_REQUESTED) this._IS_OPEN.set(true);
+                this._FORM_CONTENT.set(this.renderFormWithRuntime(this._FORM_DATA ?? {}, runtime));
+            })
+            .catch((error) => {
+                if (!this._DISPOSED) console.error("ComponentInputColor could not load its picker runtime", error);
+            });
+    }
+
+    private loadPickerRuntime(): Promise<InputColorPickerRuntime> {
+        if (this._PICKER_RUNTIME) return Promise.resolve(this._PICKER_RUNTIME);
+        if (!this._PICKER_RUNTIME_PROMISE) {
+            this._PICKER_RUNTIME_PROMISE = Promise.all([
+                import("../componentFloatMenu/runtime"),
+                import("../componentSelectCustomSimple/runtime"),
+                import("../componentButton/runtime"),
+            ]).then(([FloatMenu, SelectCustomSimple, Button]) => {
+                const runtime = {FloatMenu, SelectCustomSimple, Button};
+                if (!this._DISPOSED) this._PICKER_RUNTIME = runtime;
+                return runtime;
+            }).catch((error) => {
+                this._PICKER_RUNTIME_PROMISE = null;
+                throw error;
+            });
+        }
+        return this._PICKER_RUNTIME_PROMISE;
+    }
+
+    private renderFormWithRuntime(
+        data: Record<string, CoreObservable.App<any>>,
+        runtime: InputColorPickerRuntime,
+    ): CoreReactive.App {
         const bind = this._COMPONENT_PROPS_BIND;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
         const panelWidth = data?.prop_optionWidth ?? bind.prop_optionWidth;
@@ -170,7 +307,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         }, [panelWidth, CoreConfig.Settings.SizeName.observable()], this.getScope());
         const floatMenuLayoutStyles = {width: "auto", minWidth: "0", flex: "0 0 auto"};
         const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
-        this._FLOAT_MENU = new ComponentFloatMenu.Component({
+        this._FLOAT_MENU = new runtime.FloatMenu.Component({
             classList: ["position-relative", "d-inline-block"],
             styles: floatMenuLayoutStyles,
             prop_structureStyles: {width: "auto", minWidth: "0"},
@@ -180,9 +317,9 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
                 on: {click: () => requestAnimationFrame(() => this.drawAll())},
                 children: [this.executeSchemaPart(Schemas.FORM_COLOR_BOX.part, {})],
             }),
-            prop_selectorShowType: ComponentFloatMenu.ShowTypes.CLICK,
+            prop_selectorShowType: runtime.FloatMenu.ShowTypes.CLICK,
             prop_floatContent: this.executeSchemaPart(Schemas.PICKER.part, {}) as any,
-            prop_floatDirectionType: ComponentFloatMenu.DirectionTypes.BOTTOM,
+            prop_floatDirectionType: runtime.FloatMenu.DirectionTypes.BOTTOM,
             prop_floatArrowWidth: 0,
             prop_floatDistance: 0,
             prop_floatWidth: panelOuterWidth,
@@ -214,9 +351,9 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
             backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
             borderRadius: UtilStyle.Css_BorderRadius(size),
         }), [disabled, CoreConfig.Settings.SizeName.observable()], this.getScope());
-        const formatSelect = this.getFormatSelect();
+        const formatSelect = this.getFormatSelect(runtime);
         const display = data?.prop_colorSelector ?? bind.prop_colorSelector;
-        return CoreReactive.App.section({attrs: {...attrs}, children: [
+        return CoreReactive.App.section({children: [
             CoreObservable.App.conditionWhen([display], (mode: colorSelector) => mode === colorSelector.Full,
                 () => CoreReactive.App.section({
                     className: ["d-flex", "align-items-center", "w-100"],
@@ -245,10 +382,10 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         ]});
     }
 
-    private getFormatSelect(): InstanceType<typeof ComponentSelectCustomSimple.Component> {
+    private getFormatSelect(runtime: InputColorPickerRuntime): ComponentSelectCustomSimpleInstance {
         if (this._FORMAT_SELECT) return this._FORMAT_SELECT;
         const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
-        this._FORMAT_SELECT = new ComponentSelectCustomSimple.Component({
+        this._FORMAT_SELECT = new runtime.SelectCustomSimple.Component({
             prop_selectClass: [],
             prop_selectHeaderStylesEnabled: false,
             prop_selectBorderTopLeftRadiusHas: false,
@@ -259,7 +396,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
             prop_selectBorderLeftHas: CoreObservable.App.computed((rtl: boolean) => !rtl, [directionRtl], this.getScope()) as any,
             prop_selectValue: this._FORMAT as any,
             prop_selectPlaceholder: "HEX",
-            prop_selectTypeShow: ComponentSelectCustomSimple.SelectTypeShow.JUST_NAME,
+            prop_selectTypeShow: runtime.SelectCustomSimple.SelectTypeShow.JUST_NAME,
             prop_selectOptions: ["HEX", "RGB", "RGBA", "HSL", "HSLA"].map((format) => ({id: format, name: format, prefix: format})),
             prop_structureStyles: {width: "100%", minWidth: "0"},
         } as any, {
@@ -419,15 +556,12 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
             opacity: isEmpty ? "0.5" : "1",
             pointerEvents: isEmpty ? "none" : "auto",
         }), [empty], this.getScope());
-        const icon = new ComponentIcon.Component({
+        const icon = this.renderInlineIcon(svg as any, {
             attrsBind: {"aria-disabled": CoreObservable.App.computed((isEmpty: boolean) => String(isEmpty), [empty], this.getScope())},
-            styles: CoreObservable.App.computed((box: string) => ({display: "block", width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [iconSize], this.getScope()) as any,
-            prop_structureStyles: {width: "100%", height: "100%"},
-            prop_icon: svg as any,
-            prop_iconClass: ["d-block", "text-center", "h-100"],
-            prop_iconStyles: CoreObservable.App.computed((state: Record<string, string>) => ({...state, display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%"}), [iconDisabledStyles], this.getScope()),
-        } as any, {
-            CLICK: (event: Event) => {
+            containerStyles: CoreObservable.App.computed((box: string) => ({display: "block", width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [iconSize], this.getScope()),
+            iconClass: ["d-block", "text-center", "h-100"],
+            iconStyles: CoreObservable.App.computed((state: Record<string, string>) => ({...state, display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%"}), [iconDisabledStyles], this.getScope()),
+            onClick: (event: Event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 if (empty.get()) return;
@@ -436,23 +570,106 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
                     void navigator.clipboard.writeText(value).then(() => this.showCopySuccess(), () => undefined);
                 }
             },
-        } as any);
+        });
         const successColor = UtilStyle.Css_Color(UtilConst.ColorMain.SUCCESS, UtilConst.ColorGrad.GRADE_1);
-        const successIconSvg = UiIcons.CreateIcon(UiIcons.Src.StatusIsTrue.Definition, {size: sizeName as any, primaryColor: successColor});
+        const successIconSvg = this.createInlineDefinitionIcon(StatusIsTrueIcon, {size: sizeName as any, primaryColor: successColor});
         successIconSvg.getElement().style.height = iconSize.get();
-        const successIcon = new ComponentIcon.Component({
-            styles: CoreObservable.App.computed((box: string) => ({display: "block", width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [iconSize], this.getScope()) as any,
-            prop_structureStyles: {width: "100%", height: "100%"},
-            prop_icon: successIconSvg as any,
-            prop_iconClass: ["d-block", "text-center", "h-100"],
-            prop_iconStyles: {display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%"},
-        } as any, {} as any);
-        this._CHILDREN.push(successIcon as any);
-        this._CHILDREN.push(icon as any);
+        const successIcon = this.renderInlineIcon(successIconSvg as any, {
+            containerStyles: CoreObservable.App.computed((box: string) => ({display: "block", width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [iconSize], this.getScope()),
+            iconClass: ["d-block", "text-center", "h-100"],
+            iconStyles: {display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%"},
+        });
         return CoreObservable.App.conditionWhen([this._COPY_SUCCESS], (success) => !!success,
-            () => successIcon.getReactiveElement() as CoreReactive.App,
-            () => icon.getReactiveElement() as CoreReactive.App,
+            () => successIcon,
+            () => icon,
             this.getScope()) as any;
+    }
+
+    private renderInlineIcon(
+        icon: CoreReactive.App,
+        options: {
+            attrs?: PartAttrDefault;
+            attrsBind?: Record<string, any>;
+            containerStyles?: any;
+            iconClass?: string[];
+            iconStyles?: any;
+            onClick?: (event: Event) => void;
+        },
+    ): CoreReactive.App {
+        const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
+        const iconContent = CoreReactive.App.i({
+            attrs: {"data-part-name": "part-icon"},
+            styles: {outline: "none"},
+            stylesBind: options.iconStyles,
+            className: options.iconClass,
+            on: {
+                click: (event: Event) => {
+                    event.preventDefault();
+                    options.onClick?.(event);
+                },
+            },
+            children: [icon],
+        });
+        const iconStructure = CoreReactive.App.component("structure", {
+            attrs: {"data-part-name": "part-structure"},
+            className: ["show"],
+            styles: {display: "block", width: "100%"},
+            stylesBind: {prop_structureStyles: {width: "100%", height: "100%"}},
+            children: [iconContent],
+        });
+        return CoreReactive.App.component("icon", {
+            attrs: {...options.attrs},
+            attrsBind: options.attrsBind,
+            styles: {display: "block", width: "100%"},
+            stylesBind: {
+                direction: directionRtl.mapBoolean("rtl", "ltr"),
+                styles: options.containerStyles ?? {},
+            },
+            children: [iconStructure],
+        });
+    }
+
+    private createInlineDefinitionIcon(
+        definition: IconDefinition,
+        options: {
+            size?: CoreObservable.TObservableValue<string | number>;
+            primaryColor?: CoreObservable.TObservableValue<string>;
+            secondaryColor?: CoreObservable.TObservableValue<string>;
+        },
+    ): CoreReactive.App {
+        const scope = new CoreObservable.Scope();
+        const sizeName = options.size ?? CoreConfig.Settings.SizeName.observable();
+        const primaryColor = options.primaryColor ?? UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1);
+        const secondaryColor = options.secondaryColor ?? UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1);
+        const strokeWidth = CoreObservable.App.computed(
+            (size: any) => UtilStyle.Css_IconStrokeWidth(size, definition.viewBoxX, definition.viewBoxY),
+            [sizeName],
+            scope,
+        );
+        const content = definition.render({
+            sizeName,
+            primaryColor,
+            secondaryColor,
+            strokeWidth,
+            variant: IconVariant.DEFAULT,
+            scope,
+        } as any);
+
+        return CoreReactive.App.svg({
+            attrs: {
+                xmlns: "http://www.w3.org/2000/svg",
+                role: "img",
+                fill: "none",
+                viewBox: `0 0 ${definition.viewBoxX} ${definition.viewBoxY}`,
+            },
+            attrsBind: {
+                "aria-label": CoreLanguage.App.translate(definition.title),
+                width: CoreObservable.App.computed((size: any) => UtilStyle.Css_IconSize(size), [sizeName], scope),
+                height: CoreObservable.App.computed((size: any) => UtilStyle.Css_IconSize(size), [sizeName], scope),
+            },
+            styles: {outline: "none"},
+            children: content,
+        });
     }
 
     private showCopySuccess(): void {
@@ -470,17 +687,15 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         return CoreObservable.App.conditionWhen([this._FORM_EMPTY], (empty) => !!empty, () => {
             const primaryColor = CoreObservable.App.computed((custom: string | null) => custom || UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1), [data?.prop_colorIconEmpty ?? bind.prop_colorIconEmpty], this.getScope());
             const secondaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1);
-            const icon = new ComponentIcon.Component({
-                attrs: {...attrs},
-                prop_icon: UiIcons.CreateIcon(UiIcons.Src.FileEmpty.Definition, {
+            const icon = this.renderInlineIcon(this.createInlineDefinitionIcon(FileEmptyIcon, {
                     size: CoreConfig.Settings.SizeName.observable() as any,
                     primaryColor: primaryColor as any,
                     secondaryColor,
-                }),
-                prop_iconStyles: {pointerEvents: "none"},
-            } as any, {} as any);
-            this._CHILDREN.push(icon as any);
-            return icon.getReactiveElement() as CoreReactive.App;
+                }), {
+                attrs,
+                iconStyles: {pointerEvents: "none"},
+            });
+            return icon;
         }, () => CoreReactive.App.section({attrs: {...attrs}}), this.getScope()) as any;
     }
 
@@ -503,21 +718,18 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
                 height: boxSize,
                 lineHeight: boxSize,
             }), [iconBoxSize, disabledState], this.getScope());
-        const icon = new ComponentIcon.Component({
-            attrs: {...attrs},
+        return this.renderInlineIcon(this.createInlineDefinitionIcon(FileClearBroomIcon, {size: sizeName as any, primaryColor: color as any}), {
+            attrs,
             attrsBind: {"aria-disabled": CoreObservable.App.computed((isDisabled: boolean) => String(isDisabled), [disabledState], this.getScope())},
-            styles: CoreObservable.App.computed((boxSize: string, isDisabled: boolean) => ({display: "block", width: boxSize, height: boxSize, flex: "0 0 auto", textAlign: "center", opacity: isDisabled ? "0.5" : "1"}), [iconBoxSize, disabledState], this.getScope()) as any,
-            prop_structureStyles: {width: "100%", height: "100%"},
-            prop_icon: UiIcons.CreateIcon(UiIcons.Src.FileClearBroom.Definition, {size: sizeName as any, primaryColor: color as any}),
-            prop_iconClass: ["d-block"],
-            prop_iconStyles: iconStyles as any,
-        } as any, {CLICK: (event: Event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (!disabledState.get()) this.clearColor(event);
-        }} as any);
-        this._CHILDREN.push(icon as any);
-        return icon.getReactiveElement() as CoreReactive.App;
+            containerStyles: CoreObservable.App.computed((boxSize: string, isDisabled: boolean) => ({display: "block", width: boxSize, height: boxSize, flex: "0 0 auto", textAlign: "center", opacity: isDisabled ? "0.5" : "1"}), [iconBoxSize, disabledState], this.getScope()),
+            iconClass: ["d-block"],
+            iconStyles,
+            onClick: (event: Event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!disabledState.get()) this.clearColor(event);
+            },
+        });
     }
 
     private renderPicker(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -553,9 +765,11 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
     }
 
     private renderPickerFooter(): CoreReactive.App {
+        const runtime = this._PICKER_RUNTIME;
+        if (!runtime) return CoreReactive.App.section({children: []});
         const sizeName = CoreConfig.Settings.SizeName.observable();
         const gap = CoreObservable.App.computed((size: any) => UtilStyle.Css_Margin(size), [sizeName], this.getScope());
-        const confirm = new ComponentButton.Component({
+        const confirm = new runtime.Button.Component({
             prop_btnType: ButtonAction.BUTTON,
             prop_btnSemantic: ButtonSemantic.PRIMARY,
             prop_btnTitle: CoreLanguage.App.translate(Keys.category.components.inputColor.schemas.confirm) as any,
@@ -572,7 +786,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
                 this.confirmPickerSelection(event);
             },
         } as any);
-        const cancel = new ComponentButton.Component({
+        const cancel = new runtime.Button.Component({
             prop_btnType: ButtonAction.BUTTON,
             prop_btnSemantic: ButtonSemantic.BACK,
             prop_btnTitle: CoreLanguage.App.translate(Keys.category.components.inputColor.schemas.cancel) as any,
@@ -994,8 +1208,13 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
         const enabled = data?.prop_hasRules ?? bind.prop_hasRules;
         const rules = data?.prop_listRules ?? bind.prop_listRules;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([enabled, rules, disabled], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
-            const validator = new ComponentValidate.Component({
+        return CoreObservable.App.conditionWhen([enabled, rules, disabled, this._VALIDATE_RUNTIME_READY], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({
                 prop_listRules: rules as any,
                 prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any,
                 prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any,
@@ -1003,9 +1222,28 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
                 prop_value: this._FORM_VALUE as any,
                 prop_referenceComponent: this,
             } as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadValidateRuntime(): Promise<InputColorValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputColor could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private initialize(data: Record<string, CoreObservable.App<any>>): void {

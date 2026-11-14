@@ -1,5 +1,5 @@
 import {Framework} from "component-manager";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const progress = Framework.UI.Category.UI.Charts.Progress.ProgressLinear({
     prop_title: "Processing records",

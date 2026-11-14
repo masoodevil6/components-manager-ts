@@ -4,10 +4,13 @@
 
 ```ts
 import {Button} from "component-manager/button";
+import "component-manager/styles.css";
 
 const button = Button({prop_btnTitle: "Save"});
 document.body.appendChild(button.getElement());
 ```
+
+سناریوهای این پوشه برای مقایسهٔ اندازهٔ root/focused/lazy هستند. برای بررسی tarball انتشار و مسیرهای واقعی `exports`، `npm run verify:packed-consumer` را از ریشهٔ مخزن اجرا کنید.
 
 از ریشهٔ مخزن `npm run dev` را اجرا کنید. اگر `consumer` در تنظیم `internalProjects` فایل `package.json` ریشه فعال باشد، سرور آن همراه پروژهٔ اصلی اجرا و هنگام توقف فرمان متوقف می‌شود. برای اجرای جداگانه نیز می‌توانید `npm run dev --prefix inside-project/consumer` را اجرا کنید.
 

@@ -1,12 +1,13 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import type {ValidatorRule} from "@/util_validators";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
 import {Keys} from "../../../module_categories/languages/keys/components/input";
 import {InputSimpleTypes} from "../componentInputSimple/Props";
 import {ButtonSemantic} from "../componentButton/Props";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 export {InputSimpleTypes as InputTypes};
@@ -54,7 +55,7 @@ export const Props = {
     prop_inputBorderRadius: Define_ComponentProp<UtilConst.Sizes | null>({prop: "prop_inputBorderRadius", default: UtilConst.Sizes.M, name: Keys.category.components.input.props.inputBorderRadius.name, description: Keys.category.components.input.props.inputBorderRadius.description}),
     prop_type: Define_ComponentProp<InputSimpleTypes>({prop: "prop_type", default: InputSimpleTypes.STRING, name: Keys.category.components.input.props.type.name, description: Keys.category.components.input.props.type.description}),
     prop_placeholder: Define_ComponentProp<string | null>({prop: "prop_placeholder", default: null, name: Keys.category.components.input.props.placeholder.name, description: Keys.category.components.input.props.placeholder.description}),
-    prop_icon: Define_ComponentProp<UiIcons.IIconDefinition | null>({prop: "prop_icon", default: null, name: Keys.category.components.input.props.icon.name, description: Keys.category.components.input.props.icon.description}),
+    prop_icon: Define_ComponentProp<IconDefinition | null>({prop: "prop_icon", default: null, name: Keys.category.components.input.props.icon.name, description: Keys.category.components.input.props.icon.description}),
     prop_btnAddStatus: Define_ComponentProp<boolean>({prop: "prop_btnAddStatus", default: false, name: Keys.category.components.input.props.btnAddStatus.name, description: Keys.category.components.input.props.btnAddStatus.description}),
     prop_btnAddWidth: Define_ComponentProp<number>({prop: "prop_btnAddWidth", default: 120, name: Keys.category.components.input.props.btnAddWidth.name, description: Keys.category.components.input.props.btnAddWidth.description}),
     prop_btnAddIcon: Define_ComponentProp<string>({prop: "prop_btnAddIcon", default: "&plus;", name: Keys.category.components.input.props.btnAddIcon.name, description: Keys.category.components.input.props.btnAddIcon.description}),
@@ -68,4 +69,4 @@ export const Props = {
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

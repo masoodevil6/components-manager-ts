@@ -1,10 +1,12 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import type {ValidatorRule} from "@/util_validators";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as UserEmailIcon} from "../../../module_icons/src/userEmail1/Definition";
 import {Keys} from "../../../module_categories/languages/keys/components/input";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 export const Props = {
@@ -18,8 +20,8 @@ export const Props = {
     prop_inputClass: Define_ComponentProp<string[]>({prop: "prop_inputClass", default: ["form-control"], name: Keys.category.components.input.props.inputClass.name, description: Keys.category.components.input.props.inputClass.description}),
     prop_inputStyles: Define_ComponentProp<Record<string, string>>({prop: "prop_inputStyles", default: {}, name: Keys.category.components.input.props.inputStyles.name, description: Keys.category.components.input.props.inputStyles.description}),
     prop_placeholder: Define_ComponentProp<string | null>({prop: "prop_placeholder", default: null, name: Keys.category.components.input.props.placeholder.name, description: Keys.category.components.input.props.placeholder.description}),
-    prop_icon: Define_ComponentProp<UiIcons.IIconDefinition | null>({prop: "prop_icon", default: null, name: Keys.category.components.input.props.icon.name, description: Keys.category.components.input.props.icon.description}),
-    prop_iconEmail: Define_ComponentProp<UiIcons.IIconDefinition | null>({prop: "prop_iconEmail", default: UiIcons.Src.UserEmail1.Definition, name: Keys.category.components.input.props.icon.name, description: Keys.category.components.input.props.icon.description}),
+    prop_icon: Define_ComponentProp<IconDefinition | null>({prop: "prop_icon", default: null, name: Keys.category.components.input.props.icon.name, description: Keys.category.components.input.props.icon.description}),
+    prop_iconEmail: Define_ComponentProp<IconDefinition | null>({prop: "prop_iconEmail", default: UserEmailIcon, name: Keys.category.components.input.props.icon.name, description: Keys.category.components.input.props.icon.description}),
     prop_hasRules: Define_ComponentProp<boolean>({prop: "prop_hasRules", default: true, name: Keys.category.components.input.props.hasRules.name, description: Keys.category.components.input.props.hasRules.description}),
     prop_isAbsoluteRule: Define_ComponentProp<boolean>({prop: "prop_isAbsoluteRule", default: true, name: Keys.category.components.input.props.isAbsoluteRule.name, description: Keys.category.components.input.props.isAbsoluteRule.description}),
     prop_listRules: Define_ComponentProp<ValidatorRule[]>({prop: "prop_listRules", default: [], name: Keys.category.components.input.props.listRules.name, description: Keys.category.components.input.props.listRules.description}),
@@ -27,4 +29,4 @@ export const Props = {
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

@@ -1,7 +1,6 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import {Keys} from "../../../module_categories/languages/keys/components/basic";
-import * as ComponentInput from "../componentInput/runtime";
+import {Keys} from "../../../module_categories/languages/keys/components/basic/elementCreator";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 const translation = Keys.category.components.basic.elementCreator;
@@ -40,7 +39,7 @@ export const Props = {
     }),
     prop_component: Define_ComponentProp<Function | null>({
         prop: "prop_component",
-        default: ComponentInput.Component,
+        default: null,
         name: translation.props.component.name,
         description: translation.props.component.description,
     }),

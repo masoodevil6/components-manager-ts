@@ -16,6 +16,7 @@ export type WorkflowCompositionContext = readonly WorkflowCompositionFrame[];
 const workflowCompositionStack: WorkflowCompositionFrame[] = [];
 let workflowCompositionSuspensionDepth = 0;
 const workflowElementOwners = new WeakMap<Element, unknown>();
+let activeWorkflowSubscriptionCount = 0;
 
 /** Run a component render part with its owner available to nested component elements. */
 export function With_ComponentWorkflowComposition<T>(
@@ -102,9 +103,14 @@ export function Attach_Current_ComponentWorkflowChild(child: unknown): boolean {
     if (typeof childComponent.getComponentWorkflow !== "function") return false;
 
     const childWorkflow = childComponent.getComponentWorkflow();
-    const parentFrame = [...workflowCompositionStack].reverse().find((frame) =>
-        !frame.workflow || frame.workflow.identity !== childWorkflow.identity,
-    );
+    let parentFrame: WorkflowCompositionFrame | undefined;
+    for (let index = workflowCompositionStack.length - 1; index >= 0; index -= 1) {
+        const frame = workflowCompositionStack[index];
+        if (!frame.workflow || frame.workflow.identity !== childWorkflow.identity) {
+            parentFrame = frame;
+            break;
+        }
+    }
     const attachChild = parentFrame?.attachChild;
     if (!attachChild) return false;
     const configuredName = childComponent.get?.("prop_workflowChildName");
@@ -148,15 +154,20 @@ export function Subscribe_ComponentWorkflow(
         listeners = new Set();
         workflowChangeListeners.set(key, listeners);
     }
-    listeners.add(listener);
+    if (!listeners.has(listener)) {
+        listeners.add(listener);
+        activeWorkflowSubscriptionCount += 1;
+    }
 
     return () => {
-        listeners?.delete(listener);
+        if (listeners?.delete(listener)) activeWorkflowSubscriptionCount -= 1;
         if (listeners?.size === 0) workflowChangeListeners.delete(key);
     };
 }
 
 function notifyWorkflowChanged(workflow: TStepRef): void {
+    if (activeWorkflowSubscriptionCount === 0) return;
+
     let current: CoreEvent.ClStep | null = workflow as CoreEvent.ClStep;
     const visited = new Set<symbol>();
     const listeners = new Set<() => void>();

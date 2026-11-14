@@ -2,7 +2,6 @@ import * as CoreComponents from "@/core_components";
 import * as CoreConfig from "@/core_configs";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
-import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import {PartAttrDefault} from "@/core_components";
@@ -11,8 +10,12 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
 import {ComponentButton} from "../componentButton/ComponentButton";
 import type {ComponentFloatMenu as ComponentFloatMenuType} from "../componentFloatMenu/ComponentFloatMenu";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
 import {Definition} from "./Definition";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as ArrowChevronDownIcon} from "../../../module_icons/src/arrowChevronDown/Definition";
+import {Definition as ArrowChevronLeftIcon} from "../../../module_icons/src/arrowChevronLeft/Definition";
+import {Definition as ArrowChevronRightIcon} from "../../../module_icons/src/arrowChevronRight/Definition";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
 import {MenuMoreDirection, MenuMoreOrientation, Props, type MenuMoreEntry, type MenuMoreGroup, type MenuMoreItem, type PropsType, type PropsConfigType} from "./Props";
 import {Schemas, type SchemasType} from "./Schemas";
 import {Methods, type MethodsType, type MethodsConfigType} from "./Methods";
@@ -31,7 +34,6 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
     private _FLOAT_MENU_LEVELS = new Map<ComponentFloatMenuType, number>();
     private _HOVER_FLOAT_MENUS: ComponentFloatMenuType[] = [];
     private _BUTTONS: ComponentButton[] = [];
-    private _ICONS: ComponentIcon[] = [];
     private _HOVER_HIDE_TIMEOUT: ReturnType<typeof setTimeout> | null = null;
     private _ITEM_HOVER_TIMEOUTS = new Set<ReturnType<typeof setTimeout>>();
     private _SUBMENU_RUNTIME: MenuMoreSubmenuRuntime | null = null;
@@ -606,12 +608,6 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         return floatMenu.getReactiveElement();
     }
 
-    private createIcon(icon: UiIcons.TIconInstance): ComponentIcon {
-        const component = new ComponentIcon({prop_icon: icon} as any);
-        this._ICONS.push(component);
-        return component;
-    }
-
     private getFloatMenuBorderConfig(): Record<string, CoreObservable.App<any>> {
         const border = this._COMPONENT_PROPS_BIND.prop_menuBorder;
         const configuredWidth = this._COMPONENT_PROPS_BIND.prop_menuBorderWidth;
@@ -638,7 +634,7 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         };
     }
 
-    private createColoredIconDefinition(definition: UiIcons.IIconDefinition): UiIcons.IIconDefinition {
+    private createColoredIconDefinition(definition: IconDefinition): IconDefinition {
         const primaryColor = this._COMPONENT_PROPS_BIND.prop_menuIconColor;
         const secondaryColor = CoreObservable.App.computed(
             (customColor: string | null, menuColor: string) => customColor ?? menuColor,
@@ -661,27 +657,7 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         visible: boolean,
         verticalItemLayout: CoreObservable.App<boolean>,
     ): CoreReactive.App {
-        const definition = CoreObservable.App.computed(
-            (orientation: MenuMoreOrientation, direction: MenuMoreDirection, isRtl: boolean) => {
-                if (level === 1 && orientation === MenuMoreOrientation.HORIZONTAL) return UiIcons.Src.ArrowChevronDown.Definition;
-                const opensLeft = direction === MenuMoreDirection.RTL ||
-                    ((direction === MenuMoreDirection.TOP_TO_BOTTOM || direction === MenuMoreDirection.BOTTOM_TO_TOP) && isRtl);
-                return opensLeft ? UiIcons.Src.ArrowChevronLeft.Definition : UiIcons.Src.ArrowChevronRight.Definition;
-            },
-            [layout.orientation, layout.direction, layout.rtl],
-            this.getScope(),
-        );
         const sizeName = CoreConfig.Settings.SizeName.observable();
-        const icon = UiIcons.CreateIcon(definition as any, {
-            size: sizeName,
-            primaryColor: this._COMPONENT_PROPS_BIND.prop_menuIconColor,
-            secondaryColor: CoreObservable.App.computed(
-                (customColor: string | null, menuColor: string) => customColor ?? menuColor,
-                [this._COMPONENT_PROPS_BIND.prop_menuIconSecondaryColor, this._COMPONENT_PROPS_BIND.prop_menuBackgroundColor],
-                this.getScope(),
-            ),
-            scope: this.getScope(),
-        });
         const iconBoxStyles = CoreObservable.App.computed((size, isVertical: boolean) => {
             const width = isVertical
                 ? UtilStyle.Css_SizeCalc(
@@ -703,16 +679,43 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
                 opacity: visible ? "1" : "0",
             };
         }, [sizeName, verticalItemLayout], this.getScope());
-        const component = new ComponentIcon({
-            prop_icon: icon,
-            styles: iconBoxStyles as any,
-            prop_structureStyles: {display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center"},
-            prop_iconClass: ["d-flex", "align-items-center", "justify-content-center"],
-            prop_iconStyles: {display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center"},
-        } as any);
-        if (!visible) (component.getElement() as HTMLElement).setAttribute("aria-hidden", "true");
-        this._ICONS.push(component);
-        return component.getReactiveElement();
+        if (!visible) {
+            return CoreReactive.App.section({
+                attrs: {"aria-hidden": "true"},
+                stylesBind: iconBoxStyles as any,
+            });
+        }
+
+        const secondaryColor = CoreObservable.App.computed(
+            (customColor: string | null, menuColor: string) => customColor ?? menuColor,
+            [this._COMPONENT_PROPS_BIND.prop_menuIconSecondaryColor, this._COMPONENT_PROPS_BIND.prop_menuBackgroundColor],
+            this.getScope(),
+        );
+        const language = CoreConfig.Settings.Language.observable();
+        const icon = CoreObservable.App.computed(
+            (orientation: MenuMoreOrientation, direction: MenuMoreDirection, isRtl: boolean, size: any, primaryColor: string, iconSecondaryColor: string, _language: any) => {
+                if (level === 1 && orientation === MenuMoreOrientation.HORIZONTAL) {
+                    return createInlineIconSvg(ArrowChevronDownIcon, {size, primaryColor, secondaryColor: iconSecondaryColor});
+                }
+                const opensLeft = direction === MenuMoreDirection.RTL ||
+                    ((direction === MenuMoreDirection.TOP_TO_BOTTOM || direction === MenuMoreDirection.BOTTOM_TO_TOP) && isRtl);
+                return createInlineIconSvg(
+                    opensLeft ? ArrowChevronLeftIcon : ArrowChevronRightIcon,
+                    {size, primaryColor, secondaryColor: iconSecondaryColor},
+                );
+            },
+            [layout.orientation, layout.direction, layout.rtl, sizeName, this._COMPONENT_PROPS_BIND.prop_menuIconColor, secondaryColor, language],
+            this.getScope(),
+        );
+        return CoreReactive.App.section({
+            stylesBind: iconBoxStyles as any,
+            styles: {display: "inline-flex", alignItems: "center", justifyContent: "center"},
+            children: [CoreReactive.App.i({
+                className: ["d-flex", "align-items-center", "justify-content-center"],
+                styles: {display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center"},
+                children: [icon],
+            })],
+        });
     }
 
     private disposeTreeChildren(): void {
@@ -722,11 +725,9 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         this._FLOAT_MENUS.forEach((menu) => menu.dispose());
         this._FLOAT_MENU_LEVELS.clear();
         this._BUTTONS.forEach((button) => button.dispose());
-        this._ICONS.forEach((icon) => {icon.disposeStep(); icon.getScope().dispose();});
         this._FLOAT_MENUS = [];
         this._HOVER_FLOAT_MENUS = [];
         this._BUTTONS = [];
-        this._ICONS = [];
     }
 
     /** Close sibling and descendant submenus while keeping the active menu's ancestors open. */

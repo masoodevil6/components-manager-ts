@@ -1,7 +1,7 @@
 import * as CoreConfig from "@/core_configs";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
-import * as UiIcons from "@/ui_icons";
+import type * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import {PartAttrDefault} from "@/core_components";
@@ -13,10 +13,10 @@ import {MethodsConfigType} from "./Methods";
 import {Schemas} from "./Schemas";
 import {createCardRowInfoStep} from "./Step";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
 import type {MenuMoreEntry} from "../componentMenuMore/Props";
 
 type ComponentMenuMoreRuntime = typeof import("../componentMenuMore/runtime");
+type ComponentIconRuntime = typeof import("./IconRuntime");
 
 export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<typeof createCardRowInfoStep>> {
     private _BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
@@ -24,9 +24,13 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
     private _MENU_MORE_RUNTIME: ComponentMenuMoreRuntime | null = null;
     private _MENU_MORE_RUNTIME_PROMISE: Promise<ComponentMenuMoreRuntime | null> | null = null;
     private readonly _MENU_MORE_RUNTIME_READY = new CoreObservable.App(0);
+    private _ICON_RUNTIME: ComponentIconRuntime | null = null;
+    private _ICON_RUNTIME_PROMISE: Promise<ComponentIconRuntime | null> | null = null;
+    private readonly _ICON_RUNTIME_READY = new CoreObservable.App(0);
     private readonly _HOVERED = new CoreObservable.App(false);
     private _DISPOSED = false;
-    private _ROW_ICONS: InstanceType<typeof ComponentIcon.Component>[] = [];
+    private _ROW_RENDER_VERSION = 0;
+    private _ROW_ICONS: InstanceType<ComponentIconRuntime["Component"]>[] = [];
 
     constructor(
         config?: Partial<StructurePropsType & PropsConfigType>,
@@ -40,6 +44,7 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
     dispose(): void {
         if (this._DISPOSED) return;
         this._DISPOSED = true;
+        this._ICON_RUNTIME_PROMISE = null;
         this.disposeRowIcons();
         this.clearWorkflowChildSlot("optionsMenu");
         this.clearWorkflowChildSlot("border");
@@ -239,6 +244,26 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
         return this._MENU_MORE_RUNTIME_PROMISE;
     }
 
+    private loadIconRuntime(): Promise<ComponentIconRuntime | null> {
+        if (this._ICON_RUNTIME) return Promise.resolve(this._ICON_RUNTIME);
+        if (this._ICON_RUNTIME_PROMISE) return this._ICON_RUNTIME_PROMISE;
+
+        this._ICON_RUNTIME_PROMISE = import("./IconRuntime")
+            .then((runtime) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return null;
+                this._ICON_RUNTIME = runtime;
+                this._ICON_RUNTIME_READY.set(this._ICON_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                throw error;
+            });
+
+        return this._ICON_RUNTIME_PROMISE;
+    }
+
     private disposeRowIcons(): void {
         for (const icon of this._ROW_ICONS) {
             icon.getScope().dispose();
@@ -311,16 +336,45 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
             children: CoreObservable.App.computed(
                 (items: CardRowInfoRow[]) => {
                     this.disposeRowIcons();
+                    const renderVersion = ++this._ROW_RENDER_VERSION;
                     const validItems = (Array.isArray(items) ? items : [])
                     .filter((row) => row
                         && (typeof row.id === "string" || typeof row.id === "number")
                         && typeof row.content === "string")
                     return validItems.map((row, index) => {
                         const isLast = index === validItems.length - 1;
-                        const icon = row.icon ? new ComponentIcon.Component({
-                            prop_icon: UiIcons.CreateIcon(row.icon, {size: row.iconSize ?? sizeName, primaryColor: (row.iconColor || undefined) as any}),
-                        }) : null;
-                        if (icon) this._ROW_ICONS.push(icon);
+                        const iconSource = row.icon ?? null;
+                        const iconContent = iconSource
+                            ? CoreObservable.App.conditionWhen(
+                                [new CoreObservable.App(iconSource), this._ICON_RUNTIME_READY],
+                                (definition: UiIcons.IIconDefinition | null) => definition != null,
+                                () => {
+                                    if (this._DISPOSED || renderVersion !== this._ROW_RENDER_VERSION) {
+                                        return CoreReactive.App.span({attrs: {"aria-hidden": "true"}});
+                                    }
+                                    const runtime = this._ICON_RUNTIME;
+                                    if (!runtime) {
+                                        void this.loadIconRuntime().catch((error) => {
+                                            if (!this._DISPOSED) console.error("ComponentCardRowInfo could not load icon support", error);
+                                        });
+                                        return CoreReactive.App.span({
+                                            attrs: {"aria-hidden": "true"},
+                                            styles: {width: "100%", height: "100%"},
+                                        });
+                                    }
+                                    const icon = new runtime.Component({
+                                        prop_icon: runtime.CreateIcon(
+                                            iconSource,
+                                            {size: row.iconSize ?? sizeName, primaryColor: (row.iconColor || undefined) as any},
+                                        ),
+                                    });
+                                    this._ROW_ICONS.push(icon);
+                                    return icon.getReactiveElement();
+                                },
+                                () => CoreReactive.App.span({attrs: {"aria-hidden": "true"}}),
+                                this.getScope(),
+                            )
+                            : null;
                         const rowItemStyles = CoreObservable.App.computed(
                             (size: UtilConst.Sizes) => ({
                                 display: "flex",
@@ -344,7 +398,7 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
                                 CoreReactive.App.span({
                                     attrs: {"aria-hidden": "true", "data-part-name": "part-card-row-info-row-icon"},
                                     stylesBind: iconBoxStyles as any,
-                                    children: icon ? [icon.getElement()] : [],
+                                    children: iconContent ? [iconContent] : [],
                                 }),
                                 CoreReactive.App.b({
                                     attrs: {"data-part-name": "part-card-row-info-row-title"},

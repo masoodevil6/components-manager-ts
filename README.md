@@ -4,6 +4,19 @@
 
 این کتابخانه یک سیستم کامپوننت‌های UI مبتنی بر TypeScript با معماری واکنشی (Reactive) است که از الگوی Schema-based rendering برای ساخت کامپوننت‌های قابل تنظیم و قابل استفاده مجدد استفاده می‌کند.
 
+## استفاده به‌عنوان بستهٔ مصرف‌کننده
+
+نسخهٔ `0.0.1` از API کامل `component-manager` و ورودی‌های متمرکز کامپوننت پشتیبانی می‌کند. فایل CSS را یک‌بار از مسیر عمومی بسته import کنید:
+
+```ts
+import {Button} from "component-manager/button";
+import "component-manager/styles.css";
+
+document.body.appendChild(Button({prop_btnTitle: "Save"}).getElement());
+```
+
+راهنمای نصب از registry، ورودی‌های عمومی و بررسی بسته در [راهنمای مصرف‌کنندگان](./docs/consumers/README.md) قرار دارد.
+
 ---
 
 ## ساختار سلسله‌مراتبی ماژول‌ها (Framework Directory Tree)

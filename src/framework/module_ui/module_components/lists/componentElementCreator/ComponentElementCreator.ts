@@ -13,21 +13,22 @@ import {LayoutColumn} from "../componentLayout/Props";
 import type * as ComponentBorder from "../componentBorder/runtime";
 import type * as ComponentEffectChange from "../componentEffectChange/runtime";
 import type * as ComponentMenuMore from "../componentMenuMore/runtime";
-import * as ComponentInput from "../componentInput/runtime";
 import type * as ComponentWindow from "../componentWindow/runtime";
 import type * as ComponentWindowConfirm from "../componentWindowConfirm/runtime";
 import type * as ComponentCollapse from "../componentCollapse/runtime";
 import type * as ComponentButton from "../componentButton/runtime";
-import type * as ComponentInputCheckBox from "../componentInputCheckBox/runtime";
-import type * as ComponentInputColor from "../componentInputColor/runtime";
 import type * as ComponentInputSelectOption from "../componentInputSelectOption/runtime";
-import type * as ComponentCodeMirror from "../componentCodeMirror/runtime";
 import type * as ComponentTabs from "../componentTabs/runtime";
 import type * as ComponentStyles from "../componentStyles/runtime";
 import type * as ComponentPageSetting from "../componentPageSetting/runtime";
-import * as UtilOptionsStd from "@/util_options_std";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {Keys} from "../../../module_categories/languages/keys/components/basic";
+import {Keys} from "../../../module_categories/languages/keys/components/basic/elementCreator";
+import {Keys as BasicCategoryKeys} from "../../../module_categories/languages/keys/components/basic/core";
+import {Keys as ChartsCategoryKeys} from "../../../module_categories/languages/keys/components/charts";
+import {Keys as ContentsCategoryKeys} from "../../../module_categories/languages/keys/components/contents";
+import {Keys as FetchCategoryKeys} from "../../../module_categories/languages/keys/components/fetch";
+import {Keys as PagesCategoryKeys} from "../../../module_categories/languages/keys/components/pages";
+import {Keys as ToolsCategoryKeys} from "../../../module_categories/languages/keys/components/tools";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {ElementCreatorMode, Props} from "./Props";
 import type {PropsConfigType as ElementCreatorPropsConfigType, PropsType as ElementCreatorPropsType} from "./Props";
@@ -35,32 +36,55 @@ import {Schemas} from "./Schemas";
 import type {SchemasType as ElementCreatorSchemasType} from "./Schemas";
 import {Definition} from "./Definition";
 import {createElementCreatorStep} from "./Step";
+import {
+    CSS_STYLE_PROPERTIES,
+    CSS_STYLE_PROPERTY_SET,
+    MARGIN_STYLE_PROPERTIES,
+    PADDING_STYLE_PROPERTIES,
+    createCssStyles,
+    createMarginCssStyles,
+} from "./CssStyleRuntime";
 import type {ElementCreatorSettingsComponentsType} from "./SettingsComponents";
+import type {ElementCreatorSettingsPropertyComponentsType} from "./SettingsPropertyComponents";
 import {Methods, type MethodsConfigType, type MethodsType} from "./Methods";
 
-const CSS_STYLE_PROPERTIES = [
-    UtilOptionsStd.Group.Margin.Direction.TOP,
-    UtilOptionsStd.Group.Margin.Direction.RIGHT,
-    UtilOptionsStd.Group.Margin.Direction.BOTTOM,
-    UtilOptionsStd.Group.Margin.Direction.LEFT,
-    UtilOptionsStd.Group.Padding.Direction.TOP,
-    UtilOptionsStd.Group.Padding.Direction.RIGHT,
-    UtilOptionsStd.Group.Padding.Direction.BOTTOM,
-    UtilOptionsStd.Group.Padding.Direction.LEFT,
-    UtilOptionsStd.Group.BorderRadius.Corner.TOP_LEFT,
-    UtilOptionsStd.Group.BorderRadius.Corner.TOP_RIGHT,
-    UtilOptionsStd.Group.BorderRadius.Corner.BOTTOM_RIGHT,
-    UtilOptionsStd.Group.BorderRadius.Corner.BOTTOM_LEFT,
-    UtilOptionsStd.Group.ElementSize.Height.Key,
-    UtilOptionsStd.Group.ElementSize.Width.Key,
-    ...UtilOptionsStd.Group.Text.Properties,
-    UtilOptionsStd.Group.Colors.BackgroundColor.Key,
-    UtilOptionsStd.Group.Colors.TextColor.Key,
-    ...Object.values(UtilOptionsStd.Group.Border.Direction),
-    ...Object.values(UtilOptionsStd.Group.Border.Color),
-    ...Object.values(UtilOptionsStd.Group.Border.Style.Direction),
+type ElementCreatorInputRuntime = typeof import("../componentInput/runtime");
+type PageSettingRuntime = typeof import("./PageSettingRuntime");
+type CssSettingsRuntime = typeof import("./CssSettingsRuntime");
+type DeleteConfirmRuntime = typeof import("./DeleteConfirmRuntime");
+type SettingsWindowRuntime = typeof import("./SettingsWindowRuntime");
+type SettingsPropertyComponentsRuntime = typeof import("./SettingsPropertyComponents");
+type UiCategoryDefinitionModule = {
+    Definition?: any;
+    loadDefinition?: (categoryKey?: string) => Promise<any>;
+    loadAllDefinition?: () => Promise<any>;
+};
+type SettingsRegisteredComponent = {
+    key: string;
+    categoryKey: string;
+    name: string;
+    component: Function;
+    componentId: string;
+    loadComponent?: () => Promise<Function>;
+};
+
+const UI_CATEGORY_ROOTS: Array<{key: string; name: symbol}> = [
+    {key: "basic", name: BasicCategoryKeys.category.components.basic.name},
+    {key: "contents", name: ContentsCategoryKeys.category.components.contents.name},
+    {key: "pages", name: PagesCategoryKeys.category.components.pages.name},
+    {key: "tools", name: ToolsCategoryKeys.category.components.tools.name},
+    {key: "fetch", name: FetchCategoryKeys.category.components.fetch.name},
+    {key: "charts", name: ChartsCategoryKeys.category.components.charts.name},
 ];
-const MARGIN_STYLE_PROPERTIES = new Set<string>(UtilOptionsStd.Group.Margin.Properties);
+
+const UI_CATEGORY_LOADERS: Record<string, () => Promise<UiCategoryDefinitionModule>> = {
+    basic: () => import("@/ui_categories/lists/ui/basic/Definition"),
+    charts: () => import("@/ui_categories/lists/ui/charts/Definition"),
+    contents: () => import("@/ui_categories/lists/ui/contents/RegistryLoader"),
+    fetch: () => import("@/ui_categories/lists/ui/fetch/RegistryLoader"),
+    pages: () => import("@/ui_categories/lists/ui/pages/Definition"),
+    tools: () => import("@/ui_categories/lists/ui/tools/RegistryLoader"),
+};
 
 export class ComponentElementCreator extends ComponentStructure.Component<
     StructurePropsType & ElementCreatorPropsType & Record<string, any>,
@@ -84,15 +108,26 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     private readonly _STEP: ReturnType<typeof createElementCreatorStep>;
     private _SETTINGS_COMPONENTS: ElementCreatorSettingsComponentsType | null = null;
     private _SETTINGS_COMPONENTS_PROMISE: Promise<ElementCreatorSettingsComponentsType> | null = null;
+    private _SETTINGS_PROPERTY_COMPONENTS: ElementCreatorSettingsPropertyComponentsType | null = null;
+    private _SETTINGS_PROPERTY_COMPONENTS_PROMISE: Promise<SettingsPropertyComponentsRuntime> | null = null;
+    private _PAGE_SETTING_RUNTIME: PageSettingRuntime | null = null;
+    private _CSS_SETTINGS_RUNTIME: CssSettingsRuntime | null = null;
+    private _DELETE_CONFIRM_RUNTIME: DeleteConfirmRuntime | null = null;
+    private _SETTINGS_WINDOW_RUNTIME: SettingsWindowRuntime | null = null;
+    private _SETTINGS_WINDOW_RUNTIME_PROMISE: Promise<SettingsWindowRuntime> | null = null;
     private _EDIT_RUNTIME: typeof import("./EditRuntime") | null = null;
     private _EDIT_RUNTIME_PROMISE: Promise<typeof import("./EditRuntime")> | null = null;
     private _EDIT_RENDER_GENERATION = 0;
+    private readonly _USES_DEFAULT_COMPONENT: boolean;
+    private _DEFAULT_COMPONENT_RUNTIME: ElementCreatorInputRuntime | null = null;
+    private _DEFAULT_COMPONENT_RUNTIME_PROMISE: Promise<ElementCreatorInputRuntime> | null = null;
     private readonly _EDIT_CONTENT = new CoreObservable.App<any>(null);
     private _RENDERED_COMPONENT: {getElement: () => HTMLElement; getReactiveElement?: () => any; dispose?: () => void; getScope?: () => {dispose?: () => void}} | null = null;
     private _ROOT_BORDER: ComponentBorder.Component | null = null;
     private _OPTIONS_BORDER: ComponentBorder.Component | null = null;
     private _OPTIONS_MENU: ComponentMenuMore.Component | null = null;
     private _OPTIONS_EFFECT: ComponentEffectChange.Component | null = null;
+    private _OPTIONS_BORDER_LOAD: Promise<void> | null = null;
     private _SETTINGS_WINDOW: ComponentWindow.Component | null = null;
     private _SETTINGS_WINDOW_ELEMENT: HTMLElement | null = null;
     private _SETTINGS_PAGE_SETTING: ComponentPageSetting.Component | null = null;
@@ -113,10 +148,21 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     private _SETTINGS_CHILDREN: Array<{dispose?: () => void; getScope?: () => {dispose?: () => void}}> = [];
     private _SETTINGS_COMPONENT_CHILDREN: Array<{dispose?: () => void; getScope?: () => {dispose?: () => void}}> = [];
     private _SETTINGS_PROP_CHILDREN: Array<{dispose?: () => void; getScope?: () => {dispose?: () => void}}> = [];
+    private _SETTINGS_PROP_GENERATION = 0;
     private _SETTINGS_CATEGORIES: Array<{key: string; name: string}> = [];
-    private _SETTINGS_REGISTERED_COMPONENTS: Array<{key: string; categoryKey: string; name: string; component: Function; componentId: string}> = [];
+    private _SETTINGS_REGISTERED_COMPONENTS: SettingsRegisteredComponent[] = [];
     private _SETTINGS_REGISTRY_GENERATION = 0;
+    private _SETTINGS_COMPONENT_LOAD_GENERATION = 0;
+    private _SETTINGS_REGISTRY_LOAD_STARTED = false;
+    private _SETTINGS_REGISTRY_PRESERVE_CATEGORY = false;
+    private _SETTINGS_ALL_CATEGORIES_LOADED = false;
+    private _SETTINGS_LOADED_CATEGORY_ROOTS = new Set<string>();
+    private _SETTINGS_CATEGORY_LOADS = new Map<string, Promise<void>>();
+    private _SETTINGS_ALLOW_LIST_UNSUBSCRIBE: (() => void) | null = null;
     private _SETTINGS_COMPONENT_TAB_BODY: CoreReactive.App | null = null;
+    private _SETTINGS_PROPS_BODY: CoreObservable.App<CoreReactive.App | null> | null = null;
+    private _SETTINGS_PROPS_BODY_COMPONENT: Function | null = null;
+    private _SETTINGS_PROPS_BODY_PENDING: Function | null = null;
     private _SETTINGS_TABS: ComponentTabs.Component | null = null;
     private _SETTINGS_CATEGORY_SELECT: ComponentInputSelectOption.Component | null = null;
     private _SETTINGS_COMPONENT_SELECT: ComponentInputSelectOption.Component | null = null;
@@ -149,6 +195,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     ) {
         const step = createElementCreatorStep();
         super("elementCreator", null, identity as any, step);
+        this._USES_DEFAULT_COMPONENT = !config || !Object.prototype.hasOwnProperty.call(config, "prop_component");
         this._STEP = step;
         this.renderComponent(config as any, methods as any, identity?.events ?? null);
         CoreEvent.App.registerEmit(this._STEP.styleChanged, (request: CoreEvent.ClRequest) => {
@@ -181,6 +228,57 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         return this._SETTINGS_COMPONENTS_PROMISE;
     }
 
+    private loadPageSettingRuntime(): Promise<PageSettingRuntime> {
+        return import("./PageSettingRuntime").then((runtime) => {
+            this._PAGE_SETTING_RUNTIME = runtime;
+            return runtime;
+        });
+    }
+
+    private loadCssSettingsRuntime(): Promise<CssSettingsRuntime> {
+        return import("./CssSettingsRuntime").then((runtime) => {
+            this._CSS_SETTINGS_RUNTIME = runtime;
+            return runtime;
+        });
+    }
+
+    private loadDeleteConfirmRuntime(): Promise<DeleteConfirmRuntime> {
+        return import("./DeleteConfirmRuntime").then((runtime) => {
+            this._DELETE_CONFIRM_RUNTIME = runtime;
+            return runtime;
+        });
+    }
+
+    private loadSettingsWindowRuntime(): Promise<SettingsWindowRuntime> {
+        if (!this._SETTINGS_WINDOW_RUNTIME_PROMISE) {
+            this._SETTINGS_WINDOW_RUNTIME_PROMISE = import("./SettingsWindowRuntime")
+                .then((runtime) => {
+                    this._SETTINGS_WINDOW_RUNTIME = runtime;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._SETTINGS_WINDOW_RUNTIME_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._SETTINGS_WINDOW_RUNTIME_PROMISE;
+    }
+
+    private loadSettingsPropertyComponents(): Promise<SettingsPropertyComponentsRuntime> {
+        if (!this._SETTINGS_PROPERTY_COMPONENTS_PROMISE) {
+            this._SETTINGS_PROPERTY_COMPONENTS_PROMISE = import("./SettingsPropertyComponents")
+                .then((runtime) => {
+                    this._SETTINGS_PROPERTY_COMPONENTS = runtime.ElementCreatorSettingsPropertyComponents;
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._SETTINGS_PROPERTY_COMPONENTS_PROMISE = null;
+                    throw error;
+                });
+        }
+        return this._SETTINGS_PROPERTY_COMPONENTS_PROMISE;
+    }
+
     private getSettingsComponents(): ElementCreatorSettingsComponentsType {
         if (!this._SETTINGS_COMPONENTS) {
             throw new Error("ElementCreator settings components have not been loaded.");
@@ -188,12 +286,68 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         return this._SETTINGS_COMPONENTS;
     }
 
+    private getSettingsPropertyComponents(): ElementCreatorSettingsPropertyComponentsType {
+        if (!this._SETTINGS_PROPERTY_COMPONENTS) {
+            throw new Error("ElementCreator property components have not been loaded.");
+        }
+        return this._SETTINGS_PROPERTY_COMPONENTS;
+    }
+
+    private getPageSettingRuntime(): PageSettingRuntime {
+        if (!this._PAGE_SETTING_RUNTIME) throw new Error("ElementCreator page setting runtime has not been loaded.");
+        return this._PAGE_SETTING_RUNTIME;
+    }
+
+    private getCssSettingsRuntime(): CssSettingsRuntime {
+        if (!this._CSS_SETTINGS_RUNTIME) throw new Error("ElementCreator CSS settings runtime has not been loaded.");
+        return this._CSS_SETTINGS_RUNTIME;
+    }
+
+    private getDeleteConfirmRuntime(): DeleteConfirmRuntime {
+        if (!this._DELETE_CONFIRM_RUNTIME) throw new Error("ElementCreator delete confirmation runtime has not been loaded.");
+        return this._DELETE_CONFIRM_RUNTIME;
+    }
+
+    private getSettingsWindowRuntime(): SettingsWindowRuntime {
+        if (!this._SETTINGS_WINDOW_RUNTIME) throw new Error("ElementCreator settings window runtime has not been loaded.");
+        return this._SETTINGS_WINDOW_RUNTIME;
+    }
+
     private runAfterSettingsComponentsLoad(action: () => void): void {
-        void this.loadSettingsComponents()
+        this.runAfterComponentLoads([
+            () => this.loadSettingsComponents(),
+            () => this.loadSettingsWindowRuntime(),
+        ], action, "settings components");
+    }
+
+    private runAfterSettingsPageComponentsLoad(action: () => void): void {
+        this.runAfterComponentLoads([
+            () => this.loadSettingsComponents(),
+            () => this.loadPageSettingRuntime(),
+        ], action, "settings page components");
+    }
+
+    private runAfterCssSettingsComponentsLoad(action: () => void): void {
+        this.runAfterComponentLoads([
+            () => this.loadPageSettingRuntime(),
+            () => this.loadCssSettingsRuntime(),
+        ], action, "CSS settings components");
+    }
+
+    private runAfterDeleteConfirmComponentLoad(action: () => void): void {
+        this.runAfterComponentLoads([() => this.loadDeleteConfirmRuntime()], action, "delete confirmation");
+    }
+
+    private runAfterComponentLoads(
+        loaders: Array<() => Promise<unknown>>,
+        action: () => void,
+        label: string,
+    ): void {
+        void Promise.all(loaders.map((load) => load()))
             .then(() => {
                 if (!this._DISPOSED) action();
             })
-            .catch((error) => console.error("ComponentElementCreator could not load settings components", error));
+            .catch((error) => console.error(`ComponentElementCreator could not load ${label}`, error));
     }
 
     override getElement(): HTMLElement {
@@ -263,6 +417,9 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                     this.disposeRenderedComponent();
                     this.disposeRootBorder();
                     return this.renderSettingMode();
+                }
+                if (this._USES_DEFAULT_COMPONENT && componentReference == null) {
+                    this.loadDefaultComponent();
                 }
                 const renderedComponent = this.createRenderedComponent(componentReference, properties);
                 if (mode === ElementCreatorMode.EDIT) return this.renderEditMode(renderedComponent);
@@ -356,6 +513,24 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         return this._EDIT_RUNTIME_PROMISE;
     }
 
+    private loadDefaultComponent(): void {
+        if (!this._USES_DEFAULT_COMPONENT || this._DISPOSED || this._DEFAULT_COMPONENT_RUNTIME || this._DEFAULT_COMPONENT_RUNTIME_PROMISE) return;
+        this._DEFAULT_COMPONENT_RUNTIME_PROMISE = import("../componentInput/runtime")
+            .then((runtime) => {
+                this._DEFAULT_COMPONENT_RUNTIME = runtime;
+                if (!this._DISPOSED && this._COMPONENT_PROPS_BIND.prop_component.get() == null) {
+                    this._COMPONENT_PROPS_BIND.prop_component.set(runtime.Component);
+                }
+                return runtime;
+            })
+            .catch((error) => {
+                this._DEFAULT_COMPONENT_RUNTIME_PROMISE = null;
+                console.error("ComponentElementCreator could not load its default component", error);
+                throw error;
+            });
+        void this._DEFAULT_COMPONENT_RUNTIME_PROMISE.catch(() => undefined);
+    }
+
     private disposeRootBorder(): void {
         this._EDIT_RENDER_GENERATION++;
         this._EDIT_CONTENT.set(null);
@@ -380,7 +555,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         this._SETTINGS_COMPONENT_REFERENCE = componentReference;
         this._SETTINGS_PROPERTIES_SOURCE = properties;
         const body = this.createSettingsBody(mode, componentReference, properties);
-        this._SETTINGS_WINDOW = new (this.getSettingsComponents().ComponentWindow.Component)({
+        this._SETTINGS_WINDOW = new (this.getSettingsWindowRuntime().ComponentWindow.Component)({
             prop_title: "Component settings",
             prop_body: body,
             prop_windowWidth: 560,
@@ -410,15 +585,19 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         this._SETTINGS_DRAFT = {...(properties ?? {})};
         this._SETTINGS_SELECTED_COMPONENT = mode === ElementCreatorMode.SETTING_CREATE ? null : componentReference;
         this._SETTINGS_ACCEPT_DISABLED.set(this._SETTINGS_SELECTED_COMPONENT == null);
-        this._SETTINGS_CATEGORIES = [];
+        this._SETTINGS_CATEGORIES = this.getUiCategoryRootOptions();
         this._SETTINGS_REGISTERED_COMPONENTS = [];
+        this._SETTINGS_ALL_CATEGORIES_LOADED = false;
+        this._SETTINGS_LOADED_CATEGORY_ROOTS = new Set();
+        this._SETTINGS_CATEGORY_LOADS = new Map();
+        this._SETTINGS_REGISTRY_LOAD_STARTED = false;
         this._SETTINGS_SELECTED_COMPONENT_KEY = this._SETTINGS_SELECTED_COMPONENT ? "__current__" : null;
         this._SETTINGS_SELECTED_CATEGORY = "__all__";
-        this._SETTINGS_COMPONENT_TAB_BODY = this.createSettingsComponentTab();
+        const hasComponentTab = mode !== ElementCreatorMode.SETTING_EDIT ||
+            this._COMPONENT_PROPS_BIND.prop_hasTabComponent.get();
+        this._SETTINGS_COMPONENT_TAB_BODY = hasComponentTab ? this.createSettingsComponentTab() : null;
 
-        const propertyBody = this._SETTINGS_SELECTED_COMPONENT
-            ? this.createSettingsPropsBody(this._SETTINGS_SELECTED_COMPONENT, this._SETTINGS_DRAFT)
-            : null;
+        const propertyBody = this._SETTINGS_SELECTED_COMPONENT ? this.createSettingsPropsBodyPlaceholder() : null;
         const tabs = this.createSettingsTabs(propertyBody);
         this._SETTINGS_TABS = new (this.getSettingsComponents().ComponentTabs.Component)({
             prop_tabSelected: tabs[0]?.id ?? null,
@@ -428,9 +607,18 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                 : {padding: 0, maxHeight: "65vh", overflow: "auto"},
             prop_bodyClass: ["w-100"],
             prop_structureStyles: {width: "100%"},
+        } as any, {
+            CLICK_TAB: (_event, _dataArgs, componentArgs) => {
+                const selectedTab = componentArgs?.TAB_SELECTED ?? this._SETTINGS_TABS?.get("prop_tabSelected");
+                if (selectedTab === "props") this.ensureSettingsPropsBodyLoaded();
+            },
         } as any);
         this._SETTINGS_CHILDREN.push(this._SETTINGS_TABS as any);
-        this.loadRegisteredComponents();
+        if (tabs[0]?.id === "props") this.ensureSettingsPropsBodyLoaded();
+        if (hasComponentTab) {
+            this.watchSettingsComponentAllowList();
+            if (this.getConfiguredComponentAllowList() !== null) this.loadRegisteredComponents();
+        }
         return this._SETTINGS_TABS.getReactiveElement() as CoreReactive.App;
     }
 
@@ -501,18 +689,13 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     private createSettingsComponentTab(): CoreReactive.App {
-        const allEntries = this.getFilteredComponentEntries("__all__");
-        const categoryOptions = [
-            {id: "__all__", name: "All"},
-            ...this._SETTINGS_CATEGORIES
-                .filter((category) => allEntries.some((entry) =>
-                    entry.categoryKey === category.key || entry.categoryKey.startsWith(`${category.key}/`),
-                ))
-                .map((category) => ({id: category.key, name: category.name})),
-        ];
         const selectedCategory = this._SETTINGS_SELECTED_CATEGORY;
         const filteredEntries = this.getFilteredComponentEntries(selectedCategory);
 
+        const categoryOptions = [
+            {id: "__all__", name: "All"},
+            ...this._SETTINGS_CATEGORIES.map((category) => ({id: category.key, name: category.name})),
+        ];
         this._SETTINGS_CATEGORY_SELECT = new (this.getSettingsComponents().ComponentInputSelectOption.Component)({
             prop_name: "element-creator-component-category",
             prop_labelShow: true,
@@ -537,6 +720,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             SELECT_CHANGE: (_event, _dataArgs, componentArgs) => this.handleSettingsComponentChange(componentArgs?.VALUE),
         } as any);
         this._SETTINGS_COMPONENT_CHILDREN.push(this._SETTINGS_COMPONENT_SELECT as any);
+        this.deferSettingsRegistryLoadUntilInteraction(this._SETTINGS_COMPONENT_SELECT);
 
         return CoreReactive.App.section({
             className: ["d-flex", "flex-column", "gap-3", "p-3"],
@@ -549,8 +733,6 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     private createSettingsPropsBody(componentReference: Function, properties: Record<string, any>): CoreReactive.App {
-        this.disposeSettingsPropChildren();
-
         let componentInstance: any = null;
         let propDefinitions: any[] = [];
         try {
@@ -596,7 +778,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                 },
                 children: editors,
             });
-            const collapse = new (this.getSettingsComponents().ComponentCollapse.Component)({
+            const collapse = new (this.getSettingsPropertyComponents().ComponentCollapse.Component)({
                 prop_collapseTitle: this.resolveSettingsText(group.descriptor?.name, "Properties"),
                 prop_collapseBody: collapseBody,
                 prop_collapseBodyIsOpen: true,
@@ -613,36 +795,267 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         });
     }
 
-    private loadRegisteredComponents(): void {
-        const generation = ++this._SETTINGS_REGISTRY_GENERATION;
-        void import("@/ui_categories").then(({UI}) => {
-            if (this._DISPOSED || generation !== this._SETTINGS_REGISTRY_GENERATION || !this._SETTINGS_MODE) return;
+    private createSettingsPropsBodyPlaceholder(): CoreReactive.App {
+        this._SETTINGS_PROPS_BODY = new CoreObservable.App<CoreReactive.App | null>(null);
+        this._SETTINGS_PROPS_BODY.set(this.createSettingsPropsLoadingContent());
+        return CoreReactive.App.section({
+            attrs: {"data-settings-props-deferred": "true"},
+            children: [this._SETTINGS_PROPS_BODY],
+        });
+    }
 
-            this.readRegisteredComponents(UI as any);
+    private createSettingsPropsLoadingContent(): CoreReactive.App {
+        return CoreReactive.App.section({
+            attrs: {"data-settings-props-loading": "true"},
+            className: ["p-3"],
+            children: ["Loading property controls..."],
+        });
+    }
+
+    private ensureSettingsPropsBodyLoaded(): void {
+        const componentReference = this._SETTINGS_SELECTED_COMPONENT;
+        const content = this._SETTINGS_PROPS_BODY;
+        if (!componentReference || !content) return;
+        if (
+            this._SETTINGS_PROPS_BODY_COMPONENT === componentReference ||
+            this._SETTINGS_PROPS_BODY_PENDING === componentReference
+        ) return;
+
+        const generation = this._SETTINGS_PROP_GENERATION;
+        const properties = this._SETTINGS_DRAFT;
+        this._SETTINGS_PROPS_BODY_PENDING = componentReference;
+        content.set(this.createSettingsPropsLoadingContent());
+        void this.loadSettingsPropertyComponents()
+            .then(() => {
+                if (
+                    this._DISPOSED ||
+                    generation !== this._SETTINGS_PROP_GENERATION ||
+                    this._SETTINGS_SELECTED_COMPONENT !== componentReference ||
+                    this._SETTINGS_PROPS_BODY !== content
+                ) return;
+                this._SETTINGS_PROPS_BODY_PENDING = null;
+                this._SETTINGS_PROPS_BODY_COMPONENT = componentReference;
+                content.set(this.createSettingsPropsBody(componentReference, properties));
+            })
+            .catch((error) => {
+                if (
+                    !this._DISPOSED &&
+                    generation === this._SETTINGS_PROP_GENERATION &&
+                    this._SETTINGS_SELECTED_COMPONENT === componentReference &&
+                    this._SETTINGS_PROPS_BODY === content
+                ) {
+                    this._SETTINGS_PROPS_BODY_PENDING = null;
+                    console.error("ComponentElementCreator could not load property controls", error);
+                }
+            });
+    }
+
+    private loadRegisteredComponents(preserveSelectedCategory = false): void {
+        const allowedComponents = this.getConfiguredComponentAllowList();
+        if (allowedComponents !== null) {
+            this._SETTINGS_REGISTRY_GENERATION++;
+            this._SETTINGS_REGISTRY_LOAD_STARTED = false;
+            this._SETTINGS_REGISTRY_PRESERVE_CATEGORY = false;
+            this._SETTINGS_ALL_CATEGORIES_LOADED = false;
+            this._SETTINGS_LOADED_CATEGORY_ROOTS = new Set();
+            this._SETTINGS_CATEGORY_LOADS = new Map();
+            this.readAllowedComponents(allowedComponents);
             const matchingEntry = this._SETTINGS_SELECTED_COMPONENT
                 ? this.findRegisteredComponent(this._SETTINGS_SELECTED_COMPONENT)
                 : null;
-            this._SETTINGS_SELECTED_CATEGORY = matchingEntry?.categoryKey ?? "__all__";
             this._SETTINGS_SELECTED_COMPONENT_KEY = this._SETTINGS_SELECTED_COMPONENT
                 ? matchingEntry?.key ?? "__current__"
                 : null;
             this.refreshSettingsComponentOptions();
+            return;
+        }
+
+        if (this._SETTINGS_ALL_CATEGORIES_LOADED) return;
+        this._SETTINGS_REGISTRY_PRESERVE_CATEGORY ||= preserveSelectedCategory;
+        if (this._SETTINGS_REGISTRY_LOAD_STARTED) return;
+        this._SETTINGS_CATEGORY_LOADS = new Map();
+        const generation = ++this._SETTINGS_REGISTRY_GENERATION;
+        this._SETTINGS_REGISTRY_LOAD_STARTED = true;
+        this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Loading components…");
+
+        void this.loadUiCategories().then((categoryModules) => {
+            if (this._DISPOSED || generation !== this._SETTINGS_REGISTRY_GENERATION || !this._SETTINGS_MODE) return;
+
+            this.readRegisteredComponents(categoryModules);
+            this._SETTINGS_ALL_CATEGORIES_LOADED = true;
+            this._SETTINGS_LOADED_CATEGORY_ROOTS = new Set(UI_CATEGORY_ROOTS.map(({key}) => key));
+            const matchingEntry = this._SETTINGS_SELECTED_COMPONENT
+                ? this.findRegisteredComponent(this._SETTINGS_SELECTED_COMPONENT)
+                : null;
+            if (!this._SETTINGS_REGISTRY_PRESERVE_CATEGORY) {
+                this._SETTINGS_SELECTED_CATEGORY = matchingEntry?.categoryKey ?? "__all__";
+            }
+            this._SETTINGS_SELECTED_COMPONENT_KEY = this._SETTINGS_SELECTED_COMPONENT
+                ? matchingEntry?.key ?? "__current__"
+                : null;
+            this._SETTINGS_REGISTRY_PRESERVE_CATEGORY = false;
+            this.refreshSettingsComponentOptions();
+            this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
         }).catch((error) => {
             if (generation === this._SETTINGS_REGISTRY_GENERATION) {
+                this._SETTINGS_REGISTRY_LOAD_STARTED = false;
+                this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
                 console.error("ComponentElementCreator could not load the component registry", error);
             }
         });
     }
 
-    private readRegisteredComponents(uiCategories: Record<string, any>): void {
+    private watchSettingsComponentAllowList(): void {
+        this._SETTINGS_ALLOW_LIST_UNSUBSCRIBE?.();
+        this._SETTINGS_ALLOW_LIST_UNSUBSCRIBE = null;
+        const allowList = this._COMPONENT_PROPS_BIND.prop_components as any;
+        if (typeof allowList?.subscribe !== "function") return;
+        this._SETTINGS_ALLOW_LIST_UNSUBSCRIBE = allowList.subscribe(() => {
+            if (this._DISPOSED || !this._SETTINGS_MODE) return;
+            if (this.getConfiguredComponentAllowList() !== null) this.loadRegisteredComponents();
+            else this.resetSettingsRegistryUntilInteraction();
+        });
+    }
+
+    private deferSettingsRegistryLoadUntilInteraction(component: {getElement: () => HTMLElement} | null): void {
+        if (!component) return;
+        const element = component.getElement();
+        const load = () => {
+            if (this._SETTINGS_SELECTED_CATEGORY === "__all__") {
+                this.loadRegisteredComponents();
+                return;
+            }
+            const categoryKey = this._SETTINGS_SELECTED_CATEGORY;
+            void this.loadRegisteredCategory(categoryKey).then(() => this.refreshSettingsComponentOptions()).catch((error) => {
+                console.error("ComponentElementCreator could not load the selected category", error);
+            });
+        };
+        element.addEventListener("focusin", load);
+        element.addEventListener("pointerdown", load);
+        this._SETTINGS_COMPONENT_CHILDREN.push({
+            dispose: () => {
+                element.removeEventListener("focusin", load);
+                element.removeEventListener("pointerdown", load);
+            },
+        });
+    }
+
+    private resetSettingsRegistryUntilInteraction(): void {
+        this._SETTINGS_REGISTRY_GENERATION++;
+        this._SETTINGS_COMPONENT_LOAD_GENERATION++;
+        this._SETTINGS_REGISTRY_LOAD_STARTED = false;
+        this._SETTINGS_REGISTRY_PRESERVE_CATEGORY = false;
+        this._SETTINGS_ALL_CATEGORIES_LOADED = false;
+        this._SETTINGS_LOADED_CATEGORY_ROOTS = new Set();
+        this._SETTINGS_CATEGORY_LOADS = new Map();
+        this._SETTINGS_CATEGORIES = this.getUiCategoryRootOptions();
+        this._SETTINGS_REGISTERED_COMPONENTS = [];
+        this._SETTINGS_SELECTED_CATEGORY = "__all__";
+        this._SETTINGS_SELECTED_COMPONENT_KEY = this._SETTINGS_SELECTED_COMPONENT ? "__current__" : null;
+        this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
+        this.refreshSettingsComponentOptions();
+    }
+
+    private loadUiCategories(): Promise<UiCategoryDefinitionModule[]> {
+        return Promise.all(UI_CATEGORY_ROOTS.map(async ({key}) => {
+            const load = UI_CATEGORY_LOADERS[key];
+            if (!load) return Promise.reject(new Error(`Unknown UI component category: ${key}`));
+            const module = await load();
+            if (module.loadAllDefinition) {
+                return {...module, Definition: await module.loadAllDefinition()};
+            }
+            if (module.loadDefinition) {
+                return {...module, Definition: await module.loadDefinition(key)};
+            }
+            return module;
+        }));
+    }
+
+    private async loadUiCategory(categoryKey: string, requestedCategoryKey = categoryKey): Promise<UiCategoryDefinitionModule> {
+        const load = UI_CATEGORY_LOADERS[categoryKey];
+        if (!load) return Promise.reject(new Error(`Unknown UI component category: ${categoryKey}`));
+        const module = await load();
+        if (module.loadDefinition) {
+            return {
+                ...module,
+                Definition: await module.loadDefinition(requestedCategoryKey),
+            };
+        }
+        return module;
+    }
+
+    private getUiCategoryRootOptions(): Array<{key: string; name: string}> {
+        return UI_CATEGORY_ROOTS.map(({key, name}) => ({
+            key,
+            name: this.resolveSettingsLabel(name, key),
+        }));
+    }
+
+    private loadRegisteredCategory(categoryKey: string): Promise<void> {
+        if (this.getConfiguredComponentAllowList() !== null || this._SETTINGS_ALL_CATEGORIES_LOADED) return Promise.resolve();
+        if (this._SETTINGS_REGISTRY_LOAD_STARTED) return Promise.resolve();
+        const rootKey = categoryKey.split("/", 1)[0];
+        if (this._SETTINGS_LOADED_CATEGORY_ROOTS.has(categoryKey)) return Promise.resolve();
+        const inFlight = this._SETTINGS_CATEGORY_LOADS.get(categoryKey);
+        if (inFlight) return inFlight;
+
+        const generation = this._SETTINGS_REGISTRY_GENERATION;
+        const pending = this.loadUiCategory(rootKey, categoryKey).then(({Definition}) => {
+            if (this._DISPOSED || generation !== this._SETTINGS_REGISTRY_GENERATION || !this._SETTINGS_MODE) return;
+            this.readRegisteredCategory(Definition);
+            this._SETTINGS_LOADED_CATEGORY_ROOTS.add(categoryKey);
+        }).catch((error) => {
+            if (generation === this._SETTINGS_REGISTRY_GENERATION) this._SETTINGS_CATEGORY_LOADS.delete(categoryKey);
+            throw error;
+        });
+        this._SETTINGS_CATEGORY_LOADS.set(categoryKey, pending);
+        return pending;
+    }
+
+    private readAllowedComponents(components: Function[]): void {
         this._SETTINGS_CATEGORIES = [];
         this._SETTINGS_REGISTERED_COMPONENTS = [];
+        this._SETTINGS_ALL_CATEGORIES_LOADED = false;
+        this._SETTINGS_LOADED_CATEGORY_ROOTS = new Set();
+        this._SETTINGS_CATEGORY_LOADS = new Map();
+        this._SETTINGS_SELECTED_CATEGORY = "__all__";
+        const seenComponentIds = new Set<string>();
+        for (const component of components) {
+            const componentId = this.getComponentReferenceId(component);
+            if (!componentId || seenComponentIds.has(componentId)) continue;
+            seenComponentIds.add(componentId);
+            const definition = (component as any)?.info ?? (component as any)?._COMPONENT_DEFINITION;
+            this._SETTINGS_REGISTERED_COMPONENTS.push({
+                key: `__allowed__::${componentId}`,
+                categoryKey: "__all__",
+                name: this.resolveSettingsLabel(definition?.name, componentId),
+                component,
+                componentId,
+            });
+        }
+    }
+
+    private readRegisteredComponents(uiCategories: Record<string, any> | UiCategoryDefinitionModule[]): void {
+        this._SETTINGS_CATEGORIES = this.getUiCategoryRootOptions();
+        this._SETTINGS_REGISTERED_COMPONENTS = [];
+        const categoryModules = Array.isArray(uiCategories) ? uiCategories : Object.values(uiCategories);
+        for (const categoryModule of categoryModules) {
+            this.readRegisteredCategory((categoryModule as any)?.Definition);
+        }
+    }
+
+    private readRegisteredCategory(definition: any): void {
         const seenComponentKeys = new Set<string>();
+        for (const entry of this._SETTINGS_REGISTERED_COMPONENTS) seenComponentKeys.add(entry.key);
+        const seenCategoryKeys = new Set(this._SETTINGS_CATEGORIES.map(({key}) => key));
         const visit = (definition: any, parentPath: string[] = []): void => {
             if (!definition || typeof definition !== "object" || !definition.id) return;
             const categoryKey = [...parentPath, String(definition.id)].join("/");
             const categoryName = this.resolveSettingsLabel(definition.name, String(definition.id));
-            this._SETTINGS_CATEGORIES.push({key: categoryKey, name: categoryName});
+            if (!seenCategoryKeys.has(categoryKey)) {
+                seenCategoryKeys.add(categoryKey);
+                this._SETTINGS_CATEGORIES.push({key: categoryKey, name: categoryName});
+            }
 
             for (const component of definition.components ?? []) {
                 const info = (component as any)?.info;
@@ -656,25 +1069,21 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                     name: this.resolveSettingsLabel(info.name, String(info.id)),
                     component,
                     componentId: String(info.id),
+                    ...(typeof (component as any).loadComponent === "function"
+                        ? {loadComponent: (component as any).loadComponent as () => Promise<Function>}
+                        : {}),
                 });
             }
             for (const child of definition.children ?? []) visit(child, [...parentPath, String(definition.id)]);
         };
 
-        for (const categoryModule of Object.values(uiCategories)) {
-            visit((categoryModule as any)?.Definition);
-        }
+        visit(definition);
     }
 
     private refreshSettingsComponentOptions(): void {
-        const allEntries = this.getFilteredComponentEntries("__all__");
         const categoryOptions = [
             {id: "__all__", name: "All"},
-            ...this._SETTINGS_CATEGORIES
-                .filter((category) => allEntries.some((entry) =>
-                    entry.categoryKey === category.key || entry.categoryKey.startsWith(`${category.key}/`),
-                ))
-                .map((category) => ({id: category.key, name: category.name})),
+            ...this._SETTINGS_CATEGORIES.map((category) => ({id: category.key, name: category.name})),
         ];
         const filteredEntries = this.getFilteredComponentEntries(this._SETTINGS_SELECTED_CATEGORY);
         this._SETTINGS_CATEGORY_SELECT?.set("prop_options", categoryOptions);
@@ -793,17 +1202,46 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     private handleSettingsCategoryChange(value: any): void {
+        this._SETTINGS_COMPONENT_LOAD_GENERATION++;
         const categoryKey = value == null ? "__all__" : String(value);
         this._SETTINGS_SELECTED_CATEGORY = categoryKey;
+        if (categoryKey === "__all__" && this.getConfiguredComponentAllowList() === null && !this._SETTINGS_ALL_CATEGORIES_LOADED) {
+            this._SETTINGS_COMPONENT_SELECT?.set("prop_options", []);
+            this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Loading components…");
+            this.loadRegisteredComponents(true);
+            return;
+        }
+        if (categoryKey !== "__all__" && this.getConfiguredComponentAllowList() === null) {
+            if (!this._SETTINGS_LOADED_CATEGORY_ROOTS.has(categoryKey)) {
+                this._SETTINGS_COMPONENT_SELECT?.set("prop_options", []);
+                this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Loading components…");
+                void this.loadRegisteredCategory(categoryKey).then(() => {
+                    if (this._SETTINGS_SELECTED_CATEGORY !== categoryKey) return;
+                    this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
+                    this.applySettingsCategorySelection(categoryKey);
+                }).catch((error) => {
+                    this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
+                    console.error("ComponentElementCreator could not load the selected category", error);
+                });
+                return;
+            }
+        }
+        this.applySettingsCategorySelection(categoryKey);
+    }
+
+    private applySettingsCategorySelection(categoryKey: string): void {
         const options = this.getFilteredComponentEntries(categoryKey);
-        const selectedStillAvailable = options.some((entry) => entry.component === this._SETTINGS_SELECTED_COMPONENT);
-        if (!selectedStillAvailable) {
+        const selectedEntry = options.find((entry) => this.isEntryForComponent(entry, this._SETTINGS_SELECTED_COMPONENT!));
+        if (selectedEntry) {
+            this._SETTINGS_SELECTED_COMPONENT_KEY = selectedEntry.key;
+        } else {
             this._SETTINGS_SELECTED_COMPONENT = null;
             this._SETTINGS_SELECTED_COMPONENT_KEY = null;
             this._SETTINGS_DRAFT = {};
         }
         this._SETTINGS_CATEGORY_SELECT?.set("prop_itemSelected", categoryKey);
         this._SETTINGS_COMPONENT_SELECT?.set("prop_options", options.map((entry) => ({id: entry.key, name: entry.name})));
+        this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
         this._SETTINGS_COMPONENT_SELECT?.set("prop_itemSelected", this._SETTINGS_SELECTED_COMPONENT_KEY);
         this.refreshSettingsTabs();
     }
@@ -814,6 +1252,54 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             ? null
             : this.getFilteredComponentEntries(this._SETTINGS_SELECTED_CATEGORY)
                 .find((candidate) => candidate?.key === key) ?? null;
+        const currentComponent = this._SETTINGS_SELECTED_COMPONENT;
+        if (entry?.loadComponent && currentComponent && this.getComponentReferenceId(currentComponent) === entry.componentId) {
+            entry.component = currentComponent;
+            entry.loadComponent = undefined;
+        }
+        if (entry?.loadComponent) {
+            const generation = ++this._SETTINGS_COMPONENT_LOAD_GENERATION;
+            const previousComponent = this._SETTINGS_SELECTED_COMPONENT;
+            const previousKey = previousComponent ? this._SETTINGS_SELECTED_COMPONENT_KEY : null;
+            const previousDraft = {...this._SETTINGS_DRAFT};
+            const loadComponent = entry.loadComponent;
+            this._SETTINGS_SELECTED_COMPONENT = null;
+            this._SETTINGS_SELECTED_COMPONENT_KEY = entry.key;
+            this._SETTINGS_DRAFT = {};
+            this._SETTINGS_COMPONENT_SELECT?.set("prop_itemSelected", entry.key);
+            this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Loading components…");
+            this.refreshSettingsTabs();
+            void loadComponent().then((component) => {
+                if (
+                    this._DISPOSED ||
+                    generation !== this._SETTINGS_COMPONENT_LOAD_GENERATION ||
+                    this._SETTINGS_SELECTED_COMPONENT_KEY !== entry.key
+                ) return;
+                entry.component = component;
+                entry.loadComponent = undefined;
+                this.applySettingsComponentEntry(entry);
+                this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
+            }).catch((error) => {
+                if (
+                    this._DISPOSED ||
+                    generation !== this._SETTINGS_COMPONENT_LOAD_GENERATION ||
+                    this._SETTINGS_SELECTED_COMPONENT_KEY !== entry.key
+                ) return;
+                this._SETTINGS_SELECTED_COMPONENT = previousComponent;
+                this._SETTINGS_SELECTED_COMPONENT_KEY = previousKey;
+                this._SETTINGS_DRAFT = previousDraft;
+                this._SETTINGS_COMPONENT_SELECT?.set("prop_itemSelected", previousKey);
+                this._SETTINGS_COMPONENT_SELECT?.set("prop_placeholder", "Choose a component");
+                this.refreshSettingsTabs();
+                console.error("ComponentElementCreator could not load the selected component", error);
+            });
+            return;
+        }
+
+        this.applySettingsComponentEntry(entry);
+    }
+
+    private applySettingsComponentEntry(entry: SettingsRegisteredComponent | null): void {
         const nextComponent = entry?.component ?? null;
         if (nextComponent !== this._SETTINGS_SELECTED_COMPONENT) {
             this._SETTINGS_SELECTED_COMPONENT = nextComponent;
@@ -836,14 +1322,14 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         if (!this._SETTINGS_TABS) return;
         this.disposeSettingsPropChildren();
         const propertiesBody = this._SETTINGS_SELECTED_COMPONENT
-            ? this.createSettingsPropsBody(this._SETTINGS_SELECTED_COMPONENT, this._SETTINGS_DRAFT)
+            ? this.createSettingsPropsBodyPlaceholder()
             : null;
         const tabs = this.createSettingsTabs(propertiesBody);
         const selectedTab = this._SETTINGS_TABS.get("prop_tabSelected");
         this._SETTINGS_TABS.set("prop_tabs", tabs);
-        if (!tabs.some((tab) => tab.id === selectedTab)) {
-            this._SETTINGS_TABS.set("prop_tabSelected", tabs[0]?.id ?? null);
-        }
+        const nextSelectedTab = tabs.some((tab) => tab.id === selectedTab) ? selectedTab : (tabs[0]?.id ?? null);
+        if (nextSelectedTab !== selectedTab) this._SETTINGS_TABS.set("prop_tabSelected", nextSelectedTab);
+        if (nextSelectedTab === "props") this.ensureSettingsPropsBodyLoaded();
         this._SETTINGS_WINDOW?.set("prop_showAccept", this.isComponentAllowedForSettings(this._SETTINGS_SELECTED_COMPONENT));
     }
 
@@ -867,21 +1353,32 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     private createSettingsEditor(propDefinition: any, properties: Record<string, any>): CoreReactive.App {
+        const lazyEditor = propDefinition?.OptionComponentLazy;
+        if (typeof lazyEditor === "function") {
+            return this.createLazySettingsEditor(propDefinition, properties, lazyEditor);
+        }
         const settingsComponents = this.getSettingsComponents();
         const propName = propDefinition.prop as string;
         const hasValue = Object.prototype.hasOwnProperty.call(properties ?? {}, propName);
         const initialValue = hasValue ? properties[propName] : propDefinition.default;
         const configuredEditor = propDefinition.OptionComponentSelector;
-        const EditorComponent = configuredEditor ?? (typeof initialValue === "boolean"
-            ? settingsComponents.ComponentInputCheckBox.Component
-            : ComponentInput.Component);
-        const isJsonEditor = EditorComponent === settingsComponents.ComponentCodeMirror.Component &&
-            propDefinition.OptionComponentOption?.prop_language === settingsComponents.ComponentCodeMirror.CodeMirrorLanguage.JSON;
+        if (!configuredEditor && typeof initialValue === "boolean") {
+            return this.createLazySettingsEditor(
+                propDefinition,
+                properties,
+                () => import("../componentInputCheckBox/runtime").then((runtime) => runtime.Component as any),
+            );
+        }
+        const propertyComponents = this.getSettingsPropertyComponents();
+        const EditorComponent = configuredEditor ?? propertyComponents.ComponentInput.Component;
+        const editorOptionsConfig = propDefinition.OptionComponentOption ?? {};
+        const isJsonEditor = editorOptionsConfig.prop_language === "json";
+        const isColorEditor = Object.prototype.hasOwnProperty.call(editorOptionsConfig, "prop_colorSelector");
         const label = this.resolveSettingsText(propDefinition.name, propName);
         const description = this.resolveSettingsText(propDefinition.description, "");
         const editorValue = isJsonEditor
             ? JSON.stringify(initialValue ?? null, null, 2) ?? "null"
-            : EditorComponent === settingsComponents.ComponentInputColor.Component
+            : isColorEditor
                 ? this.resolveColorEditorValue(initialValue)
                 : initialValue;
         const editorOptions: Record<string, any> = {
@@ -893,8 +1390,8 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             prop_structureStyles: {width: "100%", ...(propDefinition.OptionComponentOption?.prop_structureStyles ?? {})},
         };
 
-        if (EditorComponent === settingsComponents.ComponentInputCheckBox.Component) editorOptions.prop_title = label;
-        if (EditorComponent === settingsComponents.ComponentCodeMirror.Component) editorOptions.prop_title ??= label;
+        if (typeof initialValue === "boolean") editorOptions.prop_title = label;
+        if (isJsonEditor) editorOptions.prop_title ??= label;
         if (EditorComponent === settingsComponents.ComponentInputSelectOption.Component) editorOptions.prop_itemSelected = initialValue;
 
         let editorInstance: any = null;
@@ -940,6 +1437,39 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             : (EditorComponent as any)(editorOptions, editorMethods);
         this._SETTINGS_PROP_CHILDREN.push(editorInstance);
         return (editorInstance?.getReactiveElement?.() ?? editorInstance?.getElement?.()) as CoreReactive.App;
+    }
+
+    private createLazySettingsEditor(
+        propDefinition: any,
+        properties: Record<string, any>,
+        lazyEditor: () => Promise<Function>,
+    ): CoreReactive.App {
+        const generation = this._SETTINGS_PROP_GENERATION;
+        const content = new CoreObservable.App<CoreReactive.App | null>(null);
+        void Promise.resolve()
+            .then(() => lazyEditor())
+            .then((EditorComponent) => {
+                if (
+                    this._DISPOSED ||
+                    generation !== this._SETTINGS_PROP_GENERATION ||
+                    typeof EditorComponent !== "function"
+                ) return;
+                const resolvedDefinition = {
+                    ...propDefinition,
+                    OptionComponentSelector: EditorComponent,
+                    OptionComponentLazy: undefined,
+                };
+                content.set(this.createSettingsEditor(resolvedDefinition, properties));
+            })
+            .catch((error) => {
+                if (!this._DISPOSED && generation === this._SETTINGS_PROP_GENERATION) {
+                    console.error("ComponentElementCreator could not load a property editor", error);
+                }
+            });
+        return CoreReactive.App.section({
+            attrs: {"data-settings-editor-loading": "true"},
+            children: [content],
+        });
     }
 
     private resolveSettingsText(value: any, fallback: string): any {
@@ -1007,6 +1537,9 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     private disposeSettingsPropChildren(): void {
+        this._SETTINGS_PROP_GENERATION++;
+        this._SETTINGS_PROPS_BODY_COMPONENT = null;
+        this._SETTINGS_PROPS_BODY_PENDING = null;
         const children = this._SETTINGS_PROP_CHILDREN.splice(0).reverse();
         for (const child of children) {
             child.getScope?.()?.dispose?.();
@@ -1015,6 +1548,11 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     private disposeSettingsChildren(): void {
+        this._SETTINGS_REGISTRY_GENERATION++;
+        this._SETTINGS_COMPONENT_LOAD_GENERATION++;
+        this._SETTINGS_REGISTRY_LOAD_STARTED = false;
+        this._SETTINGS_ALLOW_LIST_UNSUBSCRIBE?.();
+        this._SETTINGS_ALLOW_LIST_UNSUBSCRIBE = null;
         this.disposeSettingsPropChildren();
         const children = this._SETTINGS_CHILDREN.splice(0).reverse();
         for (const child of children) {
@@ -1027,6 +1565,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             child.dispose?.();
         }
         this._SETTINGS_TABS = null;
+        this._SETTINGS_PROPS_BODY = null;
         this._SETTINGS_CATEGORY_SELECT = null;
         this._SETTINGS_COMPONENT_SELECT = null;
         this._SETTINGS_COMPONENT_TAB_BODY = null;
@@ -1128,7 +1667,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     private showSettingsPageSetting(content: CoreReactive.App, mountHost?: HTMLElement): void {
 
         if (!this._SETTINGS_PAGE_SETTING) {
-            this._SETTINGS_PAGE_SETTING = new (this.getSettingsComponents().ComponentPageSetting.Component)({
+            this._SETTINGS_PAGE_SETTING = new (this.getPageSettingRuntime().ComponentPageSetting.Component)({
                 prop_content: content,
                 prop_contentScrollY: true,
                 prop_sidebarWidth: 480,
@@ -1172,7 +1711,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     call_showSettingsPageSetting(content: CoreReactive.App, mountHost?: HTMLElement): void {
-        this.runAfterSettingsComponentsLoad(() => this.showSettingsPageSetting(content, mountHost));
+        this.runAfterComponentLoads([() => this.loadPageSettingRuntime()], () => this.showSettingsPageSetting(content, mountHost), "page setting");
     }
 
     private openCssPageSetting(workflowSource?: CoreEvent.TStepRef): void {
@@ -1205,7 +1744,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             }
         }
         if (!this._CSS_PAGE_SETTING) {
-            this._CSS_PAGE_SETTING = new (this.getSettingsComponents().ComponentPageSetting.Component)({
+            this._CSS_PAGE_SETTING = new (this.getPageSettingRuntime().ComponentPageSetting.Component)({
                 prop_content: content,
                 prop_contentScrollY: false,
                 prop_sidebarWidth: 480,
@@ -1223,7 +1762,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
 
     private createCssStylesContent(): CoreReactive.App {
         if (!this._CSS_STYLES_COMPONENT) {
-            this._CSS_STYLES_COMPONENT = new (this.getSettingsComponents().ComponentStyles.Component)({
+            this._CSS_STYLES_COMPONENT = new (this.getCssSettingsRuntime().ComponentStyles.Component)({
                 prop_workflowChildName: Core.Dictionary.WorkflowNodeNames.elementCreatorStyles,
                 prop_styleGroups: CSS_STYLE_PROPERTIES,
                 prop_value: this._CSS_STYLE_VALUES,
@@ -1273,7 +1812,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         );
         const nextStyles = {
             ...preservedStyles,
-            ...UtilOptionsStd.Group.CreateCssStyles(values),
+            ...createCssStyles(values),
         };
         const styleNames = new Set([...Object.keys(currentStyles), ...Object.keys(nextStyles)]);
         const hasChanged = [...styleNames].some((styleName) => !Object.is(currentStyles[styleName], nextStyles[styleName]));
@@ -1301,7 +1840,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                 const componentStyles = this.withoutMarginStyles(baseStyles);
                 return {
                     ...componentStyles,
-                    ...UtilOptionsStd.Group.CreateCssStyles(this.withoutMarginStyles(values)),
+                    ...createCssStyles(this.withoutMarginStyles(values)),
                     boxSizing: componentStyles.boxSizing ?? "border-box",
                 };
             },
@@ -1329,16 +1868,16 @@ export class ComponentElementCreator extends ComponentStructure.Component<
             : configuredStyles;
         const values: Record<string, any> = {};
         const defaultSpacingValue = CoreConfig.Settings.SizeName.get();
-        for (const direction of UtilOptionsStd.Group.Margin.DirectionSets.ALL) {
+        for (const direction of MARGIN_STYLE_PROPERTIES) {
             values[direction] = defaultSpacingValue;
         }
-        for (const direction of UtilOptionsStd.Group.Padding.DirectionSets.ALL) {
+        for (const direction of PADDING_STYLE_PROPERTIES) {
             values[direction] = defaultSpacingValue;
         }
         if (styles && typeof styles === "object" && !Array.isArray(styles)) {
             for (const [styleName, value] of Object.entries(styles)) {
                 const property = styleName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-                if (UtilOptionsStd.Group.ResolveProperty(property)) values[property] = value;
+                if (CSS_STYLE_PROPERTY_SET.has(property)) values[property] = value;
             }
         }
         this._CSS_STYLE_VALUES.set(keepCurrentValues
@@ -1373,8 +1912,8 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         const marginValues = Object.fromEntries(
             Object.entries(values ?? {}).filter(([property]) => MARGIN_STYLE_PROPERTIES.has(property)),
         );
-        const styles = UtilOptionsStd.Group.CreateCssStyles(marginValues);
-        for (const property of UtilOptionsStd.Group.Margin.Properties) {
+        const styles = createMarginCssStyles(marginValues);
+        for (const property of MARGIN_STYLE_PROPERTIES) {
             const styleName = property.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
             if (!Object.prototype.hasOwnProperty.call(styles, styleName)) styles[styleName] = "";
         }
@@ -1446,9 +1985,9 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                 this.call_openSettings(event);
             }
         } else if (action === "CLICK_DELETE") {
-            this.runAfterSettingsComponentsLoad(() => this.openDeleteConfirm());
+            this.runAfterDeleteConfirmComponentLoad(() => this.openDeleteConfirm());
         } else if (action === "CLICK_CSS") {
-            this.runAfterSettingsComponentsLoad(() => this.openCssPageSetting(this.getComponentWorkflow() as CoreEvent.TStepRef));
+            this.runAfterCssSettingsComponentsLoad(() => this.openCssPageSetting(this.getComponentWorkflow() as CoreEvent.TStepRef));
         } else if (action === "SET_COLUMN_NULL") {
             this.executeMethod("COLUMN_CHANGE", event, {COLUMN: null});
         } else if (action === "SET_CHILDREN_DISPLAY_EDITOR") {
@@ -1500,7 +2039,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
     }
 
     call_openSettingsPage(event?: Event, mountHost?: HTMLElement, workflowSource?: CoreEvent.TStepRef): void {
-        this.runAfterSettingsComponentsLoad(() => {
+        this.runAfterSettingsPageComponentsLoad(() => {
             this.openSettingsPageSetting(mountHost, workflowSource);
             this.executeMethod("CLICK_SETTINGS", event);
         });
@@ -1508,7 +2047,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
 
     private openDeleteConfirm(): void {
         if (!this._DELETE_CONFIRM) {
-            this._DELETE_CONFIRM = new (this.getSettingsComponents().ComponentWindowConfirm.Component)({
+            this._DELETE_CONFIRM = new (this.getDeleteConfirmRuntime().ComponentWindowConfirm.Component)({
                 prop_title: "Confirm deletion",
                 prop_message: "Are you sure you want to delete this component?",
                 prop_acceptText: "Delete",

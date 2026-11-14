@@ -5,17 +5,16 @@ import * as CoreConfig from "@/core_configs";
 import * as CoreEvent from "@/core_event";
 import * as Core from "@/core";
 import * as CoreLanguage from "@/core_languages";
-import * as UtilOptionsStd from "@/util_options_std";
+import {CsSizes as UtilSizes} from "@/util_consts/sizes/CsSizes";
+import {ValidateStandardStyles} from "@/util_options_std/group/StandardStyles";
+import {MTMargin as Css_Margin} from "@/util_styles/methods/MTMargin";
 import {PartAttrDefault} from "@/core_components";
-import * as UiIcons from "@/ui_icons";
 import * as ComponentStructure from "../componentStructure/runtime";
-import * as ComponentElementCreator from "../componentElementCreator/runtime";
+import {ElementCreatorMode} from "../componentElementCreator/Props";
 import * as ComponentLayout from "../componentLayout/runtime";
-import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {Keys} from "../../../module_categories/languages/keys/components/basic";
+import {Keys} from "../../../module_categories/languages/keys/components/basic/layoutCreator";
 import {Props, LayoutCreatorMode} from "./Props";
 import type {LayoutCreatorContentItem, LayoutCreatorItemState} from "./Props";
 import type {PropsConfigType as LayoutCreatorPropsConfigType, PropsType as LayoutCreatorPropsType} from "./Props";
@@ -24,6 +23,13 @@ import {Definition} from "./Definition";
 import {Methods, type MethodsConfigType, type MethodsType} from "./Methods";
 
 type LayoutCreatorConfigType = StructurePropsType & LayoutCreatorPropsType;
+type ComponentElementCreatorRuntime = typeof import("../componentElementCreator/runtime");
+type ComponentElementCreatorInstance = InstanceType<ComponentElementCreatorRuntime["Component"]>;
+type ComponentBorderModule = typeof import("../componentBorder/runtime");
+type ComponentIconModule = typeof import("../componentIcon/runtime");
+type UiIconModule = typeof import("@/ui_icons");
+type ComponentBorderInstance = InstanceType<ComponentBorderModule["Component"]>;
+type ComponentIconInstance = InstanceType<ComponentIconModule["Component"]>;
 
 export class ComponentLayoutCreator extends ComponentStructure.Component {
     protected override _COMPONENT_DEFINITION = Definition;
@@ -39,23 +45,30 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         ...Methods,
     } as any);
 
-    private readonly _COLUMN_CREATORS: ComponentElementCreator.Component[] = [];
-    private readonly _COLUMN_ITEM_BASE_COLS = new Map<ComponentElementCreator.Component, ComponentLayout.LayoutColumn | null>();
-    private readonly _COLUMN_ITEM_COL_OVERRIDES = new Map<ComponentElementCreator.Component, ComponentLayout.LayoutColumn>();
-    private readonly _COLUMN_ITEM_OPTIONS = new Map<ComponentElementCreator.Component, Pick<ComponentLayout.LayoutContentItem, "class" | "styles">>();
-    private readonly _COLUMN_ITEM_WORKFLOW_NAMES = new Map<ComponentElementCreator.Component, string>();
+    private readonly _COLUMN_CREATORS: ComponentElementCreatorInstance[] = [];
+    private readonly _COLUMN_ITEM_BASE_COLS = new Map<ComponentElementCreatorInstance, ComponentLayout.LayoutColumn | null>();
+    private readonly _COLUMN_ITEM_COL_OVERRIDES = new Map<ComponentElementCreatorInstance, ComponentLayout.LayoutColumn>();
+    private readonly _COLUMN_ITEM_OPTIONS = new Map<ComponentElementCreatorInstance, Pick<ComponentLayout.LayoutContentItem, "class" | "styles">>();
+    private readonly _COLUMN_ITEM_WORKFLOW_NAMES = new Map<ComponentElementCreatorInstance, string>();
     private readonly _COLUMN_VERSION = new CoreObservable.App(0);
+    private readonly _MAIN_CREATOR_VERSION = new CoreObservable.App(0);
     private readonly _MAIN_LAYOUT_COLUMN = new CoreObservable.App(ComponentLayout.LayoutColumn.CUSTOM);
-    private readonly _CHILDREN_DISPLAY_MODE = new CoreObservable.App<ComponentElementCreator.ElementCreatorMode.EDIT | ComponentElementCreator.ElementCreatorMode.RENDER>(
-        ComponentElementCreator.ElementCreatorMode.EDIT,
+    private readonly _RENDER_LAYOUT_SUPPRESSED = new CoreObservable.App(false);
+    private readonly _CHILDREN_DISPLAY_MODE = new CoreObservable.App<ElementCreatorMode.EDIT | ElementCreatorMode.RENDER>(
+        ElementCreatorMode.EDIT,
     );
-    private _MAIN_CREATOR_MODE: CoreObservable.App<ComponentElementCreator.ElementCreatorMode> | null = null;
-    private _COLUMN_CREATOR_MODE: CoreObservable.App<ComponentElementCreator.ElementCreatorMode> | null = null;
+    private _MAIN_CREATOR_MODE: CoreObservable.App<ElementCreatorMode> | null = null;
+    private _COLUMN_CREATOR_MODE: CoreObservable.App<ElementCreatorMode> | null = null;
     private _LAYOUT_CONTENT: CoreObservable.App<ComponentLayout.LayoutContentItem[]> | null = null;
-    private _MAIN_ELEMENT_CREATOR: ComponentElementCreator.Component | null = null;
-    private _ADD_COLUMN_SETTINGS_CREATOR: ComponentElementCreator.Component | null = null;
-    private _ADD_COLUMN_BORDER: ComponentBorder.Component | null = null;
-    private _ADD_COLUMN_ICON: ComponentIcon.Component | null = null;
+    private _RENDER_LAYOUT_CONTENT: CoreObservable.App<ComponentLayout.LayoutContentItem[]> | null = null;
+    private _MAIN_ELEMENT_CREATOR: ComponentElementCreatorInstance | null = null;
+    private _MAIN_RENDER_LAYOUT: ComponentLayout.Component | null = null;
+    private _ELEMENT_CREATOR_RUNTIME: ComponentElementCreatorRuntime | null = null;
+    private _ELEMENT_CREATOR_RUNTIME_PROMISE: Promise<ComponentElementCreatorRuntime | null> | null = null;
+    private _ADD_COLUMN_SETTINGS_CREATOR: ComponentElementCreatorInstance | null = null;
+    private _ADD_COLUMN_BORDER: ComponentBorderInstance | null = null;
+    private _ADD_COLUMN_ICON: ComponentIconInstance | null = null;
+    private _ADD_COLUMN_BORDER_LOAD: Promise<void> | null = null;
     private _INITIAL_LAYOUT_CONTENT_SEEDED = false;
     private _COLUMN_ID_SEQUENCE = 0;
     private _DISPOSED = false;
@@ -81,11 +94,16 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         this._ADD_COLUMN_BORDER?.dispose();
         (this._ADD_COLUMN_ICON as any)?.getScope?.().dispose?.();
         this._MAIN_ELEMENT_CREATOR?.dispose();
+        this._MAIN_RENDER_LAYOUT?.dispose();
         this._ADD_COLUMN_BORDER = null;
         this._ADD_COLUMN_ICON = null;
         this._MAIN_ELEMENT_CREATOR = null;
+        this._MAIN_RENDER_LAYOUT = null;
+        this._ELEMENT_CREATOR_RUNTIME = null;
+        this._ELEMENT_CREATOR_RUNTIME_PROMISE = null;
         this._ADD_COLUMN_SETTINGS_CREATOR = null;
         this._LAYOUT_CONTENT = null;
+        this._RENDER_LAYOUT_CONTENT = null;
         this._MAIN_CREATOR_MODE = null;
         this._COLUMN_CREATOR_MODE = null;
         this.getScope().dispose();
@@ -128,35 +146,22 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         const mode = data?.["prop_mode"] ?? this._COMPONENT_PROPS_BIND.prop_mode;
         const components = data?.["prop_components"] ?? this._COMPONENT_PROPS_BIND.prop_components;
         const initialLayoutContent = data?.["prop_initialLayoutContent"] ?? this._COMPONENT_PROPS_BIND.prop_initialLayoutContent;
-        const currentMode = CoreObservable.App.isObservable(mode) ? mode.get() : mode;
-        const configuredContent = CoreObservable.App.isObservable(initialLayoutContent)
-            ? initialLayoutContent.get()
-            : initialLayoutContent;
         this._MAIN_CREATOR_MODE ??= CoreObservable.App.computed(
             (layoutMode: LayoutCreatorMode) => layoutMode === LayoutCreatorMode.EDIT
-                ? ComponentElementCreator.ElementCreatorMode.EDIT
-                : ComponentElementCreator.ElementCreatorMode.RENDER,
+                ? ElementCreatorMode.EDIT
+                : ElementCreatorMode.RENDER,
             [mode],
             this.getScope(),
         );
         this._COLUMN_CREATOR_MODE ??= CoreObservable.App.computed(
-            (layoutMode: LayoutCreatorMode, childrenDisplayMode: ComponentElementCreator.ElementCreatorMode.EDIT | ComponentElementCreator.ElementCreatorMode.RENDER) =>
+            (layoutMode: LayoutCreatorMode, childrenDisplayMode: ElementCreatorMode.EDIT | ElementCreatorMode.RENDER) =>
                 layoutMode === LayoutCreatorMode.EDIT
                     ? childrenDisplayMode
-                    : ComponentElementCreator.ElementCreatorMode.RENDER,
+                    : ElementCreatorMode.RENDER,
             [mode, this._CHILDREN_DISPLAY_MODE],
             this.getScope(),
         );
 
-        if (currentMode === LayoutCreatorMode.EDIT && !this._INITIAL_LAYOUT_CONTENT_SEEDED && configuredContent != null) {
-            this.seedInitialLayoutContent(
-                this.validateInitialLayoutContent(configuredContent, true),
-                components as CoreObservable.App<any>,
-            );
-            this._INITIAL_LAYOUT_CONTENT_SEEDED = true;
-        }
-
-        this._ADD_COLUMN_BORDER ??= this.createAddColumnBorder();
         this._LAYOUT_CONTENT ??= CoreObservable.App.computed(
             (
                 layoutMode: LayoutCreatorMode,
@@ -172,11 +177,14 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
                     col: this.getEffectiveColumn(creator, sharedColumn),
                     ...this._COLUMN_ITEM_OPTIONS.get(creator),
                 }));
-                if (layoutMode === LayoutCreatorMode.EDIT && this._ADD_COLUMN_BORDER) {
-                    content.push({
-                        content: this._ADD_COLUMN_BORDER,
-                        col: sharedColumn !== ComponentLayout.LayoutColumn.CUSTOM ? sharedColumn : this.getSuggestedColumn(),
-                    });
+                if (layoutMode === LayoutCreatorMode.EDIT) {
+                    this.ensureAddColumnBorder();
+                    if (this._ADD_COLUMN_BORDER) {
+                        content.push({
+                            content: this._ADD_COLUMN_BORDER,
+                            col: sharedColumn !== ComponentLayout.LayoutColumn.CUSTOM ? sharedColumn : this.getSuggestedColumn(),
+                        });
+                    }
                 }
                 return content;
             },
@@ -184,7 +192,95 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             this.getScope(),
         );
 
-        this._MAIN_ELEMENT_CREATOR ??= new ComponentElementCreator.Component({
+        this._RENDER_LAYOUT_CONTENT ??= CoreObservable.App.computed(
+            (
+                layoutMode: LayoutCreatorMode,
+                configuredContent: LayoutCreatorContentItem[] | null,
+                suppressed: boolean,
+            ) =>
+                (layoutMode === LayoutCreatorMode.RENDER || (layoutMode === LayoutCreatorMode.EDIT && !suppressed))
+                    && configuredContent != null
+                    ? this.validateInitialLayoutContent(configuredContent, layoutMode === LayoutCreatorMode.EDIT)
+                    : [],
+            [mode, initialLayoutContent, this._RENDER_LAYOUT_SUPPRESSED],
+            this.getScope(),
+        );
+
+        const mainContent = CoreObservable.App.computed(
+            (layoutMode: LayoutCreatorMode, _columnVersion: number, _creatorVersion: number) => {
+                if (layoutMode === LayoutCreatorMode.EDIT) {
+                    this.ensureMainElementCreator(components as CoreObservable.App<any>, initialLayoutContent as CoreObservable.App<any>);
+                    return this._MAIN_ELEMENT_CREATOR?.getReactiveElement() as CoreReactive.App | undefined
+                        ?? this.ensureMainRenderLayout().getReactiveElement() as CoreReactive.App;
+                }
+                if (this._MAIN_ELEMENT_CREATOR) return this._MAIN_ELEMENT_CREATOR.getReactiveElement() as CoreReactive.App;
+                return this.ensureMainRenderLayout().getReactiveElement() as CoreReactive.App;
+            },
+            [mode, this._COLUMN_VERSION, this._MAIN_CREATOR_VERSION],
+            this.getScope(),
+        );
+
+        return CoreReactive.App.section({
+            attrs: {...attrsDefault},
+            styles: {width: "100%"},
+            children: [mainContent as any],
+        });
+    }
+
+    private ensureMainRenderLayout(): ComponentLayout.Component {
+        if (!this._MAIN_RENDER_LAYOUT) {
+            this._MAIN_RENDER_LAYOUT = new ComponentLayout.Component({
+                prop_col: ComponentLayout.LayoutColumn.CUSTOM,
+                prop_layoutContent: this._RENDER_LAYOUT_CONTENT as any,
+            } as any);
+        }
+        return this._MAIN_RENDER_LAYOUT;
+    }
+
+    private ensureMainElementCreator(
+        components: CoreObservable.App<any>,
+        initialLayoutContent: CoreObservable.App<any>,
+    ): void {
+        if (this._DISPOSED || this._MAIN_ELEMENT_CREATOR) return;
+        if (!this._ELEMENT_CREATOR_RUNTIME) {
+            if (!this._ELEMENT_CREATOR_RUNTIME_PROMISE) {
+                this._ELEMENT_CREATOR_RUNTIME_PROMISE = import("../componentElementCreator/runtime")
+                    .then((runtime) => {
+                        if (this._DISPOSED) return runtime;
+                        this._ELEMENT_CREATOR_RUNTIME = runtime;
+                        if (this.get("prop_mode") === LayoutCreatorMode.EDIT) {
+                            this.ensureMainElementCreator(components, initialLayoutContent);
+                        } else {
+                            this._MAIN_CREATOR_VERSION.set(this._MAIN_CREATOR_VERSION.get() + 1);
+                        }
+                        return runtime;
+                    })
+                    .catch((error) => {
+                        if (!this._DISPOSED) console.error("ComponentLayoutCreator could not load edit controls", error);
+                        return null;
+                    })
+                    .finally(() => {
+                        this._ELEMENT_CREATOR_RUNTIME_PROMISE = null;
+                    });
+            }
+            return;
+        }
+
+        this._RENDER_LAYOUT_SUPPRESSED.set(true);
+
+        const configuredContent = CoreObservable.App.isObservable(initialLayoutContent)
+            ? initialLayoutContent.get()
+            : initialLayoutContent;
+        if (!this._INITIAL_LAYOUT_CONTENT_SEEDED && configuredContent != null) {
+            this.seedInitialLayoutContent(
+                this.validateInitialLayoutContent(configuredContent, true),
+                components,
+            );
+            this._INITIAL_LAYOUT_CONTENT_SEEDED = true;
+            this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+        }
+
+        this._MAIN_ELEMENT_CREATOR = new this._ELEMENT_CREATOR_RUNTIME.Component({
             prop_mode: this._MAIN_CREATOR_MODE as any,
             prop_components: components as any,
             prop_settingsUsePageSetting: true,
@@ -202,12 +298,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             COLUMN_CHANGE: (event, dataArgs) => this.updateMainLayoutColumn(dataArgs?.COLUMN, event),
             CHILDREN_DISPLAY_CHANGE: (_event, dataArgs) => this.updateChildrenDisplayMode(dataArgs?.MODE),
         } as any);
-
-        return CoreReactive.App.section({
-            attrs: {...attrsDefault},
-            styles: {width: "100%"},
-            children: [this._MAIN_ELEMENT_CREATOR.getReactiveElement() as any],
-        });
+        this._MAIN_CREATOR_VERSION.set(this._MAIN_CREATOR_VERSION.get() + 1);
     }
 
     private validateInitialLayoutContent(content: unknown, allowTemplates = false): LayoutCreatorContentItem[] {
@@ -235,7 +326,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             if (item.styles === undefined) return item as LayoutCreatorContentItem;
             return {
                 ...item,
-                styles: UtilOptionsStd.ValidateStandardStyles(
+                styles: ValidateStandardStyles(
                     item.styles,
                     `prop_initialLayoutContent[${index}].styles`,
                 ),
@@ -278,7 +369,9 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         propertiesOverride?: Record<string, any>,
         components: CoreObservable.App<any> = this._COMPONENT_PROPS_BIND.prop_components,
         workflowChildName?: string,
-    ): ComponentElementCreator.Component {
+    ): ComponentElementCreatorInstance {
+        const elementCreatorRuntime = this._ELEMENT_CREATOR_RUNTIME;
+        if (!elementCreatorRuntime) throw new Error("ComponentLayoutCreator edit runtime is not loaded.");
         const mainComponent = this._MAIN_ELEMENT_CREATOR?.get("prop_component") as Function | null;
         const mainProperties = this._MAIN_ELEMENT_CREATOR?.get("prop_componentProperties") as Record<string, any> | null;
         const componentReference = selectedComponent ?? mainComponent ?? ComponentLayout.Component;
@@ -291,8 +384,8 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
                     prop_layoutContent: [],
                 };
         const stableWorkflowChildName = workflowChildName ?? this.createColumnWorkflowChildName();
-        let creator!: ComponentElementCreator.Component;
-        creator = new ComponentElementCreator.Component({
+        let creator!: ComponentElementCreatorInstance;
+        creator = new elementCreatorRuntime.Component({
             prop_workflowChildName: stableWorkflowChildName,
             prop_mode: this._COLUMN_CREATOR_MODE as any,
             prop_components: components as any,
@@ -315,7 +408,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
     }
 
     private getEffectiveColumn(
-        creator: ComponentElementCreator.Component,
+        creator: ComponentElementCreatorInstance,
         sharedColumn = this._MAIN_LAYOUT_COLUMN.get(),
     ): ComponentLayout.LayoutColumn | null {
         if (this._COLUMN_ITEM_COL_OVERRIDES.has(creator)) {
@@ -349,14 +442,13 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         const result = {...(properties ?? {})};
         const configuredStyles = result.prop_structureStyles;
         const sizeName = CoreConfig.Settings.SizeName.get();
-        const defaultMargin = UtilOptionsStd.Group.Margin.createPropertyCssStyles(
-            UtilOptionsStd.Group.Margin.Direction.BOTTOM,
-            sizeName,
-        );
+        const defaultMargin = {
+            marginBottom: sizeName === UtilSizes.DEFAULT ? "0px" : Css_Margin(sizeName),
+        };
         const applyDefault = (value: any): Record<string, any> => {
             const styles = value && typeof value === "object" && !Array.isArray(value) ? value : {};
             const hasMarginBottom = Object.keys(styles).some((key) =>
-                key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) === UtilOptionsStd.Group.Margin.Direction.BOTTOM,
+                key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) === "margin-bottom",
             );
             return hasMarginBottom ? {...styles} : {...styles, ...defaultMargin};
         };
@@ -374,9 +466,30 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         return result;
     }
 
-    private createAddColumnBorder(): ComponentBorder.Component {
+    private ensureAddColumnBorder(): void {
+        if (this._DISPOSED || this._ADD_COLUMN_BORDER || this._ADD_COLUMN_BORDER_LOAD) return;
+        this._ADD_COLUMN_BORDER_LOAD = Promise.all([
+            import("../componentBorder/runtime"),
+            import("../componentIcon/runtime"),
+            import("@/ui_icons"),
+        ]).then(([borderRuntime, iconRuntime, uiIcons]) => {
+            if (this._DISPOSED) return;
+            this._ADD_COLUMN_BORDER = this.createAddColumnBorder(borderRuntime, iconRuntime, uiIcons);
+            this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+        }).catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentLayoutCreator could not load add-column controls", error);
+        }).finally(() => {
+            this._ADD_COLUMN_BORDER_LOAD = null;
+        });
+    }
+
+    private createAddColumnBorder(
+        borderRuntime: ComponentBorderModule,
+        iconRuntime: ComponentIconModule,
+        uiIcons: UiIconModule,
+    ): ComponentBorderInstance {
         const addColumnLabel = CoreLanguage.App.translate(Keys.category.components.basic.layoutCreator.editor.addColumn).get();
-        this._ADD_COLUMN_ICON = new ComponentIcon.Component({
+        this._ADD_COLUMN_ICON = new iconRuntime.Component({
             styles: {
                 display: "flex",
                 alignItems: "center",
@@ -392,13 +505,13 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
                 width: "100%",
                 height: "100%",
             },
-            prop_icon: UiIcons.CreateIcon(UiIcons.Src.CalcPlus.Definition, {size: 20}),
+            prop_icon: uiIcons.CreateIcon(uiIcons.Src.CalcPlus.Definition, {size: 20}),
             prop_iconTitle: addColumnLabel,
             prop_iconStyles: {display: "flex", width: "100%", height: "100%", pointerEvents: "none"},
         } as any);
 
-        const border = new ComponentBorder.Component({
-            prop_borderType: ComponentBorder.BorderTypes.DASHED,
+        const border = new borderRuntime.Component({
+            prop_borderType: borderRuntime.BorderTypes.DASHED,
             prop_borderClass: ["w-100"],
             prop_borderStyles: {
                 display: "flex",
@@ -425,14 +538,16 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             element.click();
         });
 
-        return border;
+        return border as ComponentBorderInstance;
     }
 
     private addColumnCreator(event: Event): void {
         if (this._DISPOSED) return;
+        const elementCreatorRuntime = this._ELEMENT_CREATOR_RUNTIME;
+        if (!elementCreatorRuntime) return;
         if (!this._ADD_COLUMN_SETTINGS_CREATOR) {
-            this._ADD_COLUMN_SETTINGS_CREATOR = new ComponentElementCreator.Component({
-                prop_mode: ComponentElementCreator.ElementCreatorMode.SETTING_CREATE,
+            this._ADD_COLUMN_SETTINGS_CREATOR = new elementCreatorRuntime.Component({
+                prop_mode: ElementCreatorMode.SETTING_CREATE,
                 prop_components: this._COMPONENT_PROPS_BIND.prop_components as any,
                 prop_settingsUsePageSetting: true,
                 prop_settingsUseExternalPageSetting: true,
@@ -450,7 +565,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             } as any);
         }
 
-        this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_mode", ComponentElementCreator.ElementCreatorMode.SETTING_CREATE);
+        this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_mode", ElementCreatorMode.SETTING_CREATE);
         this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_component", null);
         this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_componentProperties", {});
         this._ADD_COLUMN_SETTINGS_CREATOR.call_openSettingsPage(
@@ -460,7 +575,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         );
     }
 
-    private removeColumnCreator(creator: ComponentElementCreator.Component, event: Event): void {
+    private removeColumnCreator(creator: ComponentElementCreatorInstance, event: Event): void {
         const index = this._COLUMN_CREATORS.indexOf(creator);
         if (index < 0) return;
         this._COLUMN_CREATORS.splice(index, 1);
@@ -475,7 +590,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
     }
 
     private updateColumnItemCol(
-        creator: ComponentElementCreator.Component,
+        creator: ComponentElementCreatorInstance,
         column: ComponentLayout.LayoutColumn | null | undefined,
         event: Event,
     ): void {
@@ -530,8 +645,8 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         this.notifyLayoutContentChange(event);
     }
 
-    private updateChildrenDisplayMode(mode: ComponentElementCreator.ElementCreatorMode.EDIT | ComponentElementCreator.ElementCreatorMode.RENDER | undefined): void {
-        if (mode !== ComponentElementCreator.ElementCreatorMode.EDIT && mode !== ComponentElementCreator.ElementCreatorMode.RENDER) return;
+    private updateChildrenDisplayMode(mode: ElementCreatorMode.EDIT | ElementCreatorMode.RENDER | undefined): void {
+        if (mode !== ElementCreatorMode.EDIT && mode !== ElementCreatorMode.RENDER) return;
         this._CHILDREN_DISPLAY_MODE.set(mode);
     }
 }

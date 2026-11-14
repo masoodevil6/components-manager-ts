@@ -1,5 +1,5 @@
 import {ElementCreator} from "component-manager/components/element-creator";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const creator = ElementCreator({
     prop_componentProperties: {

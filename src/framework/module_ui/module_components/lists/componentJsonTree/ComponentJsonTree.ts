@@ -8,11 +8,9 @@ import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
-import {ComponentInputSimple} from "../componentInputSimple/ComponentInputSimple";
-import {InputSimpleTypes} from "../componentInputSimple/Props";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
-import {ComponentMenuMore} from "../componentMenuMore/ComponentMenuMore";
-import {MenuMoreDirection, MenuMoreOrientation, type MenuMoreEntry} from "../componentMenuMore/Props";
+import type {ComponentInputSimple} from "../componentInputSimple/ComponentInputSimple";
+import type {ComponentMenuMore} from "../componentMenuMore/ComponentMenuMore";
+import type {MenuMoreEntry} from "../componentMenuMore/Props";
 import {ComponentJsonTreeBase} from "./ComponentJsonTreeBase";
 import type {PropsConfigType} from "./Props";
 import {Schemas} from "./Schemas";
@@ -20,18 +18,27 @@ import type {MethodsConfigType} from "./Methods";
 import {createJsonTreeStep} from "./Step";
 import {getJsonChildren, isIsoDateTimeString, isJsonBranch, stringifyJson, type JsonValue} from "./Types";
 import {Keys} from "../../../module_categories/languages/keys/components/jsonTree";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
 
 type NodeMatch = {visible: Set<string>; forcedExpanded: Set<string>; direct: Set<string>};
+type JsonTreeToolbarRuntime = {
+    ComponentInputSimple?: typeof import("../componentInputSimple/runtime");
+    ComponentMenuMore?: typeof import("../componentMenuMore/runtime");
+};
 
 export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof createJsonTreeStep>>{
     private _BORDER: ComponentBorder | null = null;
     private _TOOLBAR_BORDER: ComponentBorder | null = null;
     private _SEARCH: ComponentInputSimple | null = null;
-    private _TOGGLE_ICON_COLLAPSE: ComponentIcon | null = null;
-    private _TOGGLE_ICON_EXPAND: ComponentIcon | null = null;
-    private _COPY_ICON: ComponentIcon | null = null;
-    private _COPY_SUCCESS_ICON: ComponentIcon | null = null;
+    private _TOGGLE_ICON_COLLAPSE: SVGSVGElement | null = null;
+    private _TOGGLE_ICON_EXPAND: SVGSVGElement | null = null;
+    private _COPY_ICON: SVGSVGElement | null = null;
+    private _COPY_SUCCESS_ICON: SVGSVGElement | null = null;
     private _TOOLBAR_MENU: ComponentMenuMore | null = null;
+    private _TOOLBAR_RUNTIME: JsonTreeToolbarRuntime | null = null;
+    private _TOOLBAR_RUNTIME_PROMISE: Promise<void> | null = null;
+    private _TOOLBAR_SEARCH_PROMISE: Promise<void> | null = null;
+    private _TOOLBAR_MENU_PROMISE: Promise<void> | null = null;
     private _TOOLBAR_ELEMENT: HTMLElement | null = null;
     private _TREE_ELEMENT: HTMLElement | null = null;
     private readonly _EXPANDED = new Set<string>();
@@ -66,13 +73,9 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
         this.getScope().dispose();
         this._SEARCH?.dispose();
         this._SEARCH = null;
-        this.disposeIconComponent(this._TOGGLE_ICON_COLLAPSE);
         this._TOGGLE_ICON_COLLAPSE = null;
-        this.disposeIconComponent(this._TOGGLE_ICON_EXPAND);
         this._TOGGLE_ICON_EXPAND = null;
-        this.disposeIconComponent(this._COPY_ICON);
         this._COPY_ICON = null;
-        this.disposeIconComponent(this._COPY_SUCCESS_ICON);
         this._COPY_SUCCESS_ICON = null;
         this._TOOLBAR_MENU?.dispose();
         this._TOOLBAR_MENU = null;
@@ -179,17 +182,30 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
     private renderToolbar(): void {
         const toolbar = this._TOOLBAR_ELEMENT;
         if (!toolbar || this._DISPOSED) return;
+        const bind = this._COMPONENT_PROPS_BIND;
+        const needsSearch = !!bind.prop_showSearch.get();
+        const needsMenu = !!bind.prop_showExpandControls.get() || !!bind.prop_showCopyButton.get();
+        const needsSearchRuntime = needsSearch && !this._TOOLBAR_RUNTIME?.ComponentInputSimple;
+        const needsMenuRuntime = needsMenu && !this._TOOLBAR_RUNTIME?.ComponentMenuMore;
+        if (needsSearchRuntime || needsMenuRuntime) {
+            void this.loadToolbarRuntime(needsSearchRuntime, needsMenuRuntime).catch((error) => {
+                if (!this._DISPOSED) console.error("ComponentJsonTree could not load toolbar controls", error);
+            });
+            return;
+        }
         this._SEARCH?.dispose();
         this._SEARCH = null;
         this._TOOLBAR_MENU?.dispose();
         this._TOOLBAR_MENU = null;
         toolbar.replaceChildren();
-        const bind = this._COMPONENT_PROPS_BIND;
+        const runtime = this._TOOLBAR_RUNTIME;
+        const inputRuntime = runtime?.ComponentInputSimple;
+        const menuRuntime = runtime?.ComponentMenuMore;
 
-        if (bind.prop_showSearch.get()) {
-            this._SEARCH = new ComponentInputSimple({
+        if (needsSearch && inputRuntime) {
+            this._SEARCH = new inputRuntime.Component({
                 styles: {display: "block", flex: "1 1 220px", minWidth: "160px", maxWidth: "420px", alignSelf: "center"},
-                prop_inputType: InputSimpleTypes.SEARCH,
+                prop_inputType: inputRuntime.InputSimpleTypes.SEARCH,
                 prop_inputValue: this._QUERY,
                 prop_inputPlaceholder: bind.prop_searchPlaceholder as any,
             } as any, {
@@ -211,8 +227,8 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
         if (bind.prop_showCopyButton.get()) {
             menuItems.push({id: "json-tree-copy", icon: UiIcons.Src.FileCopy.Definition, action: "copy-json"});
         }
-        if (menuItems.length > 0) {
-            this._TOOLBAR_MENU = new ComponentMenuMore({
+        if (menuItems.length > 0 && menuRuntime) {
+            this._TOOLBAR_MENU = new menuRuntime.Component({
                 styles: {
                     display: "block",
                     width: "fit-content",
@@ -221,8 +237,8 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
                     flex: "0 0 auto",
                     marginInlineStart: "auto",
                 },
-                prop_orientation: MenuMoreOrientation.HORIZONTAL,
-                prop_direction: MenuMoreDirection.AUTO,
+                prop_orientation: menuRuntime.MenuMoreOrientation.HORIZONTAL,
+                prop_direction: menuRuntime.MenuMoreDirection.AUTO,
                 prop_isFullWidth: false,
                 prop_items: menuItems,
                 prop_menuBackgroundColor: bind.prop_headerBackgroundColor as any,
@@ -255,6 +271,44 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
                     button.setAttribute("aria-label", label);
                 });
         }
+    }
+
+    private async waitForToolbarReady(): Promise<void> {
+        while (this._TOOLBAR_RUNTIME_PROMISE) await this._TOOLBAR_RUNTIME_PROMISE;
+    }
+
+    private loadToolbarRuntime(needsSearch: boolean, needsMenu: boolean): Promise<void> {
+        const pending: Promise<void>[] = [];
+        if (needsSearch) {
+            this._TOOLBAR_SEARCH_PROMISE ??= import("../componentInputSimple/runtime")
+                .then((ComponentInputSimple) => {
+                    this._TOOLBAR_RUNTIME ??= {};
+                    this._TOOLBAR_RUNTIME.ComponentInputSimple = ComponentInputSimple;
+                })
+                .finally(() => { this._TOOLBAR_SEARCH_PROMISE = null; });
+            pending.push(this._TOOLBAR_SEARCH_PROMISE);
+        }
+        if (needsMenu) {
+            this._TOOLBAR_MENU_PROMISE ??= import("../componentMenuMore/runtime")
+                .then((ComponentMenuMore) => {
+                    this._TOOLBAR_RUNTIME ??= {};
+                    this._TOOLBAR_RUNTIME.ComponentMenuMore = ComponentMenuMore;
+                })
+                .finally(() => { this._TOOLBAR_MENU_PROMISE = null; });
+            pending.push(this._TOOLBAR_MENU_PROMISE);
+        }
+        if (this._TOOLBAR_RUNTIME_PROMISE) return this._TOOLBAR_RUNTIME_PROMISE;
+
+        let runtimePromise: Promise<void>;
+        runtimePromise = Promise.all(pending).then(() => {
+            if (this._TOOLBAR_RUNTIME_PROMISE === runtimePromise) this._TOOLBAR_RUNTIME_PROMISE = null;
+            if (!this._DISPOSED) this.renderToolbar();
+        }).catch((error) => {
+            if (this._TOOLBAR_RUNTIME_PROMISE === runtimePromise) this._TOOLBAR_RUNTIME_PROMISE = null;
+            throw error;
+        });
+        this._TOOLBAR_RUNTIME_PROMISE = runtimePromise;
+        return runtimePromise;
     }
 
     private createNodeCopyButton(path: string, label: string, row: HTMLElement): HTMLButtonElement {
@@ -304,10 +358,7 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
     }
 
     private setCopyButtonIcon(button: HTMLButtonElement, success: boolean): void {
-        const iconComponent = this.getCopyIcon(success);
-        const sourceSvg = (iconComponent.getElement() as HTMLElement).querySelector("svg");
-        if (!sourceSvg) return;
-        const svg = sourceSvg.cloneNode(true) as SVGSVGElement;
+        const svg = this.getCopyIcon(success).cloneNode(true) as SVGSVGElement;
         svg.removeAttribute("role");
         svg.removeAttribute("aria-label");
         svg.setAttribute("aria-hidden", "true");
@@ -519,57 +570,42 @@ export class ComponentJsonTree extends ComponentJsonTreeBase<ReturnType<typeof c
         toggle.style.background = "transparent";
         toggle.style.color = "var(--primaryColor1)";
         toggle.style.cursor = "pointer";
-        const iconComponent = this.getToggleIcon(expanded);
-        const sourceSvg = (iconComponent.getElement() as HTMLElement).querySelector("svg");
-        if (sourceSvg) {
-            const icon = sourceSvg.cloneNode(true) as SVGSVGElement;
-            icon.removeAttribute("role");
-            icon.removeAttribute("aria-label");
-            icon.setAttribute("aria-hidden", "true");
-            icon.setAttribute("focusable", "false");
-            icon.style.display = "block";
-            icon.style.width = "14px";
-            icon.style.height = "14px";
-            icon.style.pointerEvents = "none";
-            toggle.append(icon);
-        }
+        const icon = this.getToggleIcon(expanded).cloneNode(true) as SVGSVGElement;
+        icon.removeAttribute("role");
+        icon.removeAttribute("aria-label");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        icon.style.display = "block";
+        icon.style.width = "14px";
+        icon.style.height = "14px";
+        icon.style.pointerEvents = "none";
+        toggle.append(icon);
         toggle.style.transition = "background-color 120ms ease";
         toggle.addEventListener("mouseenter", () => { toggle.style.backgroundColor = "var(--shanColor3)"; });
         toggle.addEventListener("mouseleave", () => { toggle.style.backgroundColor = "transparent"; });
         row.append(toggle);
     }
 
-    private getToggleIcon(expanded: boolean): ComponentIcon {
+    private getToggleIcon(expanded: boolean): SVGSVGElement {
         if (expanded) {
-            this._TOGGLE_ICON_COLLAPSE ??= this.createIconComponent(UiIcons.Src.TreeNodeCollapse.Definition);
+            this._TOGGLE_ICON_COLLAPSE ??= this.createIconSvg(UiIcons.Src.TreeNodeCollapse.Definition);
             return this._TOGGLE_ICON_COLLAPSE;
         }
-        this._TOGGLE_ICON_EXPAND ??= this.createIconComponent(UiIcons.Src.TreeNodeExpand.Definition);
+        this._TOGGLE_ICON_EXPAND ??= this.createIconSvg(UiIcons.Src.TreeNodeExpand.Definition);
         return this._TOGGLE_ICON_EXPAND;
     }
 
-    private getCopyIcon(success: boolean): ComponentIcon {
+    private getCopyIcon(success: boolean): SVGSVGElement {
         if (success) {
-            this._COPY_SUCCESS_ICON ??= this.createIconComponent(UiIcons.Src.StatusIsTrue.Definition, "var(--successColor1)");
+            this._COPY_SUCCESS_ICON ??= this.createIconSvg(UiIcons.Src.StatusIsTrue.Definition, "var(--successColor1)");
             return this._COPY_SUCCESS_ICON;
         }
-        this._COPY_ICON ??= this.createIconComponent(UiIcons.Src.FileCopy.Definition);
+        this._COPY_ICON ??= this.createIconSvg(UiIcons.Src.FileCopy.Definition);
         return this._COPY_ICON;
     }
 
-    private createIconComponent(definition: UiIcons.IIconDefinition, color = "var(--primaryColor1)"): ComponentIcon {
-        return new ComponentIcon({
-            prop_icon: UiIcons.CreateIcon(definition, {size: 14, primaryColor: color}),
-            prop_iconStyles: {display: "flex", width: "14px", height: "14px", pointerEvents: "none"},
-            prop_structureStyles: {display: "flex", width: "14px", height: "14px", alignItems: "center", justifyContent: "center"},
-            styles: {display: "inline-flex", width: "14px", height: "14px", alignItems: "center", justifyContent: "center"},
-        } as any);
-    }
-
-    private disposeIconComponent(icon: ComponentIcon | null): void {
-        if (!icon) return;
-        icon.disposeStep();
-        icon.getScope().dispose();
+    private createIconSvg(definition: UiIcons.IIconDefinition, color = "var(--primaryColor1)"): SVGSVGElement {
+        return createInlineIconSvg(definition, {size: 14, primaryColor: color}).getElement() as SVGSVGElement;
     }
 
     private valueToken(value: JsonValue, query: string): HTMLElement {

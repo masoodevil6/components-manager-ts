@@ -6,7 +6,8 @@ import * as CoreLanguage from "@/core_languages";
 import type {ValidatorRule} from "@/util_validators";
 import {Keys as KeysInput} from "../../../module_categories/languages/keys/components/input";
 import {Keys as KeysInputFile} from "../../../module_categories/languages/keys/components/inputFile";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 const inputProps = KeysInput.category.components.input.props;
@@ -43,4 +44,4 @@ export const Props = {
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

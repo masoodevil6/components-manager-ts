@@ -3,7 +3,7 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import {PartAttrDefault} from "@/core_components";
+import type {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {ComponentTableResponsibleBase} from "./ComponentTableResponsibleBase";
@@ -12,46 +12,23 @@ import {MethodsConfigType} from "./Methods";
 import {Schemas} from "./Schemas";
 import {createTableResponsibleStep} from "./Step";
 import * as ComponentTable from "../componentTable/runtime";
-import * as ComponentCardRowInfo from "../componentCardRowInfo/runtime";
-import * as ComponentRecyclerView from "../componentRecyclerView/runtime";
+import type * as ComponentCardRowInfo from "../componentCardRowInfo/runtime";
+import type * as ComponentRecyclerView from "../componentRecyclerView/runtime";
 import type {CardRowInfoRow} from "../componentCardRowInfo/Props";
 import type {MenuMoreItem} from "../componentMenuMore/Props";
 import type {TableDataRow, TableHeaderItem} from "../componentTable/Props";
 
 type ActiveViewMode = TableResponsibleViewMode.TABLE | TableResponsibleViewMode.CARDS;
 type CardContext = {row: TableDataRow; rowIndex: number; options: TableResponsibleRowOption[]};
-
-/** Recycler specialization that reconciles reactive component rows with its workflow children. */
-class WorkflowManagedRecyclerView extends ComponentRecyclerView.Component {
-    protected override renderComponents(
-        attrsDefault?: PartAttrDefault,
-        data?: Record<string, CoreObservable.App<any>>,
-        extra?: any,
-    ): CoreReactive.App {
-        const source = data?.prop_formComponents ?? this._COMPONENT_PROPS_BIND.prop_formComponents;
-        const managedComponents = CoreObservable.App.computed(
-            (items: any[]) => {
-                const activeNames = this.beginWorkflowChildComposition();
-                try {
-                    return (Array.isArray(items) ? items : []).map((item) =>
-                        item && typeof item.getComponentWorkflow === "function"
-                            ? this.renderWorkflowChild(item)
-                            : item,
-                    );
-                } finally {
-                    this.endWorkflowChildComposition(activeNames);
-                }
-            },
-            [source],
-            this.getScope(),
-        );
-        return super.renderComponents(attrsDefault, {...data, prop_formComponents: managedComponents}, extra);
-    }
-}
+type CardsRuntime = typeof import("./CardsRuntime");
 
 export class ComponentTableResponsible extends ComponentTableResponsibleBase<ReturnType<typeof createTableResponsibleStep>> {
     private _TABLE: ComponentTable.Component | null = null;
     private _RECYCLER_VIEW: ComponentRecyclerView.Component | null = null;
+    private _CARDS_RUNTIME: CardsRuntime | null = null;
+    private _CARDS_RUNTIME_PROMISE: Promise<CardsRuntime | null> | null = null;
+    private readonly _CARDS_RUNTIME_READY = new CoreObservable.App(0);
+    private _DISPOSED = false;
     private _CARD_COMPONENTS = new Map<string, ComponentCardRowInfo.Component>();
     private _CARD_CONTEXTS = new Map<string, CardContext>();
     private _CARD_COMPONENTS_BIND: CoreObservable.App<any[]> | null = null;
@@ -76,6 +53,7 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
     }
 
     dispose(): void {
+        this._DISPOSED = true;
         if (typeof window !== "undefined") window.removeEventListener("resize", this._RESIZE_HANDLER);
         this.clearWorkflowChildSlot("table");
         this.clearWorkflowChildSlot("cards");
@@ -181,6 +159,26 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
 
     private renderCardView(): CoreReactive.App {
         this.activateView(TableResponsibleViewMode.CARDS);
+        void this.loadCardsRuntime();
+
+        return CoreReactive.App.section({
+            styles: {minWidth: "0"},
+            children: CoreObservable.App.conditionWhen(
+                [this._CARDS_RUNTIME_READY],
+                () => this._CARDS_RUNTIME !== null,
+                () => {
+                    const runtime = this._CARDS_RUNTIME;
+                    if (!runtime) return null;
+                    return this.renderLoadedCardView(runtime);
+                },
+                () => null,
+                this.getScope(),
+            ) as any,
+        }) as any;
+    }
+
+    private renderLoadedCardView(runtime: CardsRuntime): CoreReactive.App {
+        this.activateView(TableResponsibleViewMode.CARDS);
         this.clearWorkflowChildSlot("table");
         this._TABLE = null;
 
@@ -200,11 +198,11 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
             this._CARD_COMPONENTS_BIND = CoreObservable.App.computed(
                 (header: TableResponsibleHeaderItem[], order: string[], rows: TableDataRow[], rowKey: string | null,
                     options: TableResponsibleRowOption[], iconColor: string, iconSize: number) =>
-                    this.buildCards(header, order, rows, rowKey, options, iconColor, iconSize),
+                    this.buildCards(runtime, header, order, rows, rowKey, options, iconColor, iconSize),
                 [bind.prop_header, bind.prop_order, bind.prop_data, bind.prop_rowKey, bind.prop_rowOptions, bind.prop_cardIconColor, bind.prop_headerIconSize],
                 this.getScope(),
             );
-            this._RECYCLER_VIEW = new WorkflowManagedRecyclerView({
+            this._RECYCLER_VIEW = new runtime.WorkflowManagedRecyclerView({
                 prop_workflowChildName: "cards",
                 prop_formComponents: this._CARD_COMPONENTS_BIND,
                 prop_formDirection: "vertical",
@@ -225,7 +223,29 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
         return this.renderWorkflowSlot(this._RECYCLER_VIEW, "cards") as any;
     }
 
+    private loadCardsRuntime(): Promise<CardsRuntime | null> {
+        if (this._CARDS_RUNTIME) return Promise.resolve(this._CARDS_RUNTIME);
+        if (this._CARDS_RUNTIME_PROMISE) return this._CARDS_RUNTIME_PROMISE;
+
+        this._CARDS_RUNTIME_PROMISE = import("./CardsRuntime")
+            .then((runtime) => {
+                this._CARDS_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._CARDS_RUNTIME = runtime;
+                this._CARDS_RUNTIME_READY.set(this._CARDS_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._CARDS_RUNTIME_PROMISE = null;
+                console.error("ComponentTableResponsible could not load card view support", error);
+                return null;
+            });
+
+        return this._CARDS_RUNTIME_PROMISE;
+    }
+
     private buildCards(
+        runtime: CardsRuntime,
         header: TableResponsibleHeaderItem[],
         order: string[],
         rows: TableDataRow[],
@@ -260,7 +280,7 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
 
             let card = this._CARD_COMPONENTS.get(childName);
             if (!card) {
-                card = new ComponentCardRowInfo.Component({
+                card = new runtime.ComponentCardRowInfo.Component({
                     prop_workflowChildName: childName,
                     prop_rows: cardRows,
                     prop_options: this.toMenuItems(options, row),

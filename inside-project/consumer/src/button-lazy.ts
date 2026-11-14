@@ -1,5 +1,5 @@
 import {loadComponent} from "component-manager/lazy";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 void loadComponent("button").then((Button) => {
     const button = Button({prop_btnTitle: "Consumer button via lazy loader"});

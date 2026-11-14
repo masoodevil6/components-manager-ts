@@ -14,8 +14,8 @@ import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {PropsConfigType as LoadingPropsConfigType} from "./Props";
 import {createLoadingStep}               from "./Step";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
 // --------------------------------
-import * as ComponentIcon from "../componentIcon/runtime";
 
 const LOADING_STYLES_ID = "component-loading-styles";
 const LOADING_ANIMATION_NAME = "component-loading-ring";
@@ -161,12 +161,12 @@ export class ComponentLoading extends ComponentLoadingBase<ReturnType<typeof cre
 
             if (iconValue != null) {
                 loadingChildren.push(
-                    new ComponentIcon.Component({
-                        prop_icon: UiIcons.CreateIcon(iconValue as any, {
-                            size: Math.min(ringSize, ringHeight),
-                            primaryColor: bgLoadingValue,
-                        }),
-                    }, {}).getElement(),
+                    renderInlineIcon(UiIcons.CreateIcon(iconValue as any, {
+                        size: Math.min(ringSize, ringHeight),
+                        primaryColor: bgLoadingValue,
+                    }) as any, {
+                        attrs: {"data-part-name": "part-component"},
+                    }),
                 );
             } else {
                 const divSize = widthValue - 16;

@@ -4,14 +4,10 @@ import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentButton from "../componentButton/runtime";
-import {ButtonAction, ButtonSemantic, ButtonVariants} from "../componentButton/Props";
 import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentTabs from "../componentTabs/runtime";
 import {ComponentConsoleBase} from "./ComponentConsoleBase";
 import {PropsConfigType} from "./Props";
 import {Schemas} from "./Schemas";
@@ -19,12 +15,19 @@ import {MethodsConfigType} from "./Methods";
 import {createConsoleStep} from "./Step";
 import {ConsoleEntry, ConsoleLevel, ConsoleValue, normalizeConsoleEntry} from "./Types";
 import {Keys} from "../../../module_categories/languages/keys/components/console";
+import * as ConsoleIcons from "./IconRuntime";
+import type {IIconDefinition} from "./IconRuntime";
+
+type ComponentTabsModule = typeof import("../componentTabs/runtime");
+type ComponentTabsInstance = InstanceType<ComponentTabsModule["Component"]>;
+type ComponentButtonModule = typeof import("../componentButton/runtime");
+type ComponentButtonInstance = InstanceType<ComponentButtonModule["Component"]>;
 
 const LEVELS: Array<ConsoleLevel | "all"> = ["all", "log", "info", "warn", "error", "debug"];
 
-const COPY_ICON: UiIcons.IIconDefinition = {
-    title: UiIcons.Src.FileApplication.Definition.title,
-    description: UiIcons.Src.FileApplication.Definition.description,
+const COPY_ICON: IIconDefinition = {
+    title: ConsoleIcons.FileApplication.title,
+    description: ConsoleIcons.FileApplication.description,
     viewBoxX: 24,
     viewBoxY: 24,
     render(context) {
@@ -44,12 +47,18 @@ const COPY_ICON: UiIcons.IIconDefinition = {
 export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof createConsoleStep>>{
     private _BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
     private _HEADER_BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
-    private _TABS: InstanceType<typeof ComponentTabs.Component> | null = null;
-    private _CLEAR_BUTTON: InstanceType<typeof ComponentButton.Component> | null = null;
+    private _TABS: ComponentTabsInstance | null = null;
+    private _TABS_RUNTIME: ComponentTabsModule | null = null;
+    private _TABS_LOAD: Promise<void> | null = null;
+    private _LEVEL_FILTER_HOST: HTMLElement | null = null;
+    private _CLEAR_BUTTON: ComponentButtonInstance | null = null;
+    private _CLEAR_BUTTON_HOST: HTMLElement | null = null;
+    private _BUTTON_RUNTIME: ComponentButtonModule | null = null;
+    private _BUTTON_LOAD: Promise<ComponentButtonModule | null> | null = null;
     private _SEARCH_INPUT: InstanceType<typeof ComponentInputSimple.Component> | null = null;
     private _OUTPUT_ELEMENT: HTMLElement | null = null;
     private _OUTPUT_ENTRIES_ELEMENT: HTMLElement | null = null;
-    private _COPY_BUTTON: InstanceType<typeof ComponentButton.Component> | null = null;
+    private _COPY_BUTTON: ComponentButtonInstance | null = null;
     private readonly _LEVEL_FILTER = new CoreObservable.App<ConsoleLevel | "all">("all");
     private readonly _SEARCH_QUERY = new CoreObservable.App<string>("");
     private _DISPOSED = false;
@@ -71,8 +80,14 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
         this._HEADER_BORDER = null;
         this._TABS?.dispose();
         this._TABS = null;
+        this._TABS_RUNTIME = null;
+        this._TABS_LOAD = null;
+        this._LEVEL_FILTER_HOST = null;
         this._CLEAR_BUTTON?.dispose();
         this._CLEAR_BUTTON = null;
+        this._CLEAR_BUTTON_HOST = null;
+        this._BUTTON_RUNTIME = null;
+        this._BUTTON_LOAD = null;
         this._SEARCH_INPUT?.dispose();
         this._SEARCH_INPUT = null;
         this._OUTPUT_ELEMENT = null;
@@ -171,60 +186,22 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
                 this.renderEntries();
             },
         } as any);
-        const clearButton = CoreObservable.App.conditionWhen(
-            [bind.prop_showClearButton],
-            (show: boolean) => !!show,
-            () => {
-                this._CLEAR_BUTTON ??= new ComponentButton.Component({
-                    styles: {display: "block", width: "auto", flex: "0 0 auto"},
-                    prop_btnType: ButtonAction.BUTTON,
-                    prop_btnSemantic: ButtonSemantic.CANCEL,
-                    prop_btnTitle: CoreLanguage.App.translate(Keys.category.components.console.texts.clear) as any,
-                    prop_btnIcon: UiIcons.Src.FileClearBroom.Definition,
-                } as any, {
-                    CLICK: (event) => {
-                        const count = this.readEntries().length;
-                        this.set("prop_entries", []);
-                        this._LAST_ENTRY_ID = null;
-                        this.renderEntries();
-                        this.executeMethod("CLEAR", event, {COUNT: count});
-                    },
-                } as any);
-                return this._CLEAR_BUTTON.getReactiveElement();
-            },
-            () => null,
-            this.getScope(),
-        );
-        this._TABS = new ComponentTabs.Component({
-            styles: {display: "block", width: "auto", minWidth: "0", flex: "0 1 auto"},
-            prop_tabsView: "float",
-            prop_tabSelected: this._LEVEL_FILTER as any,
-            prop_tabs: LEVELS.map((level) => ({
-                id: level,
-                title: level === "all" ? CoreLanguage.App.translate(Keys.category.components.console.texts.all) as any : level,
-                icon: ({
-                    all: UiIcons.Src.FileApplication.Definition,
-                    log: UiIcons.Src.FileTypeNote.Definition,
-                    info: UiIcons.Src.InputTitle.Definition,
-                    warn: UiIcons.Src.SymbolExclumationWarning.Definition,
-                    error: UiIcons.Src.StatusError.Definition,
-                    debug: UiIcons.Src.FileSearch.Definition,
-                } as const)[level],
-            })),
-            prop_borderMinWidth: "88px",
-            prop_borderRadius: UtilConst.Sizes.S,
-            prop_borderStyles: {padding: "0.25rem 0.4rem", minWidth: "0", boxSizing: "border-box"},
-            prop_titleStyles: {whiteSpace: "nowrap"},
-            prop_bodyStyles: {display: "none"},
-        } as any, {
-            CLICK_TAB: (event, _dataArgs, componentArgs) => {
-                const level = componentArgs?.TAB_SELECTED ?? this._LEVEL_FILTER.get();
-                if (!LEVELS.includes(level)) return;
-                this._LEVEL_FILTER.set(level);
-                this.executeMethod("FILTER_CHANGE", event, {LEVEL: level});
-                this.renderEntries();
-            },
-        } as any);
+        const clearButtonHost = CoreReactive.App.section({
+            attrs: {"data-part-name": "part-console-clear-button-host"},
+            styles: {display: "flex", width: "auto", minWidth: "0", flex: "0 0 auto"},
+        });
+        this._CLEAR_BUTTON_HOST = clearButtonHost.getElement() as HTMLElement;
+        const syncClearButton = (show: boolean) => this.syncClearButton(!!show);
+        syncClearButton(bind.prop_showClearButton.get());
+        bind.prop_showClearButton.subscribe(syncClearButton, this.getScope());
+        const levelFilterHost = CoreReactive.App.section({
+            attrs: {"data-part-name": "part-console-level-filter"},
+            styles: {display: "flex", width: "auto", minWidth: "0", flex: "0 1 auto"},
+        });
+        this._LEVEL_FILTER_HOST = levelFilterHost.getElement() as HTMLElement;
+        const syncLevelFilter = (show: boolean) => this.syncLevelFilter(!!show);
+        syncLevelFilter(bind.prop_showLevelFilter.get());
+        bind.prop_showLevelFilter.subscribe(syncLevelFilter, this.getScope());
         const headerRow = CoreReactive.App.section({
             attrs: {"data-part-name": "part-console-header"},
             styles: {display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", minWidth: "0"},
@@ -234,9 +211,9 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
                     attrs: {"data-part-name": "part-console-header-actions"},
                     styles: {display: "flex", alignItems: "center", minWidth: "0", flex: "0 1 auto"},
                     stylesBind: CoreObservable.App.computed((size: UtilConst.Sizes) => ({gap: UtilStyle.Css_Margin(size)}), [sizeName], this.getScope()),
-                    children: [clearButton as any, this._SEARCH_INPUT.getReactiveElement() as any],
+                    children: [clearButtonHost as any, this._SEARCH_INPUT.getReactiveElement() as any],
                 }) as any,
-                CoreObservable.App.conditionWhen([bind.prop_showLevelFilter], (show: boolean) => !!show, () => this._TABS!.getReactiveElement(), () => null, this.getScope()) as any,
+                levelFilterHost as any,
             ],
         });
         this._HEADER_BORDER = new ComponentBorder.Component({
@@ -251,21 +228,126 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
         return this._HEADER_BORDER.getReactiveElement() as CoreReactive.App;
     }
 
-    private renderOutput(): CoreReactive.App {
-        const output = CoreReactive.App.section({
-            attrs: {"data-part-name": "part-console-output", role: "log", "aria-live": "polite"},
-            styles: {display: "block", position: "relative", width: "100%", flex: "1 1 0", minWidth: "0", minHeight: "0", maxHeight: "100%", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_4)},
-            stylesBind: CoreObservable.App.computed((size: UtilConst.Sizes) => ({padding: UtilStyle.Css_Padding(size)}), [CoreConfig.Settings.SizeName.observable()], this.getScope()),
-        });
-        this._OUTPUT_ELEMENT = output.getElement() as HTMLElement;
-        const entriesElement = document.createElement("section");
-        entriesElement.dataset.partName = "part-console-output-entries";
-        entriesElement.style.display = "block";
-        entriesElement.style.width = "100%";
-        entriesElement.style.minWidth = "0";
-        this._OUTPUT_ENTRIES_ELEMENT = entriesElement;
-        this._OUTPUT_ELEMENT.append(entriesElement);
-        this._COPY_BUTTON = new ComponentButton.Component({
+    private syncLevelFilter(show: boolean): void {
+        const host = this._LEVEL_FILTER_HOST;
+        if (!host || this._DISPOSED) return;
+        if (!show) {
+            this._TABS?.getElement().remove();
+            return;
+        }
+        if (!this._TABS_RUNTIME) {
+            if (this._TABS_LOAD) return;
+            this._TABS_LOAD = import("../componentTabs/runtime").then((runtime) => {
+                if (this._DISPOSED) return;
+                this._TABS_RUNTIME = runtime;
+                if (this._COMPONENT_PROPS_BIND.prop_showLevelFilter.get()) this.syncLevelFilter(true);
+            }).catch((error) => {
+                if (!this._DISPOSED) console.error("ComponentConsole could not load its level filter", error);
+            }).finally(() => {
+                this._TABS_LOAD = null;
+            });
+            return;
+        }
+        if (!this._TABS) {
+            this._TABS = new this._TABS_RUNTIME.Component({
+                styles: {display: "block", width: "auto", minWidth: "0", flex: "0 1 auto"},
+                prop_tabsView: "float",
+                prop_tabSelected: this._LEVEL_FILTER as any,
+                prop_tabs: LEVELS.map((level) => ({
+                    id: level,
+                    title: level === "all" ? CoreLanguage.App.translate(Keys.category.components.console.texts.all) as any : level,
+                    icon: ({
+                        all: ConsoleIcons.FileApplication,
+                        log: ConsoleIcons.FileTypeNote,
+                        info: ConsoleIcons.InputTitle,
+                        warn: ConsoleIcons.SymbolExclumationWarning,
+                        error: ConsoleIcons.StatusError,
+                        debug: ConsoleIcons.FileSearch,
+                    } as const)[level],
+                })),
+                prop_borderMinWidth: "88px",
+                prop_borderRadius: UtilConst.Sizes.S,
+                prop_borderStyles: {padding: "0.25rem 0.4rem", minWidth: "0", boxSizing: "border-box"},
+                prop_titleStyles: {whiteSpace: "nowrap"},
+                prop_bodyStyles: {display: "none"},
+            } as any, {
+                CLICK_TAB: (event, _dataArgs, componentArgs) => {
+                    const level = componentArgs?.TAB_SELECTED ?? this._LEVEL_FILTER.get();
+                    if (!LEVELS.includes(level)) return;
+                    this._LEVEL_FILTER.set(level);
+                    this.executeMethod("FILTER_CHANGE", event, {LEVEL: level});
+                    this.renderEntries();
+                },
+            } as any);
+        }
+        const tabsElement = this._TABS.getElement();
+        if (tabsElement.parentElement !== host) host.replaceChildren(tabsElement);
+    }
+
+    private loadButtonRuntime(): Promise<ComponentButtonModule | null> {
+        if (this._BUTTON_RUNTIME) return Promise.resolve(this._BUTTON_RUNTIME);
+        if (this._BUTTON_LOAD) return this._BUTTON_LOAD;
+        const load = import("../componentButton/runtime")
+            .then((runtime) => {
+                if (this._DISPOSED) return runtime;
+                this._BUTTON_RUNTIME = runtime;
+                this.syncClearButton(!!this._COMPONENT_PROPS_BIND.prop_showClearButton.get());
+                this.syncCopyButton();
+                return runtime;
+            })
+            .catch((error) => {
+                if (!this._DISPOSED) console.error("ComponentConsole could not load its button controls", error);
+                return null;
+            })
+            .finally(() => {
+                if (this._BUTTON_LOAD === load) this._BUTTON_LOAD = null;
+            });
+        this._BUTTON_LOAD = load;
+        return load;
+    }
+
+    private syncClearButton(show: boolean): void {
+        const host = this._CLEAR_BUTTON_HOST;
+        if (!host || this._DISPOSED) return;
+        if (!show) {
+            host.style.display = "none";
+            this._CLEAR_BUTTON?.getElement().remove();
+            return;
+        }
+        host.style.display = "flex";
+        const runtime = this._BUTTON_RUNTIME;
+        if (!runtime) {
+            void this.loadButtonRuntime();
+            return;
+        }
+        this._CLEAR_BUTTON ??= new runtime.Component({
+            styles: {display: "block", width: "auto", flex: "0 0 auto"},
+            prop_btnType: "button",
+            prop_btnSemantic: "cancel",
+            prop_btnTitle: CoreLanguage.App.translate(Keys.category.components.console.texts.clear) as any,
+            prop_btnIcon: ConsoleIcons.FileClearBroom,
+        } as any, {
+            CLICK: (event) => {
+                const count = this.readEntries().length;
+                this.set("prop_entries", []);
+                this._LAST_ENTRY_ID = null;
+                this.renderEntries();
+                this.executeMethod("CLEAR", event, {COUNT: count});
+            },
+        } as any);
+        const element = this._CLEAR_BUTTON.getElement();
+        if (element.parentElement !== host) host.replaceChildren(element);
+    }
+
+    private syncCopyButton(): void {
+        const output = this._OUTPUT_ELEMENT;
+        if (!output || this._DISPOSED) return;
+        const runtime = this._BUTTON_RUNTIME;
+        if (!runtime) {
+            void this.loadButtonRuntime();
+            return;
+        }
+        this._COPY_BUTTON ??= new runtime.Component({
             styles: CoreObservable.App.computed((isRtl: boolean, size: UtilConst.Sizes) => {
                 const padding = UtilStyle.Css_Padding(size);
                 const controlSize = UtilStyle.Css_SizeCalc(
@@ -288,9 +370,9 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
                 };
             }, [CoreConfig.Settings.DirectionRtl.observable(), CoreConfig.Settings.SizeName.observable()], this.getScope()) as any,
             prop_btnTitle: "Copy console",
-            prop_btnType: ButtonAction.BUTTON,
-            prop_btnVariant: ButtonVariants.ICON,
-            prop_btnSemantic: ButtonSemantic.PRIMARY,
+            prop_btnType: "button",
+            prop_btnVariant: "icon",
+            prop_btnSemantic: "submit",
             prop_btnIcon: COPY_ICON,
             prop_btnIconStyles: {width: "18px", height: "18px"},
             prop_btnTitleStyles: {display: "none"},
@@ -298,7 +380,24 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
         } as any, {
             CLICK: () => this.copyOutput(),
         } as any);
-        this._OUTPUT_ELEMENT.append(this._COPY_BUTTON.getElement() as HTMLElement);
+        const element = this._COPY_BUTTON.getElement();
+        if (element.parentElement !== output) output.append(element);
+    }
+
+    private renderOutput(): CoreReactive.App {
+        const output = CoreReactive.App.section({
+            attrs: {"data-part-name": "part-console-output", role: "log", "aria-live": "polite"},
+            styles: {display: "block", position: "relative", width: "100%", flex: "1 1 0", minWidth: "0", minHeight: "0", maxHeight: "100%", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_4)},
+            stylesBind: CoreObservable.App.computed((size: UtilConst.Sizes) => ({padding: UtilStyle.Css_Padding(size)}), [CoreConfig.Settings.SizeName.observable()], this.getScope()),
+        });
+        this._OUTPUT_ELEMENT = output.getElement() as HTMLElement;
+        const entriesElement = document.createElement("section");
+        entriesElement.dataset.partName = "part-console-output-entries";
+        entriesElement.style.display = "block";
+        entriesElement.style.width = "100%";
+        entriesElement.style.minWidth = "0";
+        this._OUTPUT_ENTRIES_ELEMENT = entriesElement;
+        this._OUTPUT_ELEMENT.append(entriesElement);
         const bind = this._COMPONENT_PROPS_BIND;
         bind.prop_entries.subscribe((entries) => {
             const normalized = Array.isArray(entries) ? entries.map((entry, index) => normalizeConsoleEntry(entry, index)).filter(Boolean) as ConsoleEntry[] : [];
@@ -317,6 +416,7 @@ export class ComponentConsole extends ComponentConsoleBase<ReturnType<typeof cre
         CoreConfig.Settings.SizeName.observable().subscribe(() => this.renderEntries(), this.getScope());
         this.renderEntries();
         this._INITIAL_ENTRIES = false;
+        this.syncCopyButton();
         return output;
     }
 

@@ -4,6 +4,7 @@ import * as CoreConfig     from "@/core_configs";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
 import * as UiIcons        from "@/ui_icons";
+import * as CoreComponents from "@/core_components";
 // --------------------------------
 import {ComponentInputListSelectorBase}    from "./ComponentInputListSelectorBase";
 import {Schemas}                           from "./Schemas";
@@ -16,12 +17,11 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import type {MethodsConfigType}             from "./Methods";
 // --------------------------------
 import {ComponentBorder}                    from "../componentBorder/ComponentBorder";
-import {ComponentIcon}                      from "../componentIcon/ComponentIcon";
-import {ComponentLabel}                     from "../componentLabel/ComponentLabel";
-import {ComponentPositionMenu}              from "../componentPositionMenu/ComponentPositionMenu";
-import {ComponentInputAgreementCheckBox}    from "../componentInputAgreementCheckBox/ComponentInputAgreementCheckBox";
-import {ComponentListSelectedScroller}      from "../componentListSelectedScroller/ComponentListSelectedScroller";
+import type {ComponentLabel}                from "../componentLabel/ComponentLabel";
+type ListSelectedScrollerRuntime = typeof import("../componentListSelectedScroller/runtime");
 
+type LabelRuntime = typeof import("../componentLabel/runtime");
+type PositionMenuRuntime = typeof import("../componentPositionMenu/runtime");
 
 /**
  * ComponentInputListSelector â€” Ø§Ù†ØªØ®Ø§Ø¨â€ŒÚ¯Ø± Ù„ÛŒØ³Øª Ø¨Ø§ Ù…Ù†ÙˆÛŒ Ø´Ù†Ø§ÙˆØ±
@@ -40,10 +40,26 @@ import {ComponentListSelectedScroller}      from "../componentListSelectedScroll
  */
 export class ComponentInputListSelector extends ComponentInputListSelectorBase<ReturnType<typeof createInputListSelectorStep>>{
 
+    private _DISPOSED = false;
     private var_columns: CoreObservable.App<ColumnItem[]>;
     private var_tempOrder: CoreObservable.App<(string | number)[]>;
     private var_showPopup: CoreObservable.App<boolean>;
-    private _checkBoxInstance: ComponentInputAgreementCheckBox | null = null;
+    private _OPTIONS_RUNTIME: typeof import("./OptionsRuntime") | null = null;
+    private _OPTIONS_RUNTIME_PROMISE: Promise<typeof import("./OptionsRuntime") | null> | null = null;
+    private readonly _OPTIONS_RUNTIME_READY = new CoreObservable.App(0);
+    private _LABEL_RUNTIME: LabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<LabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
+    private _POSITION_MENU_RUNTIME: PositionMenuRuntime | null = null;
+    private _POSITION_MENU_RUNTIME_PROMISE: Promise<PositionMenuRuntime | null> | null = null;
+    private readonly _POSITION_MENU_RUNTIME_READY = new CoreObservable.App(0);
+    private _POSITION_MENU_INSTANCE: InstanceType<PositionMenuRuntime["Component"]> | null = null;
+    private _LIST_SELECTED_SCROLLER_RUNTIME: ListSelectedScrollerRuntime | null = null;
+    private _LIST_SELECTED_SCROLLER_RUNTIME_PROMISE: Promise<ListSelectedScrollerRuntime | null> | null = null;
+    private readonly _LIST_SELECTED_SCROLLER_RUNTIME_READY = new CoreObservable.App(0);
+    private _POSITION_MENU_OPEN_REQUESTED = false;
+    private _REQUEST_OPEN_POSITION_MENU: (() => void) | null = null;
+    private _checkBoxInstance: import("../componentInputAgreementCheckBox/ComponentInputAgreementCheckBox").ComponentInputAgreementCheckBox | null = null;
     private _columnsBackup: ColumnItem[] = [];
 
 
@@ -78,6 +94,7 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
 
 
     dispose(): void {
+        this._DISPOSED = true;
         this.disposeStep();
     }
 
@@ -179,10 +196,14 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
         const prop_labelTooltipDescription = data?.["prop_labelTooltipDescription"] ?? bind.prop_labelTooltipDescription;
 
         return CoreObservable.App.conditionWhen(
-            [prop_labelShow, prop_labelTooltipDescription],
+            [prop_labelShow, prop_labelTooltipDescription, this._LABEL_RUNTIME_READY],
             (show, desc) => !!show && desc != null,
             () => {
-                const label = new ComponentLabel(
+                if (!this._LABEL_RUNTIME) {
+                    void this.loadLabelRuntime();
+                    return this.renderEmptyContent(attrsDefault);
+                }
+                const label = new this._LABEL_RUNTIME.Component(
                     {
                         classList: [],
                         styles: CoreObservable.App.computed((sizeName: any) => ({marginBlockEnd: UtilStyle.Css_Margin(sizeName)}), [CoreConfig.Settings.SizeName.observable()], this.getScope()),
@@ -197,6 +218,27 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
             () => this.renderEmptyContent(attrsDefault),
             this.getScope(),
         ) as any;
+    }
+
+    private loadLabelRuntime(): Promise<LabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputListSelector could not load label runtime", error);
+                return null;
+            });
+
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
 
@@ -216,48 +258,91 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
         const prop_widthBody           = data?.["prop_widthBody"]           ?? bind.prop_widthBody;
         const prop_heightBody          = data?.["prop_heightBody"]          ?? bind.prop_heightBody;
 
-        const positionMenu = new ComponentPositionMenu(
-            {
-                classList: [],
-                styles: CoreObservable.App.computed(
-                    (sizeName: any) => {
-                        const iconSize = UtilStyle.Css_IconSize(sizeName);
-                        return {
-                            display: "block",
-                            width: iconSize,
-                            height: iconSize,
-                        };
-                    },
-                    [CoreConfig.Settings.SizeName.observable()],
-                    this.getScope(),
-                ),
-                prop_structureClass: ["w-100", "h-100"],
-                prop_menuIsOpen: this.var_showPopup,
-                prop_menuBackgroundColor: prop_menuBackgroundColor as any,
-                prop_menuBorderColor: prop_menuBorderColor as any,
-                prop_menuSelector: this.executeSchemaPart(Schemas.MAIN_FORM_FLOAT_MENU_ICON_LIST.part, {}),
-                prop_menuBody: this.executeSchemaPart(Schemas.MAIN_FORM_FLOAT_MENU_CHECK_BOXES.part, {}),
-                prop_menuBodyWidth: prop_widthBody ?? "300px",
-                prop_menuBodyHeight: prop_heightBody ?? "300px",
-            } as any,
-            {
-                CLICK_OPEN: (event: Event) => {
-                    event.preventDefault();
-                    this.fn_onClickIcon(event);
-                },
-                CLICK_ACCEPT: (event: Event) => {
-                    event.preventDefault();
-                    this.fn_onClickAccept(event);
-                    return true;
-                },
-                CLICK_REJECT: (event: Event) => {
-                    event.preventDefault();
-                    this.fn_onClickReject(event);
-                },
-            } as any,
-        );
+        this._REQUEST_OPEN_POSITION_MENU = () => {
+            if (this._POSITION_MENU_INSTANCE || this._POSITION_MENU_OPEN_REQUESTED || this._DISPOSED) return;
+            this._POSITION_MENU_OPEN_REQUESTED = true;
+            void this.loadPositionMenuRuntime().then((runtime) => {
+                if (!runtime || this._DISPOSED) {
+                    this._POSITION_MENU_OPEN_REQUESTED = false;
+                    return;
+                }
+                const instance = createPositionMenu(runtime);
+                setTimeout(() => {
+                    this._POSITION_MENU_OPEN_REQUESTED = false;
+                    if (this._DISPOSED || !instance) return;
+                    instance.getElement()
+                        .querySelector<HTMLElement>('[data-part-name="part-formFloatMenu-selector"]')
+                        ?.click();
+                }, 0);
+            }).catch((error) => {
+                this._POSITION_MENU_OPEN_REQUESTED = false;
+                if (!this._DISPOSED) console.error("ComponentInputListSelector could not open its position menu", error);
+            });
+        };
+        const selectorContent = this.executeSchemaPart(Schemas.MAIN_FORM_FLOAT_MENU_ICON_LIST.part, {});
+        const placeholder = CoreReactive.App.part("section", {
+            className: ["d-block", "w-100", "h-100"],
+            children: [selectorContent],
+        });
+        const menuContent = CoreObservable.App.computed((_runtimeVersion: number) => {
+            const instance = this._POSITION_MENU_INSTANCE;
+            return instance ? [instance.getReactiveElement()] : [placeholder];
+        }, [this._POSITION_MENU_RUNTIME_READY], this.getScope());
 
-        return CoreReactive.App.part("div", {
+        const createPositionMenu = (runtime: PositionMenuRuntime) => {
+            if (this._POSITION_MENU_INSTANCE || this._DISPOSED) return this._POSITION_MENU_INSTANCE;
+            const create = () => new runtime.Component(
+                {
+                    classList: [],
+                    styles: CoreObservable.App.computed(
+                        (sizeName: any) => {
+                            const iconSize = UtilStyle.Css_IconSize(sizeName);
+                            return {
+                                display: "block",
+                                width: iconSize,
+                                height: iconSize,
+                            };
+                        },
+                        [CoreConfig.Settings.SizeName.observable()],
+                        this.getScope(),
+                    ),
+                    prop_structureClass: ["w-100", "h-100"],
+                    prop_menuIsOpen: this.var_showPopup,
+                    prop_menuBackgroundColor: prop_menuBackgroundColor as any,
+                    prop_menuBorderColor: prop_menuBorderColor as any,
+                    prop_menuSelector: selectorContent,
+                    prop_menuBody: this.executeSchemaPart(Schemas.MAIN_FORM_FLOAT_MENU_CHECK_BOXES.part, {}),
+                    prop_menuBodyWidth: prop_widthBody ?? "300px",
+                    prop_menuBodyHeight: prop_heightBody ?? "300px",
+                } as any,
+                {
+                    CLICK_OPEN: (event: Event) => {
+                        event.preventDefault();
+                        this.fn_onClickIcon(event);
+                    },
+                    CLICK_ACCEPT: (event: Event) => {
+                        event.preventDefault();
+                        this.fn_onClickAccept(event);
+                        return true;
+                    },
+                    CLICK_REJECT: (event: Event) => {
+                        event.preventDefault();
+                        this.fn_onClickReject(event);
+                    },
+                } as any,
+            );
+            this._POSITION_MENU_INSTANCE = CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(
+                (child, childName) => {
+                    if (child !== this) this.renderWorkflowChild(child, childName);
+                },
+                create,
+                this.getComponentWorkflow(),
+            );
+            this._POSITION_MENU_RUNTIME_READY.set(this._POSITION_MENU_RUNTIME_READY.get() + 1);
+            return this._POSITION_MENU_INSTANCE;
+        };
+
+        const host = CoreReactive.App.part("div", {
             attrs: { ...attrsDefault },
             className: ["position-relative"],
             styles: {
@@ -298,8 +383,54 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
                     this.getScope(),
                 ),
             },
-            children: [positionMenu.getReactiveElement()],
+            children: [menuContent as any],
         });
+        host.getElement().addEventListener("click", () => {
+            this._REQUEST_OPEN_POSITION_MENU?.();
+        }, {capture: true});
+        return host;
+    }
+
+    private loadPositionMenuRuntime(): Promise<PositionMenuRuntime | null> {
+        if (this._POSITION_MENU_RUNTIME) return Promise.resolve(this._POSITION_MENU_RUNTIME);
+        if (this._POSITION_MENU_RUNTIME_PROMISE) return this._POSITION_MENU_RUNTIME_PROMISE;
+
+        this._POSITION_MENU_RUNTIME_PROMISE = import("../componentPositionMenu/runtime")
+            .then((runtime) => {
+                this._POSITION_MENU_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._POSITION_MENU_RUNTIME = runtime;
+                return runtime;
+            })
+            .catch((error) => {
+                this._POSITION_MENU_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputListSelector could not load position menu runtime", error);
+                return null;
+            });
+
+        return this._POSITION_MENU_RUNTIME_PROMISE;
+    }
+
+
+    private loadListSelectedScrollerRuntime(): Promise<ListSelectedScrollerRuntime | null> {
+        if (this._LIST_SELECTED_SCROLLER_RUNTIME) return Promise.resolve(this._LIST_SELECTED_SCROLLER_RUNTIME);
+        if (this._LIST_SELECTED_SCROLLER_RUNTIME_PROMISE) return this._LIST_SELECTED_SCROLLER_RUNTIME_PROMISE;
+
+        this._LIST_SELECTED_SCROLLER_RUNTIME_PROMISE = import("../componentListSelectedScroller/runtime")
+            .then((runtime) => {
+                this._LIST_SELECTED_SCROLLER_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LIST_SELECTED_SCROLLER_RUNTIME = runtime;
+                this._LIST_SELECTED_SCROLLER_RUNTIME_READY.set(this._LIST_SELECTED_SCROLLER_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LIST_SELECTED_SCROLLER_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputListSelector could not load selected-list scroller runtime", error);
+                return null;
+            });
+
+        return this._LIST_SELECTED_SCROLLER_RUNTIME_PROMISE;
     }
 
 
@@ -317,17 +448,6 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
         const prop_backgroundColorIcon = data?.["prop_backgroundColorIcon"] ?? bind.prop_backgroundColorIcon;
         const prop_colorIcon          = data?.["prop_colorIcon"]          ?? bind.prop_colorIcon;
 
-        const styles = CoreObservable.App.computed(
-            (color: string | null) => ({cursor: "pointer", ...(color ? {backgroundColor: color} : {})}),
-            [prop_backgroundColorIcon],
-            this.getScope(),
-        );
-        const iconStyles = CoreObservable.App.computed(
-            (color: string | null) => ({display: "flex", alignItems: "center", justifyContent: "center", ...(color ? {color} : {})}),
-            [prop_colorIcon],
-            this.getScope(),
-        );
-
         const iconValue = CoreObservable.App.isObservable(prop_icon)
             ? (prop_icon as CoreObservable.App<UiIcons.IIconDefinition | null>).get()
             : prop_icon;
@@ -335,19 +455,32 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
             ? UiIcons.CreateIcon(iconValue as any, {size: CoreConfig.Settings.SizeName.observable()})
             : null;
 
-        const icon = new ComponentIcon(
-            {
-                classList: ["position-relative", "d-block", "w-100", "h-100"],
-                prop_structureClass: ["d-block", "w-100", "h-100"],
-                styles: styles,
-                prop_iconClass: [],
-                prop_iconStyles: iconStyles,
-                prop_icon: iconInstance as any,
-            } as any,
-            {} as any,
+        const iconStyles = CoreObservable.App.computed(
+            (backgroundColor: string | null, color: string | null) => ({
+                display: "flex",
+                width: "100%",
+                height: "100%",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                ...(backgroundColor ? {backgroundColor} : {}),
+                ...(color ? {color} : {}),
+            }),
+            [prop_backgroundColorIcon, prop_colorIcon],
+            this.getScope(),
         );
 
-        return icon.getReactiveElement() as CoreReactive.App;
+        return CoreReactive.App.i({
+            className: ["position-relative", "d-block", "w-100", "h-100"],
+            styles: {outline: "none"},
+            stylesBind: iconStyles as any,
+            on: {
+                click: (event: Event) => event.preventDefault(),
+                mouseenter: (event: Event) => event.preventDefault(),
+                mouseleave: (event: Event) => event.preventDefault(),
+            },
+            children: iconInstance ? [iconInstance as any] : [],
+        });
     }
 
 
@@ -364,65 +497,79 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
         const prop_titleAll  = data?.["prop_titleAll"]  ?? bind.prop_titleAll;
         const prop_draggable = data?.["prop_draggable"] ?? bind.prop_draggable;
 
-        return CoreReactive.App.part("div", {
+        const placeholder = CoreReactive.App.part("div", {
             attrs: { ...attrsDefault },
             styles: {
                 height: "100%",
             },
-            children: CoreObservable.App.computed(
-                (columns) => {
-                    const checkBoxList = columns.map((col: ColumnItem) => ({
-                        id: col.id,
-                        title: col.title,
-                    }));
-                    const selectedIds = columns
-                        .filter((c: ColumnItem) => c.selected)
-                        .map((c: ColumnItem) => c.id);
-                    const orderIds = selectedIds.slice();
-
-                    const checkBox = new ComponentInputAgreementCheckBox(
-                        {
-                            prop_name: "input-list-selector-checkboxes",
-                            prop_labelShow: false,
-                            prop_checkBoxOrderStatus: prop_draggable ?? true,
-                            prop_checkBoxList: checkBoxList,
-                            prop_value: selectedIds,
-                            prop_checkBoxOrder: orderIds,
-                            prop_checkBoxAllTitle: prop_titleAll ?? "Select All",
-                            prop_maxHeightItems: "none",
-                        } as any,
-                        {
-                            CLICK_ALL: (event: Event, _dataArgs: any, componentArgs: any) => {
-                                event.stopPropagation();
-                                const currentValue = componentArgs?.VALUE;
-                                const list = componentArgs?.LIST;
-                                if (Array.isArray(currentValue) && Array.isArray(list)) {
-                                    const newOrder = list
-                                        .filter((item: any) => currentValue.includes(item.id))
-                                        .map((item: any) => item.id);
-                                    this.var_tempOrder.set(newOrder);
-                                }
-                            },
-                            CLICK_ITEM: (event: Event, _dataArgs: any, componentArgs: any) => {
-                                event.stopPropagation();
-                                const currentValue = componentArgs?.VALUE;
-                                const list = componentArgs?.LIST;
-                                if (Array.isArray(currentValue) && Array.isArray(list)) {
-                                    const newOrder = list
-                                        .filter((item: any) => currentValue.includes(item.id))
-                                        .map((item: any) => item.id);
-                                    this.var_tempOrder.set(newOrder);
-                                }
-                            },
-                        } as any,
-                    );
-                    this._checkBoxInstance = checkBox;
-                    return [checkBox.getReactiveElement()];
-                },
-                [this.var_columns],
-                this.getScope(),
-            ),
         });
+
+        return CoreObservable.App.computed(
+            (_runtimeVersion: number) => {
+                const runtime = this._OPTIONS_RUNTIME;
+                if (!runtime) return placeholder;
+
+                return CoreReactive.App.part("div", {
+                    attrs: { ...attrsDefault },
+                    styles: {height: "100%"},
+                    children: CoreObservable.App.computed(
+                        (columns) => {
+                            const checkBoxList = columns.map((col: ColumnItem) => ({
+                                id: col.id,
+                                title: col.title,
+                            }));
+                            const selectedIds = columns
+                                .filter((c: ColumnItem) => c.selected)
+                                .map((c: ColumnItem) => c.id);
+                            const orderIds = selectedIds.slice();
+
+                            const checkBox = new runtime.ComponentInputAgreementCheckBox(
+                                {
+                                    prop_name: "input-list-selector-checkboxes",
+                                    prop_labelShow: false,
+                                    prop_checkBoxOrderStatus: prop_draggable ?? true,
+                                    prop_checkBoxList: checkBoxList,
+                                    prop_value: selectedIds,
+                                    prop_checkBoxOrder: orderIds,
+                                    prop_checkBoxAllTitle: prop_titleAll ?? "Select All",
+                                    prop_maxHeightItems: "none",
+                                } as any,
+                                {
+                                    CLICK_ALL: (event: Event, _dataArgs: any, componentArgs: any) => {
+                                        event.stopPropagation();
+                                        const currentValue = componentArgs?.VALUE;
+                                        const list = componentArgs?.LIST;
+                                        if (Array.isArray(currentValue) && Array.isArray(list)) {
+                                            const newOrder = list
+                                                .filter((item: any) => currentValue.includes(item.id))
+                                                .map((item: any) => item.id);
+                                            this.var_tempOrder.set(newOrder);
+                                        }
+                                    },
+                                    CLICK_ITEM: (event: Event, _dataArgs: any, componentArgs: any) => {
+                                        event.stopPropagation();
+                                        const currentValue = componentArgs?.VALUE;
+                                        const list = componentArgs?.LIST;
+                                        if (Array.isArray(currentValue) && Array.isArray(list)) {
+                                            const newOrder = list
+                                                .filter((item: any) => currentValue.includes(item.id))
+                                                .map((item: any) => item.id);
+                                            this.var_tempOrder.set(newOrder);
+                                        }
+                                    },
+                                } as any,
+                            );
+                            this._checkBoxInstance = checkBox;
+                            return [checkBox.getReactiveElement()];
+                        },
+                        [this.var_columns],
+                        this.getScope(),
+                    ),
+                });
+            },
+            [this._OPTIONS_RUNTIME_READY],
+            this.getScope(),
+        ) as any;
     }
 
 
@@ -437,6 +584,7 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
 
         const bind = this._COMPONENT_PROPS_BIND;
         const prop_showListSelected = data?.["prop_showListSelected"] ?? bind.prop_showListSelected;
+        const workflowComposition = CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition();
 
         return CoreObservable.App.conditionWhen(
             [prop_showListSelected],
@@ -450,7 +598,13 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
                         minWidth: "0",
                     },
                     children: CoreObservable.App.computed(
-                        (columns) => {
+                        (columns, _runtimeVersion) => {
+                            const runtime = this._LIST_SELECTED_SCROLLER_RUNTIME;
+                            if (!runtime) {
+                                void this.loadListSelectedScrollerRuntime();
+                                return [];
+                            }
+
                             const selectedList = columns
                                 .filter((c: ColumnItem) => c.selected)
                                 .map((c: ColumnItem) => ({
@@ -465,7 +619,7 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
                             const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
                             const directionLtr = directionRtl.map((isRtl: boolean) => !isRtl, this.getScope());
 
-                            const scroller = new ComponentListSelectedScroller(
+                            const createScroller = () => new runtime.Component(
                                 {
                                     classList: [],
                                     styles: {},
@@ -486,10 +640,13 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
                                     },
                                 } as any,
                             );
+                            const scroller = workflowComposition
+                                ? CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(workflowComposition, createScroller)
+                                : createScroller();
 
                             return [scroller.getReactiveElement()];
                         },
-                        [this.var_columns],
+                        [this.var_columns, this._LIST_SELECTED_SCROLLER_RUNTIME_READY],
                         this.getScope(),
                     ),
                 });
@@ -505,6 +662,8 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
     --------------------------------------------- */
 
     private fn_onClickIcon(event: any) {
+        void this.loadOptionsRuntime();
+
         if (this.var_showPopup.get()) {
             const columns = this.var_columns.get();
             const selectedIds = columns.filter(c => c.selected).map(c => c.id);
@@ -513,6 +672,27 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
         }
 
         this.executeMethod("CLICK_ICON", event, {});
+    }
+
+    private loadOptionsRuntime(): Promise<typeof import("./OptionsRuntime") | null> {
+        if (this._OPTIONS_RUNTIME) return Promise.resolve(this._OPTIONS_RUNTIME);
+        if (this._OPTIONS_RUNTIME_PROMISE) return this._OPTIONS_RUNTIME_PROMISE;
+
+        this._OPTIONS_RUNTIME_PROMISE = import("./OptionsRuntime")
+            .then((runtime) => {
+                this._OPTIONS_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._OPTIONS_RUNTIME = runtime;
+                this._OPTIONS_RUNTIME_READY.set(this._OPTIONS_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._OPTIONS_RUNTIME_PROMISE = null;
+                console.error("ComponentInputListSelector could not load checkbox options", error);
+                return null;
+            });
+
+        return this._OPTIONS_RUNTIME_PROMISE;
     }
 
     private fn_onClickAccept(event: any) {

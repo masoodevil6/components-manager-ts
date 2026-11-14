@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import * as CoreEvent from "@/core_event";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
@@ -40,6 +40,21 @@ class WorkflowRenderTestComponent extends ClComponentBase<any, any, any, any> {
 }
 
 describe("component workflow composition", () => {
+    it("skips ancestor notification work when there are no subscribers", () => {
+        const parent = CoreEvent.Step({});
+        const child = CoreEvent.Step({});
+        const getParent = vi.spyOn(parent, "getParent");
+
+        try {
+            Attach_ComponentWorkflow(parent, "child", child);
+            // Attachment validates the parent chain once; notification should return before a second walk.
+            expect(getParent).toHaveBeenCalledTimes(1);
+        } finally {
+            getParent.mockRestore();
+            CoreEvent.dispose(parent);
+        }
+    });
+
     it("composes component workflows and dispatches from a named child to its closest parent node", () => {
         const page = CoreEvent.Step({});
         const layout = CoreEvent.Step({children: {showPopup: CoreEvent.Step({})}});
@@ -136,6 +151,31 @@ describe("component workflow composition", () => {
         expect(Get_ComponentWorkflowChildren(parent).map(([name]) => name)).toEqual(["primaryInput"]);
         expect(Get_ComponentWorkflowChildren(parent)[0][1].identity).toBe(child.identity);
         CoreEvent.dispose(parent);
+    });
+
+    it("skips the current workflow frame when resolving a nested child owner", () => {
+        const parent = CoreEvent.Step({});
+        const nested = CoreEvent.Step({});
+        const child = CoreEvent.Step({});
+        const childComponent = {
+            get: () => null,
+            getComponentWorkflow: () => nested,
+        };
+        let selectedOwner = "";
+
+        With_ComponentWorkflowComposition(() => {
+            selectedOwner = "parent";
+        }, () => {
+            With_ComponentWorkflowComposition(() => {
+                selectedOwner = "nested";
+            }, () => {
+                expect(Attach_Current_ComponentWorkflowChild(childComponent)).toBe(true);
+            }, nested);
+        }, parent);
+
+        expect(selectedOwner).toBe("parent");
+        CoreEvent.dispose(parent);
+        CoreEvent.dispose(nested);
     });
 
     it("moves a legacy child link from a parent event step into the component branch", () => {
@@ -267,6 +307,7 @@ describe("component workflow composition", () => {
         expect(Detach_ComponentWorkflow(layout, "primaryInput", input)?.identity).toBe(input.identity);
         expect(changes).toBe(2);
 
+        unsubscribe();
         unsubscribe();
         Attach_ComponentWorkflow(layout, "secondaryInput", CoreEvent.Step({}));
         expect(changes).toBe(2);

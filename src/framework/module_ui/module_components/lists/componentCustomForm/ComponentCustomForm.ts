@@ -8,17 +8,14 @@ import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentLayout from "../componentLayout/runtime";
-import * as ComponentForm from "../componentForm/runtime";
-import * as ComponentCollapse from "../componentCollapse/runtime";
-import * as ComponentCollapseLine from "../componentCollapseLine/runtime";
-import * as ComponentInput from "../componentInput/runtime";
 import type * as ComponentWindowRuntime from "../componentWindow/runtime";
 import type * as ComponentWindowConfirmRuntime from "../componentWindowConfirm/runtime";
-import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
+import type * as ComponentInputRuntime from "../componentInput/runtime";
 import {InputSimpleTypes} from "../componentInputSimple/Props";
 import {Keys} from "../../../module_categories/languages/keys/components/fetch";
 import * as UiIcons from "@/ui_icons";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as CalcPlusIcon} from "../../../module_icons/src/calcPlus/Definition";
 import {LayoutColumn} from "../componentLayout/Props";
 import type {LayoutContentItem} from "../componentLayout/Props";
 import type {LayoutCreatorComponentTemplate, LayoutCreatorContentItem, LayoutCreatorItemState} from "../componentLayoutCreator/Props";
@@ -42,7 +39,27 @@ type DisposableChild = {
 
 type EditorEvent = (event: Event) => void;
 type LayoutCreatorRuntime = typeof import("./EditRuntime");
-type FieldRuntime = typeof import("./FieldRuntime");
+type OptionalFieldRuntimeKey =
+    | "ComponentInputDescription"
+    | "ComponentInputCheckBox"
+    | "ComponentInputRadioBox"
+    | "ComponentInputListSelector";
+type FieldRuntime = typeof import("./RunRuntime") & Partial<{
+    ComponentInputDescription: typeof import("../componentInputDescription");
+    ComponentInputCheckBox: typeof import("../componentInputCheckBox/runtime");
+    ComponentInputRadioBox: typeof import("../componentInputRadioBox/runtime");
+    ComponentInputListSelector: typeof import("../componentInputListSelector/runtime");
+}>;
+
+const FIELD_RUNTIME_LOADERS: Partial<Record<CustomFormFieldType, {
+    key: OptionalFieldRuntimeKey;
+    load: () => Promise<unknown>;
+}>> = {
+    [CustomFormFieldType.TEXTAREA]: {key: "ComponentInputDescription", load: () => import("../componentInputDescription")},
+    [CustomFormFieldType.CHECKBOX]: {key: "ComponentInputCheckBox", load: () => import("../componentInputCheckBox/runtime")},
+    [CustomFormFieldType.RADIO]: {key: "ComponentInputRadioBox", load: () => import("../componentInputRadioBox/runtime")},
+    [CustomFormFieldType.SELECT]: {key: "ComponentInputListSelector", load: () => import("../componentInputListSelector/runtime")},
+};
 
 export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<typeof createCustomFormStep>>{
     private static _ID = 0;
@@ -64,7 +81,9 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
     private _LAYOUT_CREATOR_RUNTIME: LayoutCreatorRuntime | null = null;
     private _LAYOUT_CREATOR_RUNTIME_PROMISE: Promise<LayoutCreatorRuntime> | null = null;
     private _FIELD_RUNTIME: FieldRuntime | null = null;
+    private _FIELD_RUNTIME_BASE_PROMISE: Promise<typeof import("./RunRuntime")> | null = null;
     private _FIELD_RUNTIME_PROMISE: Promise<FieldRuntime> | null = null;
+    private readonly _FIELD_RUNTIME_LOADS = new Map<OptionalFieldRuntimeKey, Promise<void>>();
 
     constructor(
         config?: Partial<StructurePropsType & PropsConfigType>,
@@ -171,11 +190,6 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         const groups = this.getGroups();
 
         if (mode === CustomFormMode.RUN) {
-            if (!this.hasDeferredRunFields(groups)) {
-                this._VIEW.set([{content: this.renderRunMode(groups), col: null}]);
-                return;
-            }
-
             this._VIEW.set([{
                 content: CoreReactive.App.section({
                     attrs: {"data-mode": CustomFormMode.RUN, "data-field-runtime-loading": "true"},
@@ -183,7 +197,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
                 }),
                 col: null,
             }]);
-            void this.loadFieldRuntime()
+            void this.loadFieldRuntime(groups)
                 .then((runtime) => {
                     if (
                         this._DISPOSED ||
@@ -249,36 +263,51 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         return this._LAYOUT_CREATOR_RUNTIME_PROMISE;
     }
 
-    private loadFieldRuntime(): Promise<FieldRuntime> {
-        if (this._FIELD_RUNTIME) return Promise.resolve(this._FIELD_RUNTIME);
-        if (!this._FIELD_RUNTIME_PROMISE) {
-            this._FIELD_RUNTIME_PROMISE = import("./FieldRuntime")
+    private loadFieldRuntime(groups: CustomFormGroup[]): Promise<FieldRuntime> {
+        if (!this._FIELD_RUNTIME_BASE_PROMISE) {
+            this._FIELD_RUNTIME_BASE_PROMISE = import("./RunRuntime")
                 .then((runtime) => {
-                    this._FIELD_RUNTIME = runtime;
+                    this._FIELD_RUNTIME = {...runtime};
                     return runtime;
                 })
                 .catch((error) => {
+                    this._FIELD_RUNTIME_BASE_PROMISE = null;
                     this._FIELD_RUNTIME_PROMISE = null;
                     throw error;
                 });
         }
-        return this._FIELD_RUNTIME_PROMISE;
-    }
-
-    private hasDeferredRunFields(groups: CustomFormGroup[]): boolean {
-        const deferredTypes = new Set([
-            CustomFormFieldType.TEXTAREA,
-            CustomFormFieldType.CHECKBOX,
-            CustomFormFieldType.RADIO,
-            CustomFormFieldType.SELECT,
-        ]);
-        return groups.some((group) => (group.fields ?? []).some((field) => deferredTypes.has(field.type)));
+        const fieldTypes = new Set((groups ?? []).flatMap((group) => group.fields ?? []).map((field) => field.type));
+        const loading = this._FIELD_RUNTIME_BASE_PROMISE.then(async (baseRuntime) => {
+            await Promise.all([...fieldTypes].map((fieldType) => {
+                const loader = FIELD_RUNTIME_LOADERS[fieldType];
+                if (!loader || this._FIELD_RUNTIME?.[loader.key]) return Promise.resolve();
+                let loading = this._FIELD_RUNTIME_LOADS.get(loader.key);
+                if (!loading) {
+                    loading = loader.load()
+                        .then((runtime) => {
+                            if (this._FIELD_RUNTIME) {
+                                (this._FIELD_RUNTIME as unknown as Record<string, unknown>)[loader.key] = runtime;
+                            }
+                        })
+                        .catch((error) => {
+                            this._FIELD_RUNTIME_LOADS.delete(loader.key);
+                            throw error;
+                        });
+                    this._FIELD_RUNTIME_LOADS.set(loader.key, loading);
+                }
+                return loading;
+            }));
+            return this._FIELD_RUNTIME ?? baseRuntime;
+        });
+        this._FIELD_RUNTIME_PROMISE = loading;
+        return loading;
     }
 
     private renderEditMode(groups: CustomFormGroup[], runtime: LayoutCreatorRuntime): CoreReactive.App {
         const groupViews = groups.map((group) => this.renderEditGroup(group, runtime));
         const addGroupLabel = this.translate(Keys.category.components.fetch.form.customForm.editor.addGroup);
-        const addGroupIcon = new ComponentIcon.Component({
+        const addGroupSvg = createInlineIconSvg(CalcPlusIcon, {size: 20});
+        const addGroupIcon = CoreReactive.App.section({
             styles: {
                 display: "flex",
                 alignItems: "center",
@@ -286,20 +315,23 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
                 width: "20px",
                 height: "20px",
                 flex: "0 0 20px",
-            } as any,
-            prop_structureStyles: {
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "100%",
-                height: "100%",
             },
-            prop_icon: UiIcons.CreateIcon(UiIcons.Src.CalcPlus.Definition, {size: 20}),
-            prop_iconTitle: addGroupLabel,
-            prop_iconStyles: {display: "flex", width: "100%", height: "100%", pointerEvents: "none"},
-        } as any);
-        const addGroup = new ComponentBorder.Component({
-            prop_borderType: ComponentBorder.BorderTypes.DASHED,
+            children: [CoreReactive.App.section({
+                styles: {display: "flex", width: "100%", height: "100%"},
+                children: [CoreReactive.App.i({
+                    attrs: {title: addGroupLabel, "aria-hidden": "true"},
+                    styles: {display: "flex", width: "100%", height: "100%", outline: "none", pointerEvents: "none"},
+                    on: {
+                        click: (event: Event) => event.preventDefault(),
+                        mouseenter: (event: Event) => event.preventDefault(),
+                        mouseleave: (event: Event) => event.preventDefault(),
+                    },
+                    children: [addGroupSvg as any],
+                })],
+            })],
+        });
+        const addGroup = new runtime.ComponentBorder.Component({
+            prop_borderType: runtime.ComponentBorder.BorderTypes.DASHED,
             prop_borderClass: ["w-100"],
             prop_borderStyles: {
                 display: "flex",
@@ -334,7 +366,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
             children: [...groupViews, addGroup.getReactiveElement() as CoreReactive.App],
         });
         const options = this.getFormOptions();
-        const form = new ComponentForm.Component({
+        const form = new runtime.ComponentForm.Component({
             ...options,
             prop_forms: editorContent as any,
             prop_data: options.prop_data ?? groups,
@@ -362,7 +394,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         } as any);
         this._DYNAMIC_CHILDREN.push(groupLayout);
 
-        const groupTitleInput = new ComponentInput.Component({
+        const groupTitleInput = new runtime.ComponentInput.Component({
             prop_workflowChildName: `${Core.Dictionary.WorkflowNodeNames.customFormGroupTitle}_${group.id}`,
             prop_name: `custom-form-group-title-${group.id}`,
             prop_value: group.title,
@@ -375,7 +407,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         (groupTitleInput.getElement() as HTMLElement).addEventListener("click", (event) => event.stopPropagation());
         this._DYNAMIC_CHILDREN.push(groupTitleInput);
 
-        const collapse = new ComponentCollapse.Component({
+        const collapse = new runtime.ComponentCollapse.Component({
             prop_workflowChildName: group.id,
             prop_collapseBodyIsOpen: group.bodyIsOpen ?? true,
             prop_collapseTitle: groupTitleInput.getReactiveElement(),
@@ -444,7 +476,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
             }
             case CustomFormFieldType.INPUT:
             default:
-                return {componentType: ComponentInput.Component, properties: {
+                return {componentType: runtime.ComponentInput.Component, properties: {
                     ...customProps, ...common, prop_value: this.stringValue(currentValue),
                     prop_labelTitle: field.label,
                     prop_type: (customProps as any).prop_type ?? InputSimpleTypes.STRING,
@@ -453,14 +485,14 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         }
     }
 
-    private renderRunMode(groups: CustomFormGroup[], runtime?: FieldRuntime): CoreReactive.App {
+    private renderRunMode(groups: CustomFormGroup[], runtime: FieldRuntime): CoreReactive.App {
         const groupViews = groups.map((group) => this.renderRunGroup(group, runtime));
         const formContent = CoreReactive.App.section({
             className: ["d-flex", "flex-column", "gap-2"],
             children: groupViews,
         });
         const options = this.getFormOptions();
-        const form = new ComponentForm.Component({
+        const form = new runtime.ComponentForm.Component({
             ...options,
             prop_forms: formContent as any,
             prop_runFetch: options.prop_runFetch ?? false,
@@ -473,7 +505,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         return form.getReactiveElement() as CoreReactive.App;
     }
 
-    private renderRunGroup(group: CustomFormGroup, runtime?: FieldRuntime): CoreReactive.App {
+    private renderRunGroup(group: CustomFormGroup, runtime: FieldRuntime): CoreReactive.App {
         const column = this.getGroupLayoutColumn(group.columns);
         const fields = Array.isArray(group.fields) ? group.fields : [];
         const layoutItems: LayoutContentItem[] = [];
@@ -499,7 +531,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
             className: ["d-flex", "flex-column", "p-2"],
             children: [layout.getReactiveElement() as CoreReactive.App, ...auxiliaryContent],
         });
-        const collapse = new ComponentCollapseLine.Component({
+        const collapse = new runtime.ComponentCollapseLine.Component({
             prop_collapseLineCanCollapse: true,
             prop_collapseLineBodyIsOpen: group.bodyIsOpen ?? true,
             prop_collapseLineTitle: group.title,
@@ -592,7 +624,9 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         const settingsKey = groupId ?? "new-group";
         const editorKeys = Keys.category.components.fetch.form.customForm.editor;
         let titleDraft = group?.title ?? "";
-        const titleInput = new ComponentInput.Component({
+        const InputComponent = this._LAYOUT_CREATOR_RUNTIME?.ComponentInput.Component;
+        if (!InputComponent) return false;
+        const titleInput = new InputComponent({
             prop_workflowChildName: Core.Dictionary.WorkflowNodeNames.customFormGroupTitle,
             prop_name: `custom-form-group-title-${settingsKey}`,
             prop_value: titleDraft,
@@ -757,11 +791,14 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         if (this._GROUP_SETTINGS_WINDOW_LOADS.has(settingsKey)) return;
         const requestToken = Symbol(settingsKey);
         this._GROUP_SETTINGS_WINDOW_LOADS.set(settingsKey, requestToken);
-        void import("../componentWindow/runtime")
-            .then(({Component: WindowComponent}) => {
+        void Promise.all([
+            import("../componentWindow/runtime"),
+            import("../componentInput/runtime"),
+        ])
+            .then(([{Component: WindowComponent}, {Component: InputComponent}]) => {
                 if (this._DISPOSED || this._GROUP_SETTINGS_WINDOW_LOADS.get(settingsKey) !== requestToken) return;
                 this._GROUP_SETTINGS_WINDOW_LOADS.delete(settingsKey);
-                this.createGroupSettingsWindow(groupId, event, WindowComponent);
+                this.createGroupSettingsWindow(groupId, event, WindowComponent, InputComponent);
             })
             .catch((error) => {
                 if (this._GROUP_SETTINGS_WINDOW_LOADS.get(settingsKey) === requestToken) {
@@ -775,6 +812,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
         groupId: string | null,
         event: Event,
         WindowComponent: typeof ComponentWindowRuntime.Component,
+        InputComponent: typeof ComponentInputRuntime.Component,
     ): void {
         const settingsKey = groupId ?? "new-group";
         const group = groupId === null ? null : this.getGroups().find((item) => item.id === groupId) ?? null;
@@ -782,7 +820,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
 
         const editorKeys = Keys.category.components.fetch.form.customForm.editor;
         let titleDraft = group?.title ?? "";
-        const titleInput = new ComponentInput.Component({
+        const titleInput = new InputComponent({
             prop_name: `custom-form-group-title-${settingsKey}`,
             prop_value: titleDraft,
             prop_labelTitle: this.translate(editorKeys.groupTitle),
@@ -886,7 +924,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
     }
 
     private createFieldFromLayoutItem(item: LayoutCreatorItemState, index: number, runtime: LayoutCreatorRuntime): CustomFormField | null {
-        const type = item.component === ComponentInput.Component
+        const type = item.component === runtime.ComponentInput.Component
             ? CustomFormFieldType.INPUT
             : item.component === runtime.FieldsRuntime.ComponentInputDescription.Component
                 ? CustomFormFieldType.TEXTAREA
@@ -942,7 +980,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
 
         switch (field.type) {
             case CustomFormFieldType.TEXTAREA: {
-                const child = new runtime!.ComponentInputDescription.Component({
+                const child = new runtime!.ComponentInputDescription!.Component({
                     ...customProps,
                     prop_workflowChildName: workflowChildName,
                     prop_name: name,
@@ -957,7 +995,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
             }
             case CustomFormFieldType.CHECKBOX: {
                 const hidden = includeAuxiliary ? this.hiddenValue(name, currentValue) : null;
-                const child = new runtime!.ComponentInputCheckBox.Component({
+                const child = new runtime!.ComponentInputCheckBox!.Component({
                     ...customProps,
                     prop_workflowChildName: workflowChildName,
                     prop_name: name,
@@ -976,7 +1014,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
             case CustomFormFieldType.RADIO: {
                 const selected = new CoreObservable.App<string | number | null>(currentValue as string | number | null ?? null);
                 const hidden = includeAuxiliary ? this.hiddenValue(name, currentValue) : null;
-                const child = new runtime!.ComponentInputRadioBox.Component({
+                const child = new runtime!.ComponentInputRadioBox!.Component({
                     ...customProps,
                     prop_workflowChildName: workflowChildName,
                     prop_name: name,
@@ -1003,7 +1041,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
                 const initialSelected = (columns.get() as Array<{id: string | number; selected: boolean}>)
                     .filter((option) => option.selected).map((option) => option.id);
                 const hidden = includeAuxiliary ? this.hiddenValue(name, initialSelected.join(",")) : null;
-                const child = new runtime!.ComponentInputListSelector.Component({
+                const child = new runtime!.ComponentInputListSelector!.Component({
                     ...customProps,
                     prop_icon: customProps.prop_icon === undefined ? UiIcons.Src.InputSelectColumn.Definition : customProps.prop_icon,
                     prop_workflowChildName: workflowChildName,
@@ -1022,7 +1060,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
             }
             case CustomFormFieldType.INPUT:
             default: {
-                const child = new ComponentInput.Component({
+                const child = new runtime!.ComponentInput.Component({
                     ...customProps,
                     prop_workflowChildName: workflowChildName,
                     prop_name: name,

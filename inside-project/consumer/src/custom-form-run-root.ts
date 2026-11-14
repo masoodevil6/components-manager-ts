@@ -1,5 +1,5 @@
 import {Framework} from "component-manager";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const form = Framework.UI.Category.UI.Fetch.CustomForm({
     prop_customFormMode: "RUN" as any,

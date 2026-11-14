@@ -16,7 +16,7 @@ import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {PropsConfigType as WebCodePropsConfigType} from "./Props";
 // --------------------------------
-import * as ComponentIcon    from "../componentIcon/runtime";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
 import * as ComponentButton  from "../componentButton/runtime";
 import {ButtonVariants, ButtonSemantic, ButtonAction} from "../componentButton/Props";
 import {Keys} from "../../../module_categories/languages/keys/components/errorIsEmpty";
@@ -276,8 +276,8 @@ export class ComponentWebCode extends ComponentWebCodeBase<ReturnType<typeof cre
                     this.getScope(),
                 );
 
-                return new ComponentIcon.Component({
-                    styles:          {
+                return renderInlineIcon(icon as any, {
+                    containerStyles: {
                         display: "flex",
                         flex: "1 1 auto",
                         width: "100%",
@@ -288,7 +288,7 @@ export class ComponentWebCode extends ComponentWebCodeBase<ReturnType<typeof cre
                         justifyContent: "center",
                         overflow: "hidden",
                     },
-                    prop_structureStyles: {
+                    structureStyles: {
                         display: "flex",
                         width: "100%",
                         height: "100%",
@@ -298,10 +298,10 @@ export class ComponentWebCode extends ComponentWebCodeBase<ReturnType<typeof cre
                         justifyContent: "center",
                         overflow: "hidden",
                     },
-                    prop_icon:       icon,
-                    prop_iconClass:  prop_iconClass as any,
-                    prop_iconStyles: responsiveIconStyles as any,
-                }, {}).getReactiveElement() as CoreReactive.App;
+                    iconClassBind: [prop_iconClass],
+                    iconStyles: responsiveIconStyles as any,
+                    preventDefault: false,
+                });
             },
             [prop_icon],
             this.getScope(),

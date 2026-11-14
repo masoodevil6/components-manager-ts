@@ -14,12 +14,19 @@ const createScenario = (id: string, title: string, search: boolean): ComponentSc
             return {
                 element,
                 run() {
-                    if (!search) return;
-                    const input = element.querySelector('input[type="search"]') as HTMLInputElement | null;
-                    if (!input) throw new Error("Search input is unavailable.");
-                    input.value = "item-42";
-                    input.dispatchEvent(new Event("input", {bubbles: true}));
+                    // The component's initial operation is synchronous; search is measured after the lazy runtime loads.
                 },
+                ...(search ? {
+                    runAfterReady() {
+                        const input = element.querySelector('input[type="search"]') as HTMLInputElement | null;
+                        if (!input) throw new Error("Search input is unavailable.");
+                        input.value = "item-42";
+                        input.dispatchEvent(new Event("input", {bubbles: true}));
+                    },
+                    async waitForReady() {
+                        await (tree as any).waitForToolbarReady();
+                    },
+                } : {}),
                 validate() {
                     if (!element.querySelector('[data-part-name="part-json-tree-node"]')) throw new Error("The tree did not render.");
                     if (search && !element.textContent?.includes("item-42")) throw new Error("The expected search result was not rendered.");

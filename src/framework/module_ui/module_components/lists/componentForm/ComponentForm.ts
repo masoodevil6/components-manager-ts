@@ -16,13 +16,15 @@ import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentBorder from "../componentBorder/runtime";
 import * as ComponentButton from "../componentButton/runtime";
 import {ButtonAction, ButtonSemantic} from "../componentButton/Props";
-import * as ComponentMessages from "../componentMessages/runtime";
 import {MessageTypes} from "../componentMessages/Props";
-import * as ComponentLoading from "../componentLoading/runtime";
-import * as ComponentWebCode from "../componentWebCode/runtime";
 
 type Child = {dispose?: () => void; disposeStep?: () => void};
 type ResponsePayload = {resultExp: unknown; response: unknown};
+type FormFeedbackRuntime = {
+    Messages: typeof import("../componentMessages/runtime");
+    Loading: typeof import("../componentLoading/runtime");
+    WebCode: typeof import("../componentWebCode/runtime");
+};
 
 export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFormStep>>{
     private static _INSTANCE_COUNT = 0;
@@ -31,8 +33,13 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
     private readonly _SHOW_404 = new CoreObservable.App(false);
     private readonly _MESSAGES = new CoreObservable.App<any[]>([]);
     private readonly _MESSAGE_TYPE = new CoreObservable.App(MessageTypes.CUSTOM);
+    private readonly _MESSAGES_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private readonly _LOADING_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private readonly _WEBCODE_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
     private readonly _CHILDREN: Child[] = [];
     private _DISPOSED = false;
+    private _FEEDBACK_RUNTIME: FormFeedbackRuntime | null = null;
+    private _FEEDBACK_RUNTIME_PROMISE: Promise<FormFeedbackRuntime | null> | null = null;
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentForm>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createFormStep());
@@ -44,6 +51,10 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         this._DISPOSED = true;
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN.length = 0;
+        this._FEEDBACK_RUNTIME_PROMISE = null;
+        this._MESSAGES_CONTENT.set(null);
+        this._LOADING_CONTENT.set(null);
+        this._WEBCODE_CONTENT.set(null);
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -148,39 +159,6 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
             on: {submit: (event: Event) => {event.preventDefault(); void this.submit(event);}},
         });
 
-        const messages = new ComponentMessages.Component({
-            prop_messages: this._MESSAGES as any,
-            prop_type: this._MESSAGE_TYPE as any,
-        } as any);
-        const loading = new ComponentLoading.Component({
-            prop_show: this._IS_LOADING as any,
-            prop_structureClass: ["position-absolute"],
-            prop_structureStyles: {
-                position: "absolute",
-                left: "0",
-                top: "0",
-                width: "100%",
-                height: "100%",
-            },
-        } as any);
-        const webCode = new ComponentWebCode.Component({
-            prop_show: this._SHOW_404 as any,
-            prop_background: UtilStyle.Css_Color(UtilConst.ColorMain.SHADOW, UtilConst.ColorGrad.GRADE_4),
-            prop_structureClass: ["position-absolute"],
-            prop_structureStyles: {
-                position: "absolute",
-                left: "0",
-                top: "0",
-                width: "100%",
-                height: "100%",
-                overflow: "hidden",
-            },
-        } as any, {
-            RETRY_CLICK: (event) => {
-                this._SHOW_404.set(false);
-                void this.submit(event);
-            },
-        } as any);
         const button = new ComponentButton.Component({
             prop_btnTitle: submitConfig.prop_title || "Submit",
             prop_btnClass: submitConfig.prop_btnClass ?? [],
@@ -192,18 +170,74 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
             prop_btnTitleColor: (data?.prop_btnSubmitColor ?? bind.prop_btnSubmitColor) as any,
         } as any, {CLICK: (event) => {event.preventDefault(); void this.submit(event);}} as any);
 
-        this._CHILDREN.push(messages as any, button as any, loading as any, webCode as any);
+        this._CHILDREN.push(button as any);
         return CoreReactive.App.section({
             attrs: {...attrsDefault},
             classBind: [formClass],
             stylesBind: formStyles,
             children: [
                 nativeForm,
-                messages.getReactiveElement(),
+                this._MESSAGES_CONTENT,
                 CoreReactive.App.section({classBind: [submitWrapperClass], stylesBind: submitWrapperStyles, children: [button.getReactiveElement()]}),
-                webCode.getReactiveElement(),
-                loading.getReactiveElement(),
+                this._WEBCODE_CONTENT,
+                this._LOADING_CONTENT,
             ],
+        });
+    }
+
+    private ensureFeedbackRuntime(): void {
+        if (this._DISPOSED || this._FEEDBACK_RUNTIME || this._FEEDBACK_RUNTIME_PROMISE) return;
+        this._FEEDBACK_RUNTIME_PROMISE = Promise.all([
+            import("../componentMessages/runtime"),
+            import("../componentLoading/runtime"),
+            import("../componentWebCode/runtime"),
+        ]).then(([Messages, Loading, WebCode]) => {
+            this._FEEDBACK_RUNTIME_PROMISE = null;
+            if (this._DISPOSED) return {Messages, Loading, WebCode};
+            const runtime = {Messages, Loading, WebCode};
+            this._FEEDBACK_RUNTIME = runtime;
+            const messages = new runtime.Messages.Component({
+                prop_messages: this._MESSAGES as any,
+                prop_type: this._MESSAGE_TYPE as any,
+            } as any);
+            const loading = new runtime.Loading.Component({
+                prop_show: this._IS_LOADING as any,
+                prop_structureClass: ["position-absolute"],
+                prop_structureStyles: {
+                    position: "absolute",
+                    left: "0",
+                    top: "0",
+                    width: "100%",
+                    height: "100%",
+                },
+            } as any);
+            const webCode = new runtime.WebCode.Component({
+                prop_show: this._SHOW_404 as any,
+                prop_background: UtilStyle.Css_Color(UtilConst.ColorMain.SHADOW, UtilConst.ColorGrad.GRADE_4),
+                prop_structureClass: ["position-absolute"],
+                prop_structureStyles: {
+                    position: "absolute",
+                    left: "0",
+                    top: "0",
+                    width: "100%",
+                    height: "100%",
+                    overflow: "hidden",
+                },
+            } as any, {
+                RETRY_CLICK: (event) => {
+                    this._SHOW_404.set(false);
+                    void this.submit(event);
+                },
+            } as any);
+            this._CHILDREN.push(messages as any, loading as any, webCode as any);
+            this._MESSAGES_CONTENT.set(messages.getReactiveElement() as CoreReactive.App);
+            this._WEBCODE_CONTENT.set(webCode.getReactiveElement() as CoreReactive.App);
+            this._LOADING_CONTENT.set(loading.getReactiveElement() as CoreReactive.App);
+            return runtime;
+        }).catch((error) => {
+            this._FEEDBACK_RUNTIME_PROMISE = null;
+            console.error("ComponentForm could not load feedback support", error);
+            return null;
         });
     }
 
@@ -235,6 +269,7 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
 
         this.setMessages([], MessageTypes.CUSTOM);
         if (controller != null) {
+            this.ensureFeedbackRuntime();
             this._IS_LOADING.set(true);
             try {
                 const context: ControllerRequestContext = {event, form, formData: form ? new FormData(form) : null, data: extraData, url};
@@ -258,6 +293,7 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         }
 
         this._IS_LOADING.set(true);
+        this.ensureFeedbackRuntime();
         try {
             const request = this.sendRequest(url, form, extraData, event);
             this.executeMethod("GET_RESPONSE", event, {PROMISE: request} as any);
@@ -345,6 +381,7 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
     }
 
     private setMessages(messages: unknown[], type: MessageTypes): void {
+        if (messages.length) this.ensureFeedbackRuntime();
         this._MESSAGE_TYPE.set(type);
         this._MESSAGES.set(messages.map((message) => ({id: `${Date.now()}-${Math.random()}`, text: this.escapeHtml(typeof message === "string" ? message : JSON.stringify(message))})));
     }

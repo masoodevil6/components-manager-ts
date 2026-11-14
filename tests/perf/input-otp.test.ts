@@ -74,7 +74,7 @@ describe("ComponentInputOtp", () => {
         second.dispose();
     });
 
-    it("converts minutes to the timer deadline and forwards retry and finish callbacks", () => {
+    it("converts minutes to the timer deadline and forwards retry and finish callbacks", async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date("2026-09-28T12:00:00.000Z"));
         const retry = vi.fn();
@@ -86,6 +86,7 @@ describe("ComponentInputOtp", () => {
         otp.call_startCountdown(0.02);
         vi.advanceTimersByTime(2000);
         expect(finished).toHaveBeenCalledTimes(1);
+        await (otp as any)._OTP_TIMER._BUTTON_RUNTIME_PROMISE;
 
         const retryButton = element.querySelector<HTMLButtonElement>('[data-part-name="part-timer-down-text-button"] button');
         expect(retryButton).not.toBeNull();

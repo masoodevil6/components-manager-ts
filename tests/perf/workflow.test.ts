@@ -38,7 +38,16 @@ describe("ComponentWorkflow", () => {
         expect(workflow.get("prop_sideBarHas")).toBe(true);
         expect(workflow.get("prop_sideBarTopHas")).toBe(true);
         expect(workflow.get("prop_sideBarBottomHas")).toBe(true);
-        expect(workflow.getElement().querySelectorAll("component-sidebar")).toHaveLength(3);
+        const sidebars = [...workflow.getElement().querySelectorAll("component-sidebar")];
+        expect(sidebars).toHaveLength(4);
+        expect(sidebars.map((sidebar) => sidebar.parentElement?.getAttribute("data-part-name"))).toEqual(
+            expect.arrayContaining([
+                "part-border-content-sidebarTop",
+                "part-border-content-sidebarBottom",
+                "part-border-content-sidebar",
+                "part-border-content-methods",
+            ]),
+        );
         workflow.dispose();
 
         const disabled = UiCategory.UI.Contents.Workflow({

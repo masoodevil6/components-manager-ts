@@ -1,7 +1,7 @@
 import * as CoreComponents from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/inputFile";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import {Props} from "./Props";
 import type {ExtractSchemasType} from "../../tools/type/TypeHelpers";
 
@@ -9,7 +9,7 @@ const text = Keys.category.components.inputFile.schemas;
 export const Schemas = {
     COMPONENT: ComponentStructureTrait.schemas.COMPONENT,
     STRUCTURE: ComponentStructureTrait.schemas.STRUCTURE,
-    ...ComponentLabelTrait.schemas,
+    ...ComponentLabelTraitDefinition.schemas,
     FORM: {part: "part-input-file-form", props: [Props.prop_isDisable], name: text.form.name, description: text.form.description},
     VALUE: {part: "part-input-file-value", props: [Props.prop_name, Props.prop_accept, Props.prop_maxCount, Props.prop_isDisable], name: text.value.name, description: text.value.description},
     DROP_ZONE: {part: "part-input-file-drop-zone", props: [Props.prop_isDisable, Props.prop_borderColor, Props.prop_borderColorHover, Props.prop_borderHeight], name: text.dropZone.name, description: text.dropZone.description},

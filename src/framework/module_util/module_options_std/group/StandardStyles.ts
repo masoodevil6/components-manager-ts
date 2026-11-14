@@ -1,25 +1,11 @@
-import {Border} from "./border";
-import {Margin} from "./margin";
-import {Padding} from "./padding";
-import {BorderRadius} from "./borderRadius";
-import {Colors} from "./colors";
-import {ElementSize} from "./elementSize";
-import {Text} from "./text";
-import {Layout, type LayoutStyleProperty} from "./layout";
+import {Layout} from "./layout/LayoutGroup";
+import {STANDARD_STYLE_PROPERTIES} from "./StandardStyleProperties";
 
 type CamelCase<Property extends string> = Property extends `${infer Start}-${infer Next}`
     ? `${Start}${Capitalize<CamelCase<Next>>}`
     : Property;
 
-type StandardCssProperty =
-    | typeof Border.Properties[number]
-    | typeof Margin.Properties[number]
-    | typeof Padding.Properties[number]
-    | typeof BorderRadius.Properties[number]
-    | typeof Colors.Properties[number]
-    | typeof ElementSize.Properties[number]
-    | typeof Text.Properties[number]
-    | LayoutStyleProperty;
+type StandardCssProperty = typeof STANDARD_STYLE_PROPERTIES[number];
 
 /** React-style property names currently defined by module_options_std. */
 export type StandardStyleProperty = CamelCase<StandardCssProperty>;
@@ -27,16 +13,7 @@ export type StandardStyleProperty = CamelCase<StandardCssProperty>;
 /** CSS values for the standardized property names. */
 export type StandardStyles = Partial<Record<StandardStyleProperty, string | number>>;
 
-const STANDARD_PROPERTIES = new Set<string>([
-    ...Border.Properties,
-    ...Margin.Properties,
-    ...Padding.Properties,
-    ...BorderRadius.Properties,
-    ...Colors.Properties,
-    ...ElementSize.Properties,
-    ...Text.Properties,
-    ...Layout.Properties,
-]);
+const STANDARD_PROPERTIES = new Set<string>(STANDARD_STYLE_PROPERTIES);
 
 function toCssProperty(property: string): string {
     return property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);

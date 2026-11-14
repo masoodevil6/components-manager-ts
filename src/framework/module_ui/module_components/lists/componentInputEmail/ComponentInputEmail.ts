@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import * as UiIcons from "@/ui_icons";
 import * as UtilValidators from "@/util_validators";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputEmailBase} from "./ComponentInputEmailBase";
@@ -13,12 +12,14 @@ import {MethodsConfigType} from "./Methods";
 import {createInputEmailStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
 
 type Child = {dispose?: () => void; disposeStep?: () => void};
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputEmailValidateRuntime = typeof import("../componentValidate/runtime");
+type InputEmailLabelRuntime = typeof import("../componentLabel/runtime");
 
 export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<typeof createInputEmailStep>>{
     private static _INSTANCE_COUNT = 0;
@@ -28,6 +29,13 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
     private _CURRENT_VALUE = new CoreObservable.App("");
     private _VALUE_UNSUBSCRIBE: (() => void) | null = null;
     private _DISPOSED = false;
+    private _VALIDATE_RUNTIME: InputEmailValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputEmailValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputEmailLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputEmailLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputEmail>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputEmailStep());
@@ -42,13 +50,14 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN = [];
         this._INPUT_SIMPLE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
         ]});
@@ -58,7 +67,7 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.ICON.part: return this.renderIcon(data);
             case Schemas.INPUT.part: return this.renderInput(data);
@@ -87,16 +96,40 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
         const shown = data?.prop_labelShow ?? bind.prop_labelShow;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
-        return CoreObservable.App.conditionWhen([shown, title, description], (show, value, tip) => !!show && (!!value || !!tip), () => {
+        return CoreObservable.App.conditionWhen([shown, title, description, this._LABEL_RUNTIME_READY], (show, value, tip) => !!show && (!!value || !!tip), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const props: Record<string, any> = {};
-            for (const key of Object.keys(ComponentLabelTrait.props)) props[key] = data?.[key] ?? bind[key];
+            for (const key of Object.keys(ComponentLabelTraitDefinition.props)) props[key] = data?.[key] ?? bind[key];
             props.classList = ["d-block"];
             props.prop_labelFor = props.prop_labelFor ?? this._INPUT_ID;
             props.styles = CoreObservable.App.computed((customStyles: Record<string, any>, size: any) => ({...customStyles, marginBlockEnd: UtilStyle.Css_Margin(size)}), [data?.styles ?? bind.styles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-            const label = ComponentLabelTrait.createLabel(props, {CLICK: () => this.getInput()?.focus()});
+            const label = new runtime.Component(props, {CLICK: () => this.getInput()?.focus()} as any);
             this._CHILDREN.push(label as any);
             return label.getReactiveElement();
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputEmailLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputEmail could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private syncValue(value: any): void {
@@ -161,15 +194,18 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
             const size = CoreObservable.App.computed((current) => UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(current) as any, UtilConst.Operation.ADD, UtilStyle.Css_Height(current) as any, UtilConst.Operation.ADD, UtilStyle.Css_Padding(current) as any), [sizeName], this.getScope());
             const color = CoreObservable.App.computed((custom: string | null) => custom || UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1), [data?.prop_colorIcon ?? bind.prop_colorIcon], this.getScope());
             const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-            const child = new ComponentIcon.Component({
-                prop_icon: UiIcons.CreateIcon(selectedIcon, {size: sizeName, primaryColor: color as any}),
-                styles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [size], this.getScope()) as any,
-                prop_structureStyles: {height: "100%"},
-                prop_iconClass: ["d-block"],
-                prop_iconStyles: CoreObservable.App.computed((box: string) => ({cursor: "pointer", margin: "auto", width: box, height: box, lineHeight: box}), [size], this.getScope()) as any,
-            } as any, {CLICK: (event) => {event.preventDefault(); if (!disabled.get()) this.getInput()?.focus();}} as any);
-            this._CHILDREN.push(child as any);
-            return child.getReactiveElement() as CoreReactive.App;
+            const iconSvg = CoreObservable.App.computed(
+                (definition: any, currentSize: any, primaryColor: string, _language: any) => createInlineIconSvg(definition, {size: currentSize, primaryColor}),
+                [selectedIcon, sizeName, color, CoreConfig.Settings.Language.observable()],
+                this.getScope(),
+            );
+            return renderInlineIcon(iconSvg as any, {
+                containerStyles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [size], this.getScope()),
+                structureStyles: {height: "100%"},
+                iconClass: ["d-block"],
+                iconStyles: CoreObservable.App.computed((box: string) => ({cursor: "pointer", margin: "auto", width: box, height: box, lineHeight: box}), [size], this.getScope()),
+                onClick: (event) => {event.preventDefault(); if (!disabled.get()) this.getInput()?.focus();},
+            });
         }, () => null, this.getScope()) as any;
     }
 
@@ -178,12 +214,17 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
         const enabled = data?.prop_hasRules ?? bind.prop_hasRules;
         const rules = data?.prop_listRules ?? bind.prop_listRules;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([enabled, rules, disabled], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
+        return CoreObservable.App.conditionWhen([enabled, rules, disabled, this._VALIDATE_RUNTIME_READY], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
             const emailRule = new UtilValidators.validates.IsEmail(
                 {En: "Email", Fa: "Ø§ÛŒÙ…ÛŒÙ„"},
                 {En: "Please enter a valid email address", Fa: "Ù„Ø·ÙØ§Ù‹ ÛŒÚ© Ù†Ø´Ø§Ù†ÛŒ Ø§ÛŒÙ…ÛŒÙ„ Ù…Ø¹ØªØ¨Ø± ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯"},
             );
-            const validator = new ComponentValidate.Component({
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({
                 prop_listRules: CoreObservable.App.computed((list: any[]) => {
                     const current = Array.isArray(list) ? list : [];
                     return current.some((rule) => rule instanceof UtilValidators.validates.IsEmail) ? current : [...current, emailRule];
@@ -194,9 +235,28 @@ export class ComponentInputEmail extends ComponentInputEmailBase<ReturnType<type
                 prop_value: this._CURRENT_VALUE as any,
                 prop_referenceComponent: this,
             } as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadValidateRuntime(): Promise<InputEmailValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputEmail could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private getInput(): HTMLInputElement | null {

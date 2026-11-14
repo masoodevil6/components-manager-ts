@@ -7,6 +7,14 @@ import * as UtilValidators from "@/util_validators";
 
 afterEach(() => { document.body.innerHTML = ""; });
 
+async function waitUntil(predicate: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+        if (predicate()) return;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(predicate()).toBe(true);
+}
+
 describe("ComponentInputEmail", () => {
     it("renders label, icon, email input and forwards value/focus/blur", () => {
         const change = vi.fn();
@@ -25,11 +33,12 @@ describe("ComponentInputEmail", () => {
         expect(form.children).toHaveLength(2);
         expect(form.children[0].tagName.toLowerCase()).toBe("component-icon");
         expect(form.children[1].tagName.toLowerCase()).toBe("component-input-simple");
+        expect(form.children[0].querySelector("svg")).not.toBeNull();
         expect(root.querySelectorAll("input")).toHaveLength(1);
 
         const input = root.querySelector("input") as HTMLInputElement;
         expect(input.type).toBe("email");
-        expect(input.name).toBe("email[value]");
+        expect(input.name).toBe("email");
         expect(input.value).toBe("initial@example.com");
 
         input.focus();
@@ -48,7 +57,7 @@ describe("ComponentInputEmail", () => {
         email.dispose();
     });
 
-    it("omits the icon when both icon props are null and validates with the email rule", () => {
+    it("omits the icon when both icon props are null and validates with the email rule", async () => {
         const email = UiCategory.UI.Inputs.InputEmail({
             prop_icon: null,
             prop_iconEmail: null,
@@ -66,7 +75,9 @@ describe("ComponentInputEmail", () => {
             prop_hasRules: true,
             prop_listRules: [new UtilValidators.validates.NotEmpty({En: "Required", Fa: "الزامی"}, {En: "Required", Fa: "الزامی"})],
         });
-        expect((validatedEmail.getElement() as HTMLElement).querySelector('[data-part-name="part-input-email-validate"]')).not.toBeNull();
+        document.body.appendChild(validatedEmail.getElement() as HTMLElement);
+        await waitUntil(() => (validatedEmail as any)._VALIDATOR !== null);
+        expect(document.body.contains((validatedEmail as any)._VALIDATOR.getElement())).toBe(true);
         validatedEmail.dispose();
     });
 });

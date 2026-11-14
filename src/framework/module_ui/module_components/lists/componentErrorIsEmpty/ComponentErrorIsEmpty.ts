@@ -16,9 +16,9 @@ import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {PropsConfigType as ErrorIsEmptyPropsConfigType} from "./Props";
 import {Keys} from "../../../module_categories/languages/keys/components/errorIsEmpty";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
 // --------------------------------
 import * as ComponentBorder  from "../componentBorder/runtime";
-import * as ComponentIcon    from "../componentIcon/runtime";
 import * as ComponentButton  from "../componentButton/runtime";
 import {ButtonVariants, ButtonSemantic} from "../componentButton/Props";
 
@@ -208,15 +208,15 @@ export class ComponentErrorIsEmpty extends ComponentErrorIsEmptyBase<ReturnType<
             (iconSource) => {
                 if (iconSource == null) return this.renderEmptyContent(attrsDefault);
 
-                return new ComponentIcon.Component({
-                    prop_icon:       UiIcons.CreateIcon(iconSource as any, {
+                return renderInlineIcon(UiIcons.CreateIcon(iconSource as any, {
                         size:          80,
                         primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_1),
                         secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.WARNING, UtilConst.ColorGrad.GRADE_4),
-                    }),
-                    prop_iconClass:  prop_iconClass as any,
-                    prop_iconStyles: prop_iconStyles as any,
-                }, {}).getReactiveElement() as CoreReactive.App;
+                    }) as any, {
+                        attrs: {"data-part-name": "part-component"},
+                        iconClassBind: [prop_iconClass],
+                        iconStyles: prop_iconStyles,
+                    });
             },
             [prop_icon],
             this.getScope(),

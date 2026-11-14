@@ -12,15 +12,21 @@ import {Schemas} from "./Schemas";
 import {MethodsConfigType} from "./Methods";
 import {createInputAclStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
-import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentListSelectedScroller from "../componentListSelectedScroller/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
-import * as ComponentFloatMenu from "../componentFloatMenu/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import * as UiIcons from "@/ui_icons";
 
 type Child = {dispose?:()=>void; disposeStep?:()=>void};
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputAclValidateRuntime = typeof import("../componentValidate/runtime");
+type InputAclLabelRuntime = typeof import("../componentLabel/runtime");
+type ComponentFloatMenuInstance = InstanceType<typeof import("../componentFloatMenu/runtime").Component>;
+type ComponentInputSimpleInstance = InstanceType<typeof import("../componentInputSimple/runtime").Component>;
+type ComponentListSelectedScrollerInstance = InstanceType<typeof import("../componentListSelectedScroller/runtime").Component>;
+type InputAclMenuRuntime = {
+    FloatMenu: typeof import("../componentFloatMenu/runtime");
+    InputSimple: typeof import("../componentInputSimple/runtime");
+    ListSelectedScroller: typeof import("../componentListSelectedScroller/runtime");
+};
 
 /** Remote ACL selector. Selection is staged until the position menu is accepted. */
 export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof createInputAclStep>>{
@@ -40,11 +46,24 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
     private _FINISHED = false;
     private _REQUEST_ID = 0;
     private _DISPOSED = false;
-    private _FLOAT_MENU: ComponentFloatMenu.Component | null = null;
-    private _SEARCH_INPUT: ComponentInputSimple.Component | null = null;
+    private _FLOAT_MENU: ComponentFloatMenuInstance | null = null;
+    private _SEARCH_INPUT: ComponentInputSimpleInstance | null = null;
     private _MENU_SESSION_ACTIVE = false;
     private _MENU_COMMITTING = false;
-    private _SELECTED_SCROLLER: ComponentListSelectedScroller.Component | null = null;
+    private _SELECTED_SCROLLER: ComponentListSelectedScrollerInstance | null = null;
+    private readonly _MENU_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private _MENU_ATTRS: PartAttrDefault | null = null;
+    private _MENU_DATA: Record<string, CoreObservable.App<any>> | null = null;
+    private _MENU_RUNTIME: InputAclMenuRuntime | null = null;
+    private _MENU_RUNTIME_PROMISE: Promise<InputAclMenuRuntime> | null = null;
+    private _MENU_RUNTIME_REQUESTED = false;
+    private _VALIDATE_RUNTIME: InputAclValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputAclValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputAclLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputAclLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?:Partial<PropsType & PropsConfigType>, methods?:MethodsConfigType<ComponentInputAcl>, identity?:{unique?:any;emit?:any;events?:Record<string,any>|null}) {
         super(identity, createInputAclStep());
@@ -61,13 +80,21 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         this._CHILDREN.forEach(child => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN.length = 0;
         this._SELECTED_SCROLLER = null;
+        this._MENU_RUNTIME_PROMISE = null;
+        this._MENU_DATA = null;
+        this._MENU_ATTRS = null;
+        this._MENU_RUNTIME_REQUESTED = false;
+        this._VALIDATOR = null;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._MENU_CONTENT.set(null);
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrs:PartAttrDefault, _data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
         return CoreReactive.App.section({attrs:{...attrs},className:["d-block","w-100"],children:[
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part,{}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part,{}),
             this.executeSchemaPart(Schemas.MAIN.part,{}),
             this.executeSchemaPart(Schemas.VALIDATE.part,{}),
         ]});
@@ -77,7 +104,7 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         switch(partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this,attrs,data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this,attrs,data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(attrs,data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(attrs,data);
             case Schemas.MAIN.part: return this.renderMain(attrs,data);
             case Schemas.MENU.part: return this.renderMenu(attrs,data);
             case Schemas.SEARCH.part: return this.renderSearch(attrs,data);
@@ -93,18 +120,37 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         const label=data?.prop_labelTitle??bind.prop_labelTitle;
         const tooltip=data?.prop_labelTooltipDescription??bind.prop_labelTooltipDescription;
         const show=data?.prop_labelShow??bind.prop_labelShow;
-        return CoreObservable.App.conditionWhen([show,label,tooltip],(visible,title,description)=>!!visible&&((title!=null&&title!=="")||(description!=null&&description!=="")),()=>{
+        return CoreObservable.App.conditionWhen([show,label,tooltip,this._LABEL_RUNTIME_READY],(visible,title,description)=>!!visible&&((title!=null&&title!=="")||(description!=null&&description!=="")),()=>{
+            const runtime=this._LABEL_RUNTIME;
+            if(!runtime){void this.loadLabelRuntime();return null;}
             const props:any={};
-            for(const key of Object.keys(ComponentLabelTrait.props)) props[key]=data?.[key]??bind[key];
+            for(const key of Object.keys(ComponentLabelTraitDefinition.props)) props[key]=data?.[key]??bind[key];
             props.classList=["d-block"];
             props.styles={marginBlockEnd:UtilStyle.Css_Margin(CoreConfig.Settings.SizeName.get())};
-        const child=ComponentLabelTrait.createLabel(props,{CLICK:()=>{
-            this._FLOAT_MENU?.setShow(true);
+        const child=new runtime.Component(props,{CLICK:()=>{
+            this.ensureMenuRuntime();
             requestAnimationFrame(()=>((this._SEARCH_INPUT?.getElement() as HTMLElement | undefined)?.querySelector("input") as HTMLInputElement | null)?.focus());
         }} as any);
             this._CHILDREN.push(child as any);
             return child.getReactiveElement() as CoreReactive.App;
         },()=>null,this.getScope()) as any;
+    }
+
+    private loadLabelRuntime():Promise<InputAclLabelRuntime|null>{
+        if(this._LABEL_RUNTIME)return Promise.resolve(this._LABEL_RUNTIME);
+        if(this._LABEL_RUNTIME_PROMISE)return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE=import("../componentLabel/runtime").then(runtime=>{
+            this._LABEL_RUNTIME_PROMISE=null;
+            if(this._DISPOSED)return runtime;
+            this._LABEL_RUNTIME=runtime;
+            this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get()+1);
+            return runtime;
+        }).catch(error=>{
+            this._LABEL_RUNTIME_PROMISE=null;
+            if(!this._DISPOSED)console.error("ComponentInputAcl could not load label support",error);
+            return null;
+        });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private renderMain(attrs:PartAttrDefault,data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
@@ -115,76 +161,104 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
     }
 
     private renderMenu(attrs:PartAttrDefault,data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
+        this._MENU_ATTRS = attrs;
+        this._MENU_DATA = data;
+        if (!this._MENU_CONTENT.get()) this._MENU_CONTENT.set(this.renderMenuFallback(attrs, data));
+        return CoreReactive.App.part("section",{attrs:{...attrs},className:["position-relative","w-100"],children:[this._MENU_CONTENT]});
+    }
+
+    private renderMenuFallback(attrs:PartAttrDefault,data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
         const bind=this._COMPONENT_PROPS_BIND;
         const disabled=data?.prop_isDisable??bind.prop_isDisable;
         const sizeName=CoreConfig.Settings.SizeName.observable();
         const controlSize=CoreObservable.App.computed((size:any)=>UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Height(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Padding(size) as any),[sizeName],this.getScope());
         const iconSource=(data?.prop_icon??bind.prop_icon).get()??UiIcons.Src.FileSearch.Definition;
-        const icon=new ComponentIcon.Component({
-            prop_icon:UiIcons.CreateIcon(iconSource,{size:sizeName} as any),
-            prop_iconClass:["d-block"],
-            prop_iconStyles:CoreObservable.App.computed((box:string)=>({cursor:"pointer",margin:"auto",width:box,height:box,lineHeight:box}),[controlSize],this.getScope()) as any,
-            styles:CoreObservable.App.computed((box:string)=>({width:box,height:box,flex:"0 0 auto",textAlign:"center"}),[controlSize],this.getScope()) as any,
-            prop_structureStyles:{height:"100%"},
-        } as any,{CLICK:()=>this._FLOAT_MENU?.setShow(true)} as any);
         const displayValue=CoreObservable.App.computed((items:AclItem[])=>items.map(item=>item.name).join(", "),[this._STAGED],this.getScope());
         const rtl=CoreConfig.Settings.DirectionRtl.observable();
+        const icon=this.renderControlIcon(UiIcons.CreateIcon(iconSource,{size:sizeName} as any) as any,controlSize,()=>this.ensureMenuRuntime());
         const headerInputStyles={
             backgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
             color:UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY,UtilConst.ColorGrad.GRADE_1),
             opacity:"1",
         };
-        const headerInput=new ComponentInputSimple.Component({
-            prop_inputValue:displayValue as any,
-            prop_inputDisable:true,
-            prop_inputClass:["form-control"],
-            prop_inputStyles:headerInputStyles as any,
-            styles:{flex:"1 1 auto",minWidth:"0"},
-            prop_structureStyles:{width:"100%",minWidth:"0"},
-            prop_inputBorderTopLeftRadiusHas:rtl as any,
-            prop_inputBorderBottomLeftRadiusHas:rtl as any,
-            prop_inputBorderTopRightRadiusHas:rtl.map((isRtl:boolean)=>!isRtl,this.getScope()) as any,
-            prop_inputBorderBottomRightRadiusHas:rtl.map((isRtl:boolean)=>!isRtl,this.getScope()) as any,
-        } as any);
         const headerBackground=data?.prop_backgroundColorHeaderList??bind.prop_backgroundColorHeaderList;
         const headerStyles=CoreObservable.App.computed((background:string|null,size:any)=>({
             display:"flex",flexDirection:"row",alignItems:"stretch",
             backgroundColor:background??UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY,UtilConst.ColorGrad.GRADE_1),
             borderRadius:UtilStyle.Css_BorderRadius(size),
         }),[headerBackground,sizeName],this.getScope());
+        const value=CoreReactive.App.span({className:["form-control","d-block"],styles:{...headerInputStyles,flex:"1 1 auto",minWidth:"0",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",cursor:"pointer"},children:[displayValue]});
         const header=CoreReactive.App.section({
             className:["w-100"],
             attrsBind:{"aria-disabled":disabled.map((value:boolean)=>value?"true":"false",this.getScope()) as any},
             stylesBind:headerStyles as any,
-            children:[icon.getReactiveElement(),headerInput.getReactiveElement()],
+            on:{click:()=>{if(!disabled.get())this.ensureMenuRuntime();}},
+            children:[icon,value],
         });
-        this._FLOAT_MENU=new ComponentFloatMenu.Component({
-            classList:["position-relative","d-block","w-100"],
-            prop_selectorContent:header,
-            prop_selectorClass:["d-block","w-100"],
-            prop_selectorShowType:ComponentFloatMenu.ShowTypes.CLICK,
-            prop_floatContent:this.executeSchemaPart(Schemas.SEARCH.part,{}),
-            prop_floatDirectionType:ComponentFloatMenu.DirectionTypes.BOTTOM,
-            prop_floatArrowWidth:0,
-            prop_floatDistance:Number(data?.prop_bodyTop?.get?.()??bind.prop_bodyTop.get()),
-            prop_floatWidth:"min(420px, 90vw)",
-            prop_floatMinWidth:"min(350px, 90vw)",
-            prop_floatBackground:(data?.prop_backgroundColorBodyHeader??bind.prop_backgroundColorBodyHeader).get()??UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
-            prop_floatBorderColor:data?.prop_borderColorSelector??bind.prop_borderColorSelector,
-            prop_floatShowControlWithSelf:true,
-            prop_floatIsShow:this._MENU_OPEN,
+        return CoreReactive.App.part("section",{attrs:{...attrs},className:["position-relative","w-100"],stylesBind:{opacity:disabled.map((value:boolean)=>value?"0.6":"1",this.getScope()) as any},children:[header]});
+    }
+
+    private ensureMenuRuntime():void {
+        if(this._DISPOSED)return;
+        const disabled=this._MENU_DATA?.prop_isDisable??this._COMPONENT_PROPS_BIND.prop_isDisable;
+        if(disabled?.get?.())return;
+        this._MENU_RUNTIME_REQUESTED=true;
+        if(this._MENU_RUNTIME){this._MENU_OPEN.set(true);this._FLOAT_MENU?.setShow(true);return;}
+        void this.loadMenuRuntime().then((runtime)=>{
+            if(this._DISPOSED)return;
+            this._MENU_RUNTIME=runtime;
+            this._MENU_CONTENT.set(this.renderMenuWithRuntime(this._MENU_ATTRS??{},this._MENU_DATA??{},runtime));
+            if(this._MENU_RUNTIME_REQUESTED){this._MENU_OPEN.set(true);this._FLOAT_MENU?.setShow(true);}
+        }).catch((error)=>{if(!this._DISPOSED)console.error("ComponentInputAcl could not load its menu runtime",error);});
+    }
+
+    private loadMenuRuntime():Promise<InputAclMenuRuntime>{
+        if(this._MENU_RUNTIME)return Promise.resolve(this._MENU_RUNTIME);
+        if(!this._MENU_RUNTIME_PROMISE){
+            this._MENU_RUNTIME_PROMISE=Promise.all([
+                import("../componentFloatMenu/runtime"),
+                import("../componentInputSimple/runtime"),
+                import("../componentListSelectedScroller/runtime"),
+            ]).then(([FloatMenu,InputSimple,ListSelectedScroller])=>{
+                const runtime={FloatMenu,InputSimple,ListSelectedScroller};
+                if(!this._DISPOSED)this._MENU_RUNTIME=runtime;
+                return runtime;
+            }).catch((error)=>{this._MENU_RUNTIME_PROMISE=null;throw error;});
+        }
+        return this._MENU_RUNTIME_PROMISE;
+    }
+
+    private renderMenuWithRuntime(attrs:PartAttrDefault,data:Record<string,CoreObservable.App<any>>,runtime:InputAclMenuRuntime):CoreReactive.App {
+        const bind=this._COMPONENT_PROPS_BIND;
+        const disabled=data?.prop_isDisable??bind.prop_isDisable;
+        const sizeName=CoreConfig.Settings.SizeName.observable();
+        const controlSize=CoreObservable.App.computed((size:any)=>UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Height(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Padding(size) as any),[sizeName],this.getScope());
+        const iconSource=(data?.prop_icon??bind.prop_icon).get()??UiIcons.Src.FileSearch.Definition;
+        const icon=this.renderControlIcon(UiIcons.CreateIcon(iconSource,{size:sizeName} as any) as any,controlSize,()=>this._FLOAT_MENU?.setShow(true));
+        const displayValue=CoreObservable.App.computed((items:AclItem[])=>items.map(item=>item.name).join(", "),[this._STAGED],this.getScope());
+        const rtl=CoreConfig.Settings.DirectionRtl.observable();
+        const headerInputStyles={backgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),color:UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY,UtilConst.ColorGrad.GRADE_1),opacity:"1"};
+        const headerInput=new runtime.InputSimple.Component({
+            prop_inputValue:displayValue as any,prop_inputDisable:true,prop_inputClass:["form-control"],prop_inputStyles:headerInputStyles as any,styles:{flex:"1 1 auto",minWidth:"0"},prop_structureStyles:{width:"100%",minWidth:"0"},
+            prop_inputBorderTopLeftRadiusHas:rtl as any,prop_inputBorderBottomLeftRadiusHas:rtl as any,prop_inputBorderTopRightRadiusHas:rtl.map((isRtl:boolean)=>!isRtl,this.getScope()) as any,prop_inputBorderBottomRightRadiusHas:rtl.map((isRtl:boolean)=>!isRtl,this.getScope()) as any,
         } as any);
+        const headerBackground=data?.prop_backgroundColorHeaderList??bind.prop_backgroundColorHeaderList;
+        const headerStyles=CoreObservable.App.computed((background:string|null,size:any)=>({display:"flex",flexDirection:"row",alignItems:"stretch",backgroundColor:background??UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY,UtilConst.ColorGrad.GRADE_1),borderRadius:UtilStyle.Css_BorderRadius(size)}),[headerBackground,sizeName],this.getScope());
+        const header=CoreReactive.App.section({className:["w-100"],attrsBind:{"aria-disabled":disabled.map((value:boolean)=>value?"true":"false",this.getScope()) as any},stylesBind:headerStyles as any,children:[icon,headerInput.getReactiveElement()]});
+        this._FLOAT_MENU=new runtime.FloatMenu.Component({classList:["position-relative","d-block","w-100"],prop_selectorContent:header,prop_selectorClass:["d-block","w-100"],prop_selectorShowType:runtime.FloatMenu.ShowTypes.CLICK,prop_floatContent:this.executeSchemaPart(Schemas.SEARCH.part,{}),prop_floatDirectionType:runtime.FloatMenu.DirectionTypes.BOTTOM,prop_floatArrowWidth:0,prop_floatDistance:Number(data?.prop_bodyTop?.get?.()??bind.prop_bodyTop.get()),prop_floatWidth:"min(420px, 90vw)",prop_floatMinWidth:"min(350px, 90vw)",prop_floatBackground:(data?.prop_backgroundColorBodyHeader??bind.prop_backgroundColorBodyHeader).get()??UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),prop_floatBorderColor:data?.prop_borderColorSelector??bind.prop_borderColorSelector,prop_floatShowControlWithSelf:true,prop_floatIsShow:this._MENU_OPEN} as any);
         this._CHILDREN.push(icon as any,headerInput as any,this._FLOAT_MENU as any);
         return CoreReactive.App.part("section",{attrs:{...attrs},className:["position-relative","w-100"],stylesBind:{opacity:disabled.map((value:boolean)=>value?"0.6":"1",this.getScope()) as any},children:[this._FLOAT_MENU.getReactiveElement()]});
     }
 
     private renderSearch(attrs:PartAttrDefault,_data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
-        const search=new ComponentInputSimple.Component({
+        const runtime=this._MENU_RUNTIME;
+        if(!runtime)return CoreReactive.App.div({attrs:{...attrs}});
+        const search=new runtime.InputSimple.Component({
             prop_inputValue:this._SEARCH,
             prop_inputPlaceholder:CoreLanguage.App.translate(Keys.category.components.inputAcl.texts.search).get(),
             prop_inputDisable:this._COMPONENT_PROPS_BIND.prop_isDisable as any,
             prop_inputClass:["form-control"],
-            prop_inputType:ComponentInputSimple.InputSimpleTypes.SEARCH,
+            prop_inputType:runtime.InputSimple.InputSimpleTypes.SEARCH,
             prop_structureStyles:{width:"100%",minWidth:"0"},
         } as any,{
             INPUT_CHANGE:(_event:Event,_dataArgs:any,componentArgs:any)=>this.onSearch(componentArgs?.VALUE??""),
@@ -209,6 +283,37 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         ]});
     }
 
+    private renderControlIcon(
+        icon:CoreReactive.App,
+        controlSize:CoreObservable.App<string>,
+        onClick:()=>void,
+    ):CoreReactive.App {
+        const directionRtl=CoreConfig.Settings.DirectionRtl.observable();
+        const iconContent=CoreReactive.App.i({
+            attrs:{"data-part-name":"part-icon"},
+            styles:{outline:"none"},
+            className:["d-block"],
+            stylesBind:CoreObservable.App.computed((box:string)=>({cursor:"pointer",margin:"auto",width:box,height:box,lineHeight:box}),[controlSize],this.getScope()),
+            on:{click:(event:Event)=>{event.preventDefault();onClick();}},
+            children:[icon],
+        });
+        const iconStructure=CoreReactive.App.component("structure",{
+            attrs:{"data-part-name":"part-structure"},
+            className:["show"],
+            styles:{display:"block",width:"100%"},
+            stylesBind:{prop_structureStyles:{height:"100%"}},
+            children:[iconContent],
+        });
+        return CoreReactive.App.component("icon",{
+            styles:{display:"block",width:"100%"},
+            stylesBind:{
+                direction:directionRtl.mapBoolean("rtl","ltr"),
+                styles:CoreObservable.App.computed((box:string)=>({width:box,height:box,flex:"0 0 auto",textAlign:"center"}),[controlSize],this.getScope()),
+            },
+            children:[iconStructure],
+        });
+    }
+
     private renderAvailable(attrs:PartAttrDefault,_data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
         return CoreReactive.App.section({attrs:{...attrs},className:["overflow-auto","w-100"],styles:{maxHeight:"220px"},on:{scroll:(event:Event)=>{const el=event.currentTarget as HTMLElement;if(el.scrollTop+el.clientHeight+50>=el.scrollHeight)this.fetchPage(false);}},children:CoreObservable.App.computed((items:AclItem[],selected:AclItem[],loading:boolean)=>[
             ...items.map(item=>{
@@ -226,7 +331,9 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         return CoreObservable.App.computed((items:AclItem[])=>{
             const ids=items.map(i=>i.id);
             if(!this._SELECTED_SCROLLER){
-                this._SELECTED_SCROLLER=new ComponentListSelectedScroller.Component({prop_list:items.map(i=>({id:i.id,title:i.name,canDelete:true})),prop_value:ids} as any,{
+                const runtime=this._MENU_RUNTIME;
+                if(!runtime)return CoreReactive.App.section({attrs:{...attrs},className:["w-100"]});
+                this._SELECTED_SCROLLER=new runtime.ListSelectedScroller.Component({prop_list:items.map(i=>({id:i.id,title:i.name,canDelete:true})),prop_value:ids} as any,{
                     DELETE_ITEM:(_event:Event,args:any)=>this._STAGED.set(this._STAGED.get().filter(item=>item.id!==args?.ID)),
                 } as any);
                 this._CHILDREN.push(this._SELECTED_SCROLLER as any);
@@ -242,11 +349,30 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         const bind=this._COMPONENT_PROPS_BIND;
         const enabled=data?.prop_hasRules??bind.prop_hasRules;
         const rules=data?.prop_listRules??bind.prop_listRules;
-        return CoreObservable.App.conditionWhen([enabled,rules],(status,list)=>!!status&&Array.isArray(list)&&list.length>0,()=>{
-            const validator=new ComponentValidate.Component({prop_listRules:rules as any,prop_msgRules:(data?.prop_msgRules??bind.prop_msgRules) as any,prop_isAbsolute:(data?.prop_isAbsoluteRule??bind.prop_isAbsoluteRule) as any,prop_title:(data?.prop_title??bind.prop_title) as any,prop_value:this._COMMITTED as any} as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+        return CoreObservable.App.conditionWhen([enabled,rules,this._VALIDATE_RUNTIME_READY],(status,list)=>!!status&&Array.isArray(list)&&list.length>0,()=>{
+            const runtime=this._VALIDATE_RUNTIME;
+            if(!runtime){void this.loadValidateRuntime();return null;}
+            if(!this._VALIDATOR)this._VALIDATOR=new runtime.Component({prop_listRules:rules as any,prop_msgRules:(data?.prop_msgRules??bind.prop_msgRules) as any,prop_isAbsolute:(data?.prop_isAbsoluteRule??bind.prop_isAbsoluteRule) as any,prop_title:(data?.prop_title??bind.prop_title) as any,prop_value:this._COMMITTED as any} as any);
+            if(!this._CHILDREN.includes(this._VALIDATOR as any))this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         },()=>null,this.getScope()) as any;
+    }
+
+    private loadValidateRuntime():Promise<InputAclValidateRuntime|null>{
+        if(this._VALIDATE_RUNTIME)return Promise.resolve(this._VALIDATE_RUNTIME);
+        if(this._VALIDATE_RUNTIME_PROMISE)return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE=import("../componentValidate/runtime").then(runtime=>{
+            this._VALIDATE_RUNTIME_PROMISE=null;
+            if(this._DISPOSED)return runtime;
+            this._VALIDATE_RUNTIME=runtime;
+            this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get()+1);
+            return runtime;
+        }).catch(error=>{
+            this._VALIDATE_RUNTIME_PROMISE=null;
+            console.error("ComponentInputAcl could not load validation support",error);
+            return null;
+        });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private connectValue(source:any):void {

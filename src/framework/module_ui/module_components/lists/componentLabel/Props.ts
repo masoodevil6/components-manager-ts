@@ -14,6 +14,9 @@ import type {Interface_ComponentRender} from "@/util_tools";
 import {TooltipDirectionTypes} from "../componentTooltip/Props";
 export {TooltipDirectionTypes} from "../componentTooltip/Props";
 
+const loadColorOptionEditor = () => import("../componentInputColor/runtime")
+    .then((runtime) => runtime.Component as any);
+
 export type LabelGroup = {
     id: string;
     title: string;
@@ -76,6 +79,7 @@ export const Props = {
         name:         Keys.category.components.label.props.labelBackground.name,
         description:  Keys.category.components.label.props.labelBackground.description,
         OptionShow:   true,
+        OptionComponentLazy: loadColorOptionEditor,
         OptionGroup:  PropGroups.appearance,
     }),
 
@@ -181,6 +185,7 @@ export const Props = {
         name:         Keys.category.components.label.props.labelColor.name,
         description:  Keys.category.components.label.props.labelColor.description,
         OptionShow:   true,
+        OptionComponentLazy: loadColorOptionEditor,
         OptionGroup:  PropGroups.appearance,
     }),
 
@@ -208,6 +213,7 @@ export const Props = {
         name:         Keys.category.components.label.props.labelTooltipBackground.name,
         description:  Keys.category.components.label.props.labelTooltipBackground.description,
         OptionShow:   true,
+        OptionComponentLazy: loadColorOptionEditor,
         OptionGroup:  PropGroups.tooltip,
     }),
 
@@ -218,6 +224,7 @@ export const Props = {
         name:         Keys.category.components.label.props.labelTooltipColor.name,
         description:  Keys.category.components.label.props.labelTooltipColor.description,
         OptionShow:   true,
+        OptionComponentLazy: loadColorOptionEditor,
         OptionGroup:  PropGroups.tooltip,
     }),
 

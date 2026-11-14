@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig     from "@/core_configs";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
-import * as UiIcons        from "@/ui_icons";
 // --------------------------------
 import {ComponentCollapseBase}  from "./ComponentCollapseBase";
 import {createCollapseStep}    from "./Step";
@@ -15,7 +14,9 @@ import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 // --------------------------------
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon   from "../componentIcon/runtime";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
+import {Definition as ArrowChevronUpIcon} from "../../../module_icons/src/arrowChevronUp/Definition";
+import {Definition as ArrowChevronDownIcon} from "../../../module_icons/src/arrowChevronDown/Definition";
 import type {MenuMoreEntry} from "../componentMenuMore/Props";
 
 type ComponentMenuMoreRuntime = typeof import("../componentMenuMore/runtime");
@@ -308,19 +309,22 @@ export class ComponentCollapse extends ComponentCollapseBase<ReturnType<typeof c
             this.getScope(),
         );
 
+        const sizeName = CoreConfig.Settings.SizeName.observable();
+        const language = CoreConfig.Settings.Language.observable();
+        const primaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1);
+        const secondaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1);
+
         return CoreObservable.App.computed(
-            (iconSource, styles) => {
+            (iconSource, styles, size: any, _language: any) => {
                 if (iconSource == null) return this.renderEmptyContent(attrsDefault);
-                return new ComponentIcon.Component({
-                    prop_icon:       UiIcons.CreateIcon(iconSource as any, {
-                        primaryColor:   UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
-                        secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                    }),
-                    prop_iconClass:  prop_collapseIconClass as any,
-                    prop_iconStyles: styles,
-                }, {}).getReactiveElement() as CoreReactive.App;
+                const icon = createInlineIconSvg(iconSource as any, {size, primaryColor, secondaryColor});
+                return renderInlineIcon(icon as any, {
+                    attrs: {"data-part-name": "part-component"},
+                    iconClassBind: [prop_collapseIconClass],
+                    iconStyles: styles,
+                });
             },
-            [prop_collapseIcon, iconStylesMerged],
+            [prop_collapseIcon, iconStylesMerged, sizeName, language],
             this.getScope(),
         ) as any;
     }
@@ -516,17 +520,15 @@ export class ComponentCollapse extends ComponentCollapseBase<ReturnType<typeof c
         const prop_collapseBodyIsOpen  = data?.["prop_collapseBodyIsOpen"]  ?? bind.prop_collapseBodyIsOpen;
 
         const arrowIcon = CoreObservable.App.computed(
-            (isOpen: boolean) => {
-                const src = isOpen
-                    ? UiIcons.Src.ArrowChevronUp.Definition
-                    : UiIcons.Src.ArrowChevronDown.Definition;
-                return UiIcons.CreateIcon(src, {
+            (isOpen: boolean, _language: any) => createInlineIconSvg(
+                isOpen ? ArrowChevronUpIcon : ArrowChevronDownIcon,
+                {
                     size: UtilConst.Sizes.L,
                     primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
                     secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                });
-            },
-            [prop_collapseBodyIsOpen],
+                },
+            ),
+            [prop_collapseBodyIsOpen, CoreConfig.Settings.Language.observable()],
             this.getScope(),
         );
 
@@ -549,11 +551,11 @@ export class ComponentCollapse extends ComponentCollapseBase<ReturnType<typeof c
         );
 
         return CoreObservable.App.computed(
-            (icon: any, styles: any) => new ComponentIcon.Component({
-                prop_icon:       icon,
-                prop_iconClass:  prop_collapseArrowClass as any,
-                prop_iconStyles: styles,
-            }, {}).getReactiveElement() as CoreReactive.App,
+            (icon: any, styles: any) => renderInlineIcon(icon as any, {
+                attrs: {"data-part-name": "part-component"},
+                iconClassBind: [prop_collapseArrowClass],
+                iconStyles: styles,
+            }),
             [arrowIcon, arrowPositionStyles],
             this.getScope(),
         ) as any;

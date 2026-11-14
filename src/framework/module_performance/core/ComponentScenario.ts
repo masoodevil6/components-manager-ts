@@ -1,6 +1,7 @@
 export interface ComponentScenarioInstance {
     element: HTMLElement;
     run(): void;
+    runAfterReady?(): void;
     waitForReady?(): void | Promise<void>;
     validate(): void;
     dispose(): void;
@@ -60,6 +61,11 @@ export async function runComponentScenario(scenario: ComponentScenario, host: HT
             instance.run();
             operationTime = performance.now() - start;
             await instance.waitForReady?.();
+            if (instance.runAfterReady) {
+                start = performance.now();
+                instance.runAfterReady();
+                operationTime = performance.now() - start;
+            }
             instance.validate();
             domElements = 1 + instance.element.querySelectorAll("*").length;
             visibleNodes = instance.countVisibleNodes?.() ?? null;

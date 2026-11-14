@@ -4,14 +4,6 @@ import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import * as UiIcons from "@/ui_icons";
-import {EditorState, Compartment, StateEffect} from "@codemirror/state";
-import {defaultKeymap, history, historyKeymap} from "@codemirror/commands";
-import {bracketMatching, defaultHighlightStyle, foldAll, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting, unfoldAll} from "@codemirror/language";
-import {json} from "@codemirror/lang-json";
-import {closeBrackets, closeBracketsKeymap} from "@codemirror/autocomplete";
-import {Decoration, EditorView, ViewPlugin, drawSelection, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, placeholder as codeMirrorPlaceholder} from "@codemirror/view";
-import {SearchQuery} from "@codemirror/search";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputJsonBase} from "./ComponentInputJsonBase";
 import type {PropsConfigType} from "./Props";
@@ -20,72 +12,50 @@ import type {MethodsConfigType} from "./Methods";
 import {createInputJsonStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentJsonTree from "../componentJsonTree/runtime";
+import {Props as LabelProps} from "../componentLabel/Props";
 import type {JsonValue} from "../componentJsonTree/Types";
-import * as ComponentErrorIsEmpty from "../componentErrorIsEmpty/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
+import type {MethodsConfigType as JsonTreeMethodsConfigType} from "../componentJsonTree/runtime";
 import {Keys} from "../../../module_categories/languages/keys/components/inputJson";
 
 type ParseResult = {valid: true; value: JsonValue; error: null} | {valid: false; value: undefined; error: string};
 type DisposableChild = {dispose?: () => void; disposeStep?: () => void};
-
-const EDITOR_SEARCH_QUERY_EFFECT = StateEffect.define<string>();
-
-function createEditorSearchHighlighter(): any {
-    return ViewPlugin.fromClass(class {
-        private _QUERY = "";
-        decorations = Decoration.none;
-
-        constructor(view: EditorView) {
-            this.decorations = this.createDecorations(view);
-        }
-
-        update(update: any): void {
-            let queryChanged = false;
-            for (const transaction of update.transactions) {
-                for (const effect of transaction.effects) {
-                    if (!effect.is(EDITOR_SEARCH_QUERY_EFFECT)) continue;
-                    this._QUERY = effect.value;
-                    queryChanged = true;
-                }
-            }
-            if (queryChanged || update.docChanged || update.viewportChanged) {
-                this.decorations = this.createDecorations(update.view);
-            }
-        }
-
-        private createDecorations(view: EditorView): any {
-            if (!this._QUERY) return Decoration.none;
-            const query = new SearchQuery({search: this._QUERY, caseSensitive: false, literal: true});
-            const matches: any[] = [];
-            for (const range of view.visibleRanges) {
-                const cursor = query.getCursor(view.state, range.from, range.to);
-                let match = cursor.next();
-                while (!match.done) {
-                    matches.push(Decoration.mark({class: "cm-input-json-search-match"}).range(match.value.from, match.value.to));
-                    match = cursor.next();
-                }
-            }
-            return matches.length ? Decoration.set(matches, true) : Decoration.none;
-        }
-    }, {decorations: (plugin) => plugin.decorations});
-}
+type JsonTreeRuntime = typeof import("../componentJsonTree/runtime");
+type JsonTreeInstance = InstanceType<JsonTreeRuntime["Component"]>;
+type JsonEditorInstance = import("./EditorRuntime").JsonEditorInstance;
+type JsonEditorTheme = import("./EditorRuntime").JsonEditorTheme;
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputJsonValidateRuntime = typeof import("../componentValidate/runtime");
+type JsonErrorRuntime = typeof import("../componentErrorIsEmpty/runtime");
+type JsonErrorInstance = InstanceType<JsonErrorRuntime["Component"]>;
+type JsonLabelRuntime = typeof import("../componentLabel/runtime");
+type JsonLabelInstance = InstanceType<JsonLabelRuntime["Component"]>;
 
 export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof createInputJsonStep>>{
-    private _EDITOR: EditorView | null = null;
+    private _EDITOR: JsonEditorInstance | null = null;
+    private _EDITOR_FALLBACK: HTMLTextAreaElement | null = null;
+    private _EDITOR_RUNTIME_PROMISE: Promise<unknown> | null = null;
+    private _EDITOR_RUNTIME_REQUESTED = false;
     private _EDITOR_ALL_FOLDED = false;
-    private readonly _READ_ONLY_COMPARTMENT = new Compartment();
-    private readonly _PLACEHOLDER_COMPARTMENT = new Compartment();
-    private readonly _THEME_COMPARTMENT = new Compartment();
-    private _APPLYING_EXTERNAL_VALUE = false;
-    private _JSON_TREE: InstanceType<typeof ComponentJsonTree.Component> | null = null;
-    private _JSON_ERROR: InstanceType<typeof ComponentErrorIsEmpty.Component> | null = null;
+    private _EDITOR_SEARCH_QUERY = "";
+    private _VALIDATE_RUNTIME: InputJsonValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputJsonValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _JSON_ERROR_RUNTIME: JsonErrorRuntime | null = null;
+    private _JSON_ERROR_RUNTIME_PROMISE: Promise<JsonErrorRuntime | null> | null = null;
+    private readonly _JSON_ERROR_RUNTIME_READY = new CoreObservable.App(0);
+    private _LABEL_RUNTIME: JsonLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<JsonLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
+    private _LABEL_COMPONENT: JsonLabelInstance | null = null;
+    private _JSON_TREE: JsonTreeInstance | null = null;
+    private _JSON_TREE_RUNTIME: JsonTreeRuntime | null = null;
+    private _JSON_TREE_RUNTIME_PROMISE: Promise<JsonTreeRuntime> | null = null;
+    private _JSON_TREE_RUNTIME_REQUESTED = false;
+    private readonly _JSON_PREVIEW_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private _JSON_ERROR: JsonErrorInstance | null = null;
     private _HEADER_CONTAINER: CoreReactive.App | null = null;
     private _PARSE_RESULT: CoreObservable.App<ParseResult> | null = null;
-    private _FOLD_ICON_OPEN: InstanceType<typeof ComponentIcon.Component> | null = null;
-    private _FOLD_ICON_CLOSED: InstanceType<typeof ComponentIcon.Component> | null = null;
     private _CHILDREN: DisposableChild[] = [];
     private _DISPOSED = false;
 
@@ -105,13 +75,21 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         this._CHILDREN = [];
         this._EDITOR?.destroy();
         this._EDITOR = null;
+        this._EDITOR_FALLBACK?.remove();
+        this._EDITOR_FALLBACK = null;
+        this._EDITOR_RUNTIME_PROMISE = null;
+        this._EDITOR_RUNTIME_REQUESTED = false;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._VALIDATOR = null;
+        this._JSON_ERROR_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._LABEL_COMPONENT = null;
         this._JSON_TREE = null;
+        this._JSON_TREE_RUNTIME_PROMISE = null;
+        this._JSON_TREE_RUNTIME_REQUESTED = false;
+        this._JSON_PREVIEW_CONTENT.set(null);
         this._JSON_ERROR = null;
         this._HEADER_CONTAINER = null;
-        this.disposeFoldIcon(this._FOLD_ICON_OPEN);
-        this._FOLD_ICON_OPEN = null;
-        this.disposeFoldIcon(this._FOLD_ICON_CLOSED);
-        this._FOLD_ICON_CLOSED = null;
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -120,7 +98,7 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         return CoreReactive.App.section({
             attrs: {...attrsDefault},
             children: [
-                this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+                this.executeSchemaPart(Schemas.LABEL.part, {}),
                 this.executeSchemaPart(Schemas.FORM.part, {}),
                 this.executeSchemaPart(Schemas.VALIDATE.part, {}),
             ],
@@ -131,7 +109,7 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case Schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.HEADER.part: return this.renderHeader(attrsDefault, data);
             case Schemas.EDITOR.part: return this.renderEditor(attrsDefault, data);
@@ -241,17 +219,38 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
             },
             styles: {display: "block", flex: "0 0 50%", width: "50%", height: "100%", minWidth: "0", minHeight: "0", overflow: "hidden"},
         });
-        const readOnlyValue = Boolean(disabled.get());
-        const placeholderValue = placeholder.get() || "";
-        this._FOLD_ICON_OPEN ??= this.createFoldIcon(UiIcons.Src.ArrowChevronDown.Definition);
-        this._FOLD_ICON_CLOSED ??= this.createFoldIcon(UiIcons.Src.ArrowChevronRight.Definition);
-        const createTheme = (): any => {
+        const hostElement = host.getElement() as HTMLElement;
+        const fallback = document.createElement("textarea");
+        fallback.value = value.get() ?? "";
+        fallback.disabled = Boolean(disabled.get());
+        fallback.placeholder = placeholder.get() || "";
+        fallback.setAttribute("aria-label", CoreLanguage.App.translate(Keys.category.components.inputJson.texts.editorTitle).get());
+        fallback.spellcheck = false;
+        Object.assign(fallback.style, {
+            display: "block",
+            width: "100%",
+            height: "100%",
+            minWidth: "0",
+            minHeight: "0",
+            boxSizing: "border-box",
+            resize: "none",
+            overflow: "auto",
+            border: "0",
+            outline: "none",
+            whiteSpace: "pre",
+            lineHeight: "1.5",
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        });
+        fallback.addEventListener("input", (event) => this.handleInputChange(event, fallback.value));
+        hostElement.append(fallback);
+        this._EDITOR_FALLBACK = fallback;
+        const createTheme = (): {theme: JsonEditorTheme; dark: boolean} => {
             const isDark = Boolean(isDarkTheme.get());
             const foregroundColor = UtilStyle.Css_Color(
                 isDark ? UtilConst.ColorMain.SHAN : UtilConst.ColorMain.PRIMARY,
                 UtilConst.ColorGrad.GRADE_1,
             );
-            return EditorView.theme({
+            return {dark: isDark, theme: {
                 "&": {
                     height: "100%",
                     color: foregroundColor,
@@ -268,48 +267,34 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
                     backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_4),
                     borderRadius: "2px",
                 },
-            }, {dark: isDark});
+            }};
         };
-        const updateTheme = () => this.reconfigure(this._THEME_COMPARTMENT, createTheme());
-        this._EDITOR = new EditorView({
-            state: EditorState.create({
-                doc: value.get() ?? "",
-                extensions: [
-                    lineNumbers(),
-                    highlightActiveLineGutter(),
-                    highlightSpecialChars(),
-                    history(),
-                    drawSelection(),
-                    indentOnInput(),
-                    syntaxHighlighting(defaultHighlightStyle, {fallback: true}),
-                    bracketMatching(),
-                    closeBrackets(),
-                    foldGutter({markerDOM: (open) => this.createFoldMarkerDOM(open)}),
-                    highlightActiveLine(),
-                    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap]),
-                    json(),
-                    createEditorSearchHighlighter(),
-                    this._READ_ONLY_COMPARTMENT.of([EditorState.readOnly.of(readOnlyValue), EditorView.editable.of(!readOnlyValue)]),
-                    this._PLACEHOLDER_COMPARTMENT.of(placeholderValue ? codeMirrorPlaceholder(placeholderValue) : []),
-                    this._THEME_COMPARTMENT.of(createTheme()),
-                    EditorView.updateListener.of((update) => {
-                        if (!update.docChanged || this._APPLYING_EXTERNAL_VALUE || this._DISPOSED) return;
-                        this.handleInputChange(new Event("change"), update.state.doc.toString());
-                    }),
-                ],
-            }),
-            parent: host.getElement() as HTMLElement,
-        });
-
-        value.subscribe((nextValue) => this.applyExternalValue(nextValue), this.getScope());
-        disabled.subscribe((nextDisabled) => this.reconfigure(
-            this._READ_ONLY_COMPARTMENT,
-            [EditorState.readOnly.of(Boolean(nextDisabled)), EditorView.editable.of(!nextDisabled)],
-        ), this.getScope());
-        placeholder.subscribe((nextPlaceholder) => this.reconfigure(
-            this._PLACEHOLDER_COMPARTMENT,
-            nextPlaceholder ? codeMirrorPlaceholder(String(nextPlaceholder)) : [],
-        ), this.getScope());
+        const updateFallbackTheme = () => {
+            const {theme} = createTheme();
+            const root = theme["&"];
+            fallback.style.color = root.color;
+            fallback.style.backgroundColor = root.backgroundColor;
+            fallback.style.fontSize = root.fontSize;
+            fallback.style.padding = theme[".cm-content"].padding;
+        };
+        const updateTheme = () => {
+            updateFallbackTheme();
+            const nextTheme = createTheme();
+            this._EDITOR?.setTheme(nextTheme.theme, nextTheme.dark);
+        };
+        value.subscribe((nextValue) => {
+            const next = nextValue ?? "";
+            if (this._EDITOR) this._EDITOR.applyExternalValue(next);
+            else if (fallback.value !== next) fallback.value = next;
+        }, this.getScope());
+        disabled.subscribe((nextDisabled) => {
+            fallback.disabled = Boolean(nextDisabled);
+            this._EDITOR?.setReadOnly(Boolean(nextDisabled));
+        }, this.getScope());
+        placeholder.subscribe((nextPlaceholder) => {
+            fallback.placeholder = String(nextPlaceholder ?? "");
+            this._EDITOR?.setPlaceholder(fallback.placeholder);
+        }, this.getScope());
         sizeName.subscribe(updateTheme, this.getScope());
         numbersBackgroundColor.subscribe(updateTheme, this.getScope());
         numbersColor.subscribe(updateTheme, this.getScope());
@@ -318,26 +303,56 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         themeLightBackgroundColor.subscribe(updateTheme, this.getScope());
         themeDarkBackgroundColor.subscribe(updateTheme, this.getScope());
         isDarkTheme.subscribe(updateTheme, this.getScope());
+        updateFallbackTheme();
 
+        const loadEditor = () => {
+            if (this._DISPOSED || this._EDITOR_RUNTIME_REQUESTED) return;
+            this._EDITOR_RUNTIME_REQUESTED = true;
+            this._EDITOR_RUNTIME_PROMISE = import("./EditorRuntime")
+                .then(({createJsonEditor}) => {
+                    if (this._DISPOSED) return;
+                    const fallbackWasFocused = document.activeElement === this._EDITOR_FALLBACK;
+                    const selectionStart = this._EDITOR_FALLBACK?.selectionStart ?? 0;
+                    const selectionEnd = this._EDITOR_FALLBACK?.selectionEnd ?? selectionStart;
+                    const selectionDirection = this._EDITOR_FALLBACK?.selectionDirection;
+                    const currentTheme = createTheme();
+                    this._EDITOR = createJsonEditor({
+                        parent: hostElement,
+                        value: value.get() ?? "",
+                        readOnly: Boolean(disabled.get()),
+                        placeholder: String(placeholder.get() ?? ""),
+                        theme: currentTheme.theme,
+                        dark: currentTheme.dark,
+                        markerDOM: (open) => this.createFoldMarkerDOM(open),
+                        onChange: (nextValue) => {
+                            if (!this._DISPOSED) this.handleInputChange(new Event("change"), nextValue);
+                        },
+                    });
+                    this._EDITOR_FALLBACK?.remove();
+                    this._EDITOR_FALLBACK = null;
+                    if (this._EDITOR_ALL_FOLDED || this._EDITOR_SEARCH_QUERY) {
+                        this._EDITOR.applySearch(this._EDITOR_SEARCH_QUERY, this._EDITOR_ALL_FOLDED);
+                    }
+                    if (fallbackWasFocused) {
+                        const anchor = selectionDirection === "backward" ? selectionEnd : selectionStart;
+                        const head = selectionDirection === "backward" ? selectionStart : selectionEnd;
+                        this._EDITOR.view.dispatch({selection: {anchor, head}});
+                        this._EDITOR.view.focus();
+                    }
+                })
+                .catch((error) => {
+                    this._EDITOR_RUNTIME_PROMISE = null;
+                    this._EDITOR_RUNTIME_REQUESTED = false;
+                    if (!this._DISPOSED) console.error("ComponentInputJson could not load its editor runtime", error);
+                });
+        };
+        fallback.addEventListener("focus", loadEditor);
         const resolvedName = (name as any)?.get?.() ?? name ?? "";
         host.getElement().setAttribute("data-name", String(resolvedName));
         return host;
     }
 
-    private createFoldIcon(definition: UiIcons.IIconDefinition): InstanceType<typeof ComponentIcon.Component> {
-        const color = UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1);
-        return new ComponentIcon.Component({
-            prop_icon: UiIcons.CreateIcon(definition, {size: 14, primaryColor: color}),
-            prop_iconClass: ["d-flex", "align-items-center", "justify-content-center"],
-            prop_iconStyles: {display: "flex", width: "100%", height: "100%", pointerEvents: "none"},
-            prop_structureStyles: {display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center"},
-            styles: {display: "inline-flex", width: "14px", height: "14px", flex: "0 0 14px", alignItems: "center", justifyContent: "center"},
-        } as any);
-    }
-
     private createFoldMarkerDOM(open: boolean): HTMLElement {
-        const component = open ? this._FOLD_ICON_OPEN : this._FOLD_ICON_CLOSED;
-        const sourceSvg = (component?.getElement() as HTMLElement | undefined)?.querySelector("svg");
         const marker = document.createElement("span");
         const title = open ? "Fold line" : "Unfold line";
 
@@ -349,58 +364,68 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         marker.style.height = "100%";
         marker.style.alignItems = "center";
         marker.style.justifyContent = "center";
-
-        if (sourceSvg) {
-            const svg = sourceSvg.cloneNode(true) as SVGSVGElement;
-            svg.removeAttribute("role");
-            svg.removeAttribute("aria-label");
-            svg.setAttribute("aria-hidden", "true");
-            svg.setAttribute("focusable", "false");
-            svg.style.display = "block";
-            svg.style.width = "14px";
-            svg.style.height = "14px";
-            svg.style.pointerEvents = "none";
-            marker.append(svg);
-        }
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("width", "14");
+        svg.setAttribute("height", "14");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        svg.style.display = "block";
+        svg.style.width = "14px";
+        svg.style.height = "14px";
+        svg.style.pointerEvents = "none";
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", open ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6");
+        path.setAttribute("stroke", UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1));
+        path.setAttribute("stroke-width", String(UtilStyle.Css_IconStrokeWidth(14, 24, 24)));
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        svg.append(path);
+        marker.append(svg);
 
         return marker;
     }
 
-    private disposeFoldIcon(icon: InstanceType<typeof ComponentIcon.Component> | null): void {
-        if (!icon) return;
-        icon.disposeStep();
-        icon.getScope().dispose();
-    }
-
     private renderParseError(attrs: PartAttrDefault): CoreReactive.App {
         const result = this.getParseResult();
-        const title = CoreObservable.App.computed((parsed: ParseResult) => {
-            if (parsed.valid) return "";
-            const heading = CoreLanguage.App.translate(Keys.category.components.inputJson.texts.invalidJson).get();
-            return `${heading}: ${parsed.error}`;
-        }, [result], this.getScope());
-        this._JSON_ERROR = new ComponentErrorIsEmpty.Component({
-            prop_title: title as any,
-            prop_titleColor: "var(--errorColor1)",
-            prop_titleStyles: {whiteSpace: "normal", overflowWrap: "anywhere"},
-            prop_btnHas: false,
-            prop_borderClass: [],
-            prop_borderColor: null,
-            prop_borderStyles: {
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxSizing: "border-box",
-                border: "0",
-                backgroundColor: "transparent",
-                padding: "0",
-            },
-            styles: {display: "block", width: "100%", height: "100%", minWidth: "0", minHeight: "0"},
-            prop_structureStyles: {display: "block", width: "100%", height: "100%", minWidth: "0", minHeight: "0"},
-        } as any);
-        this._CHILDREN.push(this._JSON_ERROR as any);
+        const errorContent = CoreObservable.App.conditionWhen([result, this._JSON_ERROR_RUNTIME_READY], (parsed: ParseResult) => !parsed.valid, () => {
+            const runtime = this._JSON_ERROR_RUNTIME;
+            if (!runtime) {
+                void this.loadJsonErrorRuntime();
+                return null;
+            }
+            if (!this._JSON_ERROR) {
+                const title = CoreObservable.App.computed((parsed: ParseResult) => {
+                    if (parsed.valid) return "";
+                    const heading = CoreLanguage.App.translate(Keys.category.components.inputJson.texts.invalidJson).get();
+                    return `${heading}: ${parsed.error}`;
+                }, [result], this.getScope());
+                this._JSON_ERROR = new runtime.Component({
+                    prop_title: title as any,
+                    prop_titleColor: "var(--errorColor1)",
+                    prop_titleStyles: {whiteSpace: "normal", overflowWrap: "anywhere"},
+                    prop_btnHas: false,
+                    prop_borderClass: [],
+                    prop_borderColor: null,
+                    prop_borderStyles: {
+                        width: "100%",
+                        height: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxSizing: "border-box",
+                        border: "0",
+                        backgroundColor: "transparent",
+                        padding: "0",
+                    },
+                    styles: {display: "block", width: "100%", height: "100%", minWidth: "0", minHeight: "0"},
+                    prop_structureStyles: {display: "block", width: "100%", height: "100%", minWidth: "0", minHeight: "0"},
+                } as any);
+                this._CHILDREN.push(this._JSON_ERROR as any);
+            }
+            return this._JSON_ERROR.getReactiveElement() as CoreReactive.App;
+        }, () => null, this.getScope()) as any;
         const errorStyles = CoreObservable.App.computed((parsed: ParseResult) => parsed.valid
             ? {display: "none"}
             : {display: "flex", width: "100%", height: "100%", minWidth: "0", minHeight: "0", alignItems: "center", justifyContent: "center", boxSizing: "border-box"},
@@ -408,29 +433,41 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         return CoreReactive.App.section({
             attrs: {...attrs, role: "alert", "aria-live": "polite"},
             stylesBind: errorStyles,
-            children: [this._JSON_ERROR.getReactiveElement() as CoreReactive.App],
+            children: [errorContent],
         });
+    }
+
+    private loadJsonErrorRuntime(): Promise<JsonErrorRuntime | null> {
+        if (this._JSON_ERROR_RUNTIME) return Promise.resolve(this._JSON_ERROR_RUNTIME);
+        if (this._JSON_ERROR_RUNTIME_PROMISE) return this._JSON_ERROR_RUNTIME_PROMISE;
+        this._JSON_ERROR_RUNTIME_PROMISE = import("../componentErrorIsEmpty/runtime")
+            .then((runtime) => {
+                this._JSON_ERROR_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._JSON_ERROR_RUNTIME = runtime;
+                this._JSON_ERROR_RUNTIME_READY.set(this._JSON_ERROR_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._JSON_ERROR_RUNTIME_PROMISE = null;
+                console.error("ComponentInputJson could not load its parse-error display", error);
+                return null;
+            });
+        return this._JSON_ERROR_RUNTIME_PROMISE;
     }
 
     private renderJsonPreview(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
         const parsedValue = CoreObservable.App.computed((parsed: ParseResult) => parsed.valid ? parsed.value : undefined, [this.getParseResult()], this.getScope());
-        this._JSON_TREE = new ComponentJsonTree.Component({
-            prop_data: parsedValue as any,
-            prop_initialExpandDepth: 2,
-            prop_showSearch: true,
-            prop_showExpandControls: true,
-            prop_showCopyButton: true,
-            styles: {display: "block", width: "100%", height: "100%", minWidth: "0", minHeight: "0", overflow: "hidden"},
-            prop_structureStyles: {width: "100%", height: "100%", minWidth: "0", minHeight: "0"},
-        } as any, {
-            SEARCH_CHANGE: (_event, args) => this.applyEditorSearch(String(args?.QUERY ?? "")),
-            EXPAND_ALL: () => this.expandCodeEditor(),
-            COLLAPSE_ALL: () => this.collapseCodeEditor(),
-        } as ComponentJsonTree.MethodsConfigType);
-        this._CHILDREN.push(this._JSON_TREE as any);
-        const treeToolbar = this._JSON_TREE.getToolbarElement();
-        if (treeToolbar && this._HEADER_CONTAINER) {
-            this._HEADER_CONTAINER.getElement().append(treeToolbar);
+        if (!this._JSON_TREE_RUNTIME && !this._JSON_TREE_RUNTIME_REQUESTED) {
+            this._JSON_TREE_RUNTIME_REQUESTED = true;
+            const load = () => {
+                if (this._DISPOSED) return;
+                void this.loadJsonTreeRuntime(parsedValue).catch((error) => {
+                    if (!this._DISPOSED) console.error("ComponentInputJson could not load its preview runtime", error);
+                });
+            };
+            if (typeof requestAnimationFrame === "function") requestAnimationFrame(load);
+            else queueMicrotask(load);
         }
         const treeStyles = CoreObservable.App.computed((parsed: ParseResult) => ({
             display: parsed.valid ? "block" : "none",
@@ -444,8 +481,43 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         return CoreReactive.App.section({
             attrs: {...attrs},
             stylesBind: treeStyles,
-            children: [this._JSON_TREE.getReactiveElement() as CoreReactive.App],
+            children: [this._JSON_PREVIEW_CONTENT],
         });
+    }
+
+    private loadJsonTreeRuntime(parsedValue: CoreObservable.App<any>): Promise<JsonTreeRuntime> {
+        if (this._JSON_TREE_RUNTIME) return Promise.resolve(this._JSON_TREE_RUNTIME);
+        if (!this._JSON_TREE_RUNTIME_PROMISE) {
+            this._JSON_TREE_RUNTIME_PROMISE = import("../componentJsonTree/runtime")
+                .then((runtime) => {
+                    if (this._DISPOSED) return runtime;
+                    this._JSON_TREE_RUNTIME = runtime;
+                    this._JSON_TREE = new runtime.Component({
+                        prop_data: parsedValue as any,
+                        prop_initialExpandDepth: 2,
+                        prop_showSearch: true,
+                        prop_showExpandControls: true,
+                        prop_showCopyButton: true,
+                        styles: {display: "block", width: "100%", height: "100%", minWidth: "0", minHeight: "0", overflow: "hidden"},
+                        prop_structureStyles: {width: "100%", height: "100%", minWidth: "0", minHeight: "0"},
+                    } as any, {
+                        SEARCH_CHANGE: (_event, args) => this.applyEditorSearch(String(args?.QUERY ?? "")),
+                        EXPAND_ALL: () => this.expandCodeEditor(),
+                        COLLAPSE_ALL: () => this.collapseCodeEditor(),
+                    } as JsonTreeMethodsConfigType);
+                    this._CHILDREN.push(this._JSON_TREE as any);
+                    const treeToolbar = this._JSON_TREE.getToolbarElement();
+                    if (treeToolbar && this._HEADER_CONTAINER) this._HEADER_CONTAINER.getElement().append(treeToolbar);
+                    this._JSON_PREVIEW_CONTENT.set(this._JSON_TREE.getReactiveElement() as CoreReactive.App);
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._JSON_TREE_RUNTIME_PROMISE = null;
+                    this._JSON_TREE_RUNTIME_REQUESTED = false;
+                    throw error;
+                });
+        }
+        return this._JSON_TREE_RUNTIME_PROMISE;
     }
 
     private renderLabel(data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -453,16 +525,42 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         const labelTitle = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const tooltipDescription = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
         const show = data?.prop_labelShow ?? bind.prop_labelShow;
-        return CoreObservable.App.conditionWhen([show, labelTitle, tooltipDescription], (isShown, title, description) =>
+        return CoreObservable.App.conditionWhen([show, labelTitle, tooltipDescription, this._LABEL_RUNTIME_READY], (isShown, title, description) =>
             !!isShown && ((title != null && title !== "") || (description != null && description !== "")), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const labelProps: Record<string, any> = {};
-            for (const propName of Object.keys(ComponentLabelTrait.props)) labelProps[propName] = data?.[propName] ?? bind[propName];
+            for (const propName of Object.keys(LabelProps)) labelProps[propName] = data?.[propName] ?? bind[propName];
             labelProps.classList = ["d-block"];
             labelProps.styles = {marginBlockEnd: UtilStyle.Css_Margin(CoreConfig.Settings.SizeName.get())};
-            const label = ComponentLabelTrait.createLabel(labelProps, {CLICK: () => this.focusEditor()});
-            this._CHILDREN.push(label as any);
-            return label.getReactiveElement() as CoreReactive.App;
+            if (!this._LABEL_COMPONENT) {
+                this._LABEL_COMPONENT = new runtime.Component(labelProps, {CLICK: () => this.focusEditor()} as any);
+                this._CHILDREN.push(this._LABEL_COMPONENT as any);
+            }
+            return this._LABEL_COMPONENT.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<JsonLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                console.error("ComponentInputJson could not load its label runtime", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private renderValidate(data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -473,8 +571,13 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
         const absolute = data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule;
         const messages = data?.prop_msgRules ?? bind.prop_msgRules;
         const value = data?.prop_value ?? bind.prop_value;
-        return CoreObservable.App.conditionWhen([enabled, rules], (isEnabled, list) => !!isEnabled && Array.isArray(list) && list.length > 0, () => {
-            const validator = new ComponentValidate.Component({
+        return CoreObservable.App.conditionWhen([enabled, rules, this._VALIDATE_RUNTIME_READY], (isEnabled, list) => !!isEnabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({
                 prop_listRules: rules as any,
                 prop_msgRules: messages as any,
                 prop_isAbsolute: absolute as any,
@@ -482,9 +585,28 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
                 prop_value: value as any,
                 prop_referenceComponent: this,
             } as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadValidateRuntime(): Promise<InputJsonValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputJson could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private handleInputChange(event: Event, value: string): void {
@@ -517,69 +639,25 @@ export class ComponentInputJson extends ComponentInputJsonBase<ReturnType<typeof
     }
 
     private focusEditor(): void {
-        this._EDITOR?.focus();
+        if (this._EDITOR) this._EDITOR.view.focus();
+        else this._EDITOR_FALLBACK?.focus();
     }
 
     private applyEditorSearch(value: string): void {
-        const editor = this._EDITOR;
-        if (!editor || this._DISPOSED) return;
-        const searchText = value.trim();
-
-        if (searchText) unfoldAll(editor);
-        else if (this._EDITOR_ALL_FOLDED) foldAll(editor);
-
-        const effects: any[] = [EDITOR_SEARCH_QUERY_EFFECT.of(searchText)];
-        if (searchText) {
-            const cursor = new SearchQuery({search: searchText, caseSensitive: false, literal: true}).getCursor(editor.state);
-            const firstMatch = cursor.next();
-            if (!firstMatch.done) effects.push(EditorView.scrollIntoView(firstMatch.value.from, {y: "center"}));
-        }
-        editor.dispatch({effects});
+        if (this._DISPOSED) return;
+        this._EDITOR_SEARCH_QUERY = value.trim();
+        this._EDITOR?.applySearch(this._EDITOR_SEARCH_QUERY, this._EDITOR_ALL_FOLDED);
     }
 
     private expandCodeEditor(): void {
-        if (!this._EDITOR || this._DISPOSED) return;
+        if (this._DISPOSED) return;
         this._EDITOR_ALL_FOLDED = false;
-        unfoldAll(this._EDITOR);
+        this._EDITOR?.expandAll();
     }
 
     private collapseCodeEditor(): void {
-        if (!this._EDITOR || this._DISPOSED) return;
+        if (this._DISPOSED) return;
         this._EDITOR_ALL_FOLDED = true;
-        foldAll(this._EDITOR);
-    }
-
-    private reconfigure(compartment: Compartment, extension: any): void {
-        if (!this._EDITOR || this._DISPOSED) return;
-        this._EDITOR.dispatch({effects: compartment.reconfigure(extension)});
-    }
-
-    private applyExternalValue(rawValue: string | null | undefined): void {
-        const view = this._EDITOR;
-        const nextValue = rawValue ?? "";
-        if (!view || view.state.doc.toString() === nextValue) return;
-
-        const previous = view.state.doc.toString();
-        let prefix = 0;
-        const sharedLimit = Math.min(previous.length, nextValue.length);
-        while (prefix < sharedLimit && previous[prefix] === nextValue[prefix]) prefix++;
-
-        let suffix = 0;
-        while (
-            suffix < previous.length - prefix &&
-            suffix < nextValue.length - prefix &&
-            previous[previous.length - suffix - 1] === nextValue[nextValue.length - suffix - 1]
-        ) suffix++;
-
-        this._APPLYING_EXTERNAL_VALUE = true;
-        try {
-            view.dispatch({changes: {
-                from: prefix,
-                to: previous.length - suffix,
-                insert: nextValue.slice(prefix, nextValue.length - suffix),
-            }});
-        } finally {
-            this._APPLYING_EXTERNAL_VALUE = false;
-        }
+        this._EDITOR?.collapseAll();
     }
 }

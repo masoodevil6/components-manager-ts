@@ -1,5 +1,5 @@
 import * as CoreComponents from "@/core_components";
-import {Keys} from "../../../module_categories/languages/keys/components/basic";
+import {Keys} from "../../../module_categories/languages/keys/components/basic/props";
 import type {ExtractPropsType} from "../../tools/type/TypeHelpers";
 // --------------------------------
 

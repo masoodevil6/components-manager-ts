@@ -5,7 +5,6 @@ import * as CoreComponents  from "@/core_components";
 import * as CoreConfig      from "@/core_configs";
 import * as UtilConst        from "@/util_consts";
 import * as UtilStyle        from "@/util_styles";
-import * as UiIcons          from "@/ui_icons";
 // --------------------------------
 import {ComponentListSelectedScrollerBase}      from "./ComponentListSelectedScrollerBase";
 import {Schemas}                                 from "./Schemas";
@@ -19,7 +18,9 @@ import type {MethodsConfigType}                   from "./Methods";
 // --------------------------------
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
 import {BorderTypes}    from "../componentBorder/Props";
-import {ComponentIcon}   from "../componentIcon/ComponentIcon";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as FileWindowCloseIcon} from "../../../module_icons/src/fileWindowClose/Definition";
 
 
 /**
@@ -552,25 +553,20 @@ export class ComponentListSelectedScroller extends ComponentListSelectedScroller
                         cursor: "pointer",
                         ...(iconStyles ?? {}),
                     };
-                    const icon = new ComponentIcon(
-                        {
-                            styles: { width: "auto", flexShrink: "0" },
-                            prop_icon:       UiIcons.CreateIcon(UiIcons.Src.FileWindowClose.Definition, {
-                                size: UtilConst.Sizes.S,
-                                primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                            }),
-                            prop_iconClass:  prop_listIconCloseClass as any,
-                            prop_iconStyles: computedIconStyles as any,
-                        } as any,
-                        {
-                            CLICK: (e: any) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                if (itemId != null && fireDelete) fireDelete(itemId);
-                            },
-                        } as any,
-                    );
-                    return [icon.getReactiveElement()];
+                    const icon = createInlineIconSvg(FileWindowCloseIcon, {
+                        size: UtilConst.Sizes.S,
+                        primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
+                    });
+                    return [renderInlineIcon(icon as any, {
+                        attrs: {"data-part-name": "part-component"},
+                        containerStyles: {width: "auto", flexShrink: "0"},
+                        iconClassBind: [prop_listIconCloseClass as any],
+                        iconStyles: computedIconStyles,
+                        onClick: (event) => {
+                            event.stopPropagation();
+                            if (itemId != null && fireDelete) fireDelete(itemId);
+                        },
+                    })];
                 },
                 [prop_listIconCloseStyles],
                 this.getScope(),

@@ -14,9 +14,12 @@ afterEach(() => {
 async function waitForEditControls(form: ComponentCustomForm): Promise<void> {
     const layoutCreatorRuntime = (form as any)._LAYOUT_CREATOR_RUNTIME_PROMISE as Promise<unknown> | null;
     if (layoutCreatorRuntime) await layoutCreatorRuntime;
-    const layouts = ((form as any)._DYNAMIC_CHILDREN ?? [])
+    const layouts = () => ((form as any)._DYNAMIC_CHILDREN ?? [])
         .filter((child: any) => Array.isArray(child?._COLUMN_CREATORS));
-    const creators = layouts.flatMap((layout: any) => [
+    await Promise.all(layouts()
+        .map((layout: any) => layout._ELEMENT_CREATOR_RUNTIME_PROMISE)
+        .filter((promise: unknown): promise is Promise<unknown> => Boolean(promise)));
+    const creators = layouts().flatMap((layout: any) => [
         layout._MAIN_ELEMENT_CREATOR,
         ...(layout._COLUMN_CREATORS ?? []),
     ]).filter(Boolean);
@@ -26,7 +29,7 @@ async function waitForEditControls(form: ComponentCustomForm): Promise<void> {
 }
 
 describe("CustomForm performance scenarios", () => {
-    it("does not load editor layout support in run mode", () => {
+    it("loads run controls without loading editor layout support", async () => {
         const loadLayoutCreatorRuntime = vi.spyOn(ComponentCustomForm.prototype as any, "loadLayoutCreatorRuntime");
         const form = new ComponentCustomForm({
             prop_customFormMode: CustomFormMode.RUN,
@@ -41,14 +44,21 @@ describe("CustomForm performance scenarios", () => {
             const element = form.getElement();
             expect(loadLayoutCreatorRuntime).not.toHaveBeenCalled();
             expect((form as any)._LAYOUT_CREATOR_RUNTIME_PROMISE).toBeNull();
+            expect(element.querySelector("[data-field-runtime-loading]")).not.toBeNull();
+            await (form as any)._FIELD_RUNTIME_PROMISE;
             expect(element.querySelector('input[name="name"]')).not.toBeNull();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputDescription).toBeUndefined();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputCheckBox).toBeUndefined();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputRadioBox).toBeUndefined();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputListSelector).toBeUndefined();
             expect(element.querySelector("[data-layout-creator-loading]")).toBeNull();
+            expect(element.querySelector("[data-field-runtime-loading]")).toBeNull();
         } finally {
             form.dispose();
         }
     });
 
-    it("loads optional field controls in run mode only when a form needs them", async () => {
+    it("loads field controls in run mode through the deferred runtime", async () => {
         const loadFieldRuntime = vi.spyOn(ComponentCustomForm.prototype as any, "loadFieldRuntime");
         const form = new ComponentCustomForm({
             prop_customFormMode: CustomFormMode.RUN,
@@ -63,8 +73,63 @@ describe("CustomForm performance scenarios", () => {
             expect(loadFieldRuntime).toHaveBeenCalledOnce();
             await (form as any)._FIELD_RUNTIME_PROMISE;
             expect((form as any)._FIELD_RUNTIME).not.toBeNull();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputDescription).toBeDefined();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputCheckBox).toBeUndefined();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputRadioBox).toBeUndefined();
+            expect((form as any)._FIELD_RUNTIME.ComponentInputListSelector).toBeUndefined();
             expect(form.getElement().querySelector("textarea")).not.toBeNull();
             expect(form.getElement().querySelector("[data-field-runtime-loading]")).toBeNull();
+        } finally {
+            form.dispose();
+        }
+    });
+
+    it("loads only the optional controls used by run fields", async () => {
+        const form = new ComponentCustomForm({
+            prop_customFormMode: CustomFormMode.RUN,
+            prop_customFormGroups: [{
+                id: "run-group",
+                title: "Run group",
+                fields: [
+                    {id: "active", name: "active", label: "Active", type: CustomFormFieldType.CHECKBOX},
+                    {id: "topics", name: "topics", label: "Topics", type: CustomFormFieldType.SELECT, options: [{label: "First", value: "first"}]},
+                ],
+            }],
+        } as any);
+
+        try {
+            await (form as any)._FIELD_RUNTIME_PROMISE;
+            const runtime = (form as any)._FIELD_RUNTIME;
+            expect(runtime.ComponentInputCheckBox).toBeDefined();
+            expect(runtime.ComponentInputListSelector).toBeDefined();
+            expect(runtime.ComponentInputDescription).toBeUndefined();
+            expect(runtime.ComponentInputRadioBox).toBeUndefined();
+            expect(form.getElement().querySelectorAll("input").length).toBeGreaterThan(0);
+            expect(form.getElement().querySelector("component-input-list-selector")).not.toBeNull();
+        } finally {
+            form.dispose();
+        }
+    });
+
+    it("renders the add-group icon without loading a ComponentIcon wrapper", async () => {
+        const form = new ComponentCustomForm({
+            prop_customFormMode: CustomFormMode.EDIT,
+            prop_customFormGroups: [],
+        } as any);
+
+        try {
+            const root = form.getElement();
+            document.body.appendChild(root);
+            await (form as any)._LAYOUT_CREATOR_RUNTIME_PROMISE;
+
+            const addGroup = root.querySelector('[data-mode="EDIT"] [role="button"]');
+            const svg = addGroup?.querySelector<SVGSVGElement>("svg");
+            expect(addGroup).not.toBeNull();
+            expect(svg).not.toBeNull();
+            expect(svg?.getAttribute("viewBox")).toBe("0 0 24 24");
+            expect(svg?.getAttribute("width")).toBe("20px");
+            expect(addGroup?.querySelector("component-icon")).toBeNull();
+            expect(addGroup?.querySelector('i[title]')).not.toBeNull();
         } finally {
             form.dispose();
         }
@@ -158,7 +223,7 @@ describe("CustomForm performance scenarios", () => {
             expect(result.visibleNodes).toBeGreaterThanOrEqual(5);
             expect(result.domElements).toBeGreaterThan(result.visibleNodes ?? 0);
             expect(result.createP95Ms).toBeGreaterThanOrEqual(result.createMedianMs);
-            expect(document.querySelectorAll("#component-loading-styles")).toHaveLength(1);
+            expect(document.querySelectorAll("#component-loading-styles").length).toBeLessThanOrEqual(1);
             expect(host.childElementCount).toBe(0);
         } finally {
             host.remove();

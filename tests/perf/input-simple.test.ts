@@ -42,6 +42,10 @@ describe("ComponentInputSimple", () => {
 
         const clearButton = root.querySelector(".component-input-simple-clear");
         expect(clearButton).not.toBeNull();
+        const clearSvg = clearButton?.querySelector<SVGSVGElement>('svg[role="img"]');
+        expect(clearSvg).not.toBeNull();
+        expect(clearSvg?.getAttribute("aria-label")).not.toBeNull();
+        expect(clearSvg?.getAttribute("viewBox")).toBe("0 0 24 24");
         clearButton?.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         expect(input.value).toBe("");
         expect(inputSimple.get("prop_inputValue")).toBeNull();

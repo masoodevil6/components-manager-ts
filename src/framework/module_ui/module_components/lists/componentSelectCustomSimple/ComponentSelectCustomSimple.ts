@@ -4,7 +4,6 @@ import * as CoreComponents from "@/core_components";
 import * as CoreConfig from "@/core_configs";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
-import * as UiIcons from "@/ui_icons";
 import type {ComponentFloatMenu as ComponentFloatMenuType} from "../componentFloatMenu/ComponentFloatMenu";
 type SelectFloatMenuRuntime = typeof import("../componentFloatMenu/lazyRuntime");
 import * as CoreLanguage from "@/core_languages";
@@ -18,17 +17,30 @@ import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {Keys} from "../../../module_categories/languages/keys/components/selectCustomSimple";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentRecyclerView from "../componentRecyclerView/runtime";
+import type * as ComponentRecyclerView from "../componentRecyclerView/runtime";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as ArrowChevronDownIcon} from "../../../module_icons/src/arrowChevronDown/Definition";
+import {Definition as ArrowChevronUpIcon} from "../../../module_icons/src/arrowChevronUp/Definition";
+
+type SelectRecyclerViewRuntime = typeof import("../componentRecyclerView/runtime");
+type SelectInputSimpleRuntime = typeof import("../componentInputSimple/runtime");
 
 export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase<ReturnType<typeof createSelectCustomSimpleStep>>{
     private readonly _IS_OPEN = new CoreObservable.App(false);
     private readonly _SEARCH = new CoreObservable.App("");
     private _BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
-    private _ICON: InstanceType<typeof ComponentIcon.Component> | null = null;
-    private _SEARCH_INPUT: InstanceType<typeof ComponentInputSimple.Component> | null = null;
+    private _SEARCH_INPUT: InstanceType<SelectInputSimpleRuntime["Component"]> | null = null;
+    private _SEARCH_INPUT_RUNTIME: SelectInputSimpleRuntime | null = null;
+    private _SEARCH_INPUT_RUNTIME_PROMISE: Promise<SelectInputSimpleRuntime | null> | null = null;
+    private _SEARCH_INPUT_HOST: HTMLElement | null = null;
+    private _SEARCH_INPUT_DISABLED: CoreObservable.App<any> | null = null;
+    private _SEARCH_INPUT_PLACEHOLDER: any = null;
     private _OPTIONS_LIST: InstanceType<typeof ComponentRecyclerView.Component> | null = null;
+    private _OPTIONS_LIST_RUNTIME: SelectRecyclerViewRuntime | null = null;
+    private _OPTIONS_LIST_RUNTIME_PROMISE: Promise<SelectRecyclerViewRuntime> | null = null;
+    private _OPTIONS_WORKFLOW_COMPOSITION: ReturnType<typeof CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition> = null;
+    private _OPTIONS_COMPONENTS: CoreReactive.App | null = null;
+    private readonly _OPTIONS_CONTENT = new CoreObservable.App<any>(null);
     private _FLOAT_MENU: ComponentFloatMenuType | null = null;
     private _FLOAT_MENU_RUNTIME: SelectFloatMenuRuntime | null = null;
     private _FLOAT_MENU_RUNTIME_PROMISE: Promise<SelectFloatMenuRuntime | null> | null = null;
@@ -53,10 +65,18 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
             this._LAZY_FLOAT_MENU_CLICK_HANDLER = null;
         }
         this._OPTIONS_LIST?.dispose();
+        this._OPTIONS_LIST = null;
+        this._OPTIONS_CONTENT.set(null);
+        this._OPTIONS_WORKFLOW_COMPOSITION = null;
+        this._OPTIONS_COMPONENTS = null;
         this._SEARCH_INPUT?.dispose();
+        this._SEARCH_INPUT = null;
+        this._SEARCH_INPUT_HOST = null;
+        this._SEARCH_INPUT_DISABLED = null;
+        this._SEARCH_INPUT_PLACEHOLDER = null;
+        this._SEARCH_INPUT_RUNTIME_PROMISE = null;
         this._FLOAT_MENU?.dispose();
         this._BORDER?.dispose();
-        this._ICON?.disposeStep?.();
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -101,6 +121,7 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
         const bind = this._COMPONENT_PROPS_BIND;
         const disabled = data?.["prop_selectDisable"] ?? bind.prop_selectDisable;
         const workflowComposition = CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition();
+        this._OPTIONS_WORKFLOW_COMPOSITION = workflowComposition;
         const selectorContent = this.executeSchemaPart(Schemas.SELECT_HEADER.part, {});
         const placeholder = CoreReactive.App.section({
             attrs: {...attrsDefault},
@@ -153,6 +174,8 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
         this._IS_OPEN.subscribe((isOpen) => {
             const event = new MouseEvent("click", {bubbles: true});
             if (isOpen) {
+                void this.loadOptionsListRuntime();
+                void this.loadSearchInputRuntime().then(() => this.mountSearchInput());
                 this._SEARCH.set("");
                 this.executeMethod("SELECT_OPEN", event, {VALUE: this._COMPONENT_PROPS_BIND.prop_selectValue.get()} as any);
                 this._addDocumentListener();
@@ -201,12 +224,13 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
         if (this._FLOAT_MENU_OPEN_REQUESTED || this._DISPOSED || this._COMPONENT_PROPS_BIND.prop_selectDisable.get()) return;
         this._FLOAT_MENU_OPEN_REQUESTED = true;
 
-        void this.loadFloatMenuRuntime().then((runtime) => {
+        void Promise.all([this.loadFloatMenuRuntime(), this.loadSearchInputRuntime()]).then(([runtime]) => {
             if (!runtime || this._DISPOSED || this._COMPONENT_PROPS_BIND.prop_selectDisable.get()) {
                 this._FLOAT_MENU_OPEN_REQUESTED = false;
                 return;
             }
 
+            this.mountSearchInput();
             window.setTimeout(() => {
                 this._FLOAT_MENU_OPEN_REQUESTED = false;
                 if (this._DISPOSED || !this._FLOAT_MENU) return;
@@ -303,9 +327,33 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
     }
 
     private renderHeaderIcon(attrsDefault: PartAttrDefault, _data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
-        const icon = CoreObservable.App.computed((open) => UiIcons.CreateIcon(open ? UiIcons.Src.ArrowChevronUp.Definition : UiIcons.Src.ArrowChevronDown.Definition), [this._IS_OPEN], this.getScope());
-        this._ICON = new ComponentIcon.Component({prop_icon: icon as any, prop_iconClass: ["d-block", "text-center"], prop_iconStyles: {cursor: "pointer"}});
-        return CoreReactive.App.section({attrs: {...attrsDefault}, className: ["ms-2", "flex-shrink-0"], children: [this._ICON.getReactiveElement()]});
+        const icon = CoreObservable.App.computed(
+            (open) => createInlineIconSvg(open ? ArrowChevronUpIcon : ArrowChevronDownIcon),
+            [this._IS_OPEN],
+            this.getScope(),
+        );
+        const iconContent = CoreReactive.App.i({
+            attrs: {"data-part-name": "part-icon"},
+            styles: {outline: "none"},
+            stylesBind: {cursor: "pointer"},
+            className: ["d-block", "text-center"],
+            on: {
+                click: (event: Event) => event.preventDefault(),
+            },
+            children: [icon],
+        });
+        const iconStructure = CoreReactive.App.component("structure", {
+            className: ["show"],
+            styles: {display: "block", width: "100%"},
+            children: [iconContent],
+        });
+        const iconComponent = CoreReactive.App.component("icon", {
+            attrs: {"data-part-name": "part-component"},
+            styles: {display: "block", width: "100%"},
+            stylesBind: {direction: CoreConfig.Settings.DirectionRtl.observable().mapBoolean("rtl", "ltr")},
+            children: [iconStructure],
+        });
+        return CoreReactive.App.section({attrs: {...attrsDefault}, className: ["ms-2", "flex-shrink-0"], children: [iconComponent]});
     }
 
     private renderBody(attrsDefault: PartAttrDefault, _data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -317,16 +365,52 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
     }
 
     private renderSearch(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
-        const disabled = data?.["prop_selectDisable"] ?? this._COMPONENT_PROPS_BIND.prop_selectDisable;
-        const searchPlaceholder = CoreLanguage.App.translate(Keys.category.components.selectCustomSimple.texts.searchPlaceholder);
-        this._SEARCH_INPUT = new ComponentInputSimple.Component({prop_inputDisable: disabled, prop_inputValue: this._SEARCH, prop_inputPlaceholder: searchPlaceholder as any, prop_inputClass: ["form-control"]} as any, {
-            INPUT_CHANGE: (_event, _dataArgs, componentArgs) => {
-                const query = String(componentArgs?.VALUE ?? "");
-                this._SEARCH.set(query);
-                this.executeMethod("SELECT_SEARCH", _event as Event, {VALUE: query} as any);
-            },
-        });
-        return CoreReactive.App.section({attrs: {...attrsDefault}, className: ["d-block", "w-100", "mb-2"], children: [this._SEARCH_INPUT.getReactiveElement()]});
+        this._SEARCH_INPUT_DISABLED = data?.["prop_selectDisable"] ?? this._COMPONENT_PROPS_BIND.prop_selectDisable;
+        this._SEARCH_INPUT_PLACEHOLDER = CoreLanguage.App.translate(Keys.category.components.selectCustomSimple.texts.searchPlaceholder);
+        const host = CoreReactive.App.section({attrs: {...attrsDefault}, className: ["d-block", "w-100", "mb-2"], children: []});
+        this._SEARCH_INPUT_HOST = host.getElement() as HTMLElement;
+        if (this._IS_OPEN.get()) void this.loadSearchInputRuntime().then(() => this.mountSearchInput());
+        return host;
+    }
+
+    private loadSearchInputRuntime(): Promise<SelectInputSimpleRuntime | null> {
+        if (this._SEARCH_INPUT_RUNTIME) return Promise.resolve(this._SEARCH_INPUT_RUNTIME);
+        if (this._SEARCH_INPUT_RUNTIME_PROMISE) return this._SEARCH_INPUT_RUNTIME_PROMISE;
+        if (this._DISPOSED) return Promise.resolve(null);
+
+        this._SEARCH_INPUT_RUNTIME_PROMISE = import("../componentInputSimple/runtime")
+            .then((runtime) => {
+                this._SEARCH_INPUT_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._SEARCH_INPUT_RUNTIME = runtime;
+                return runtime;
+            })
+            .catch((error) => {
+                this._SEARCH_INPUT_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentSelectCustomSimple could not load search input support", error);
+                return null;
+            });
+
+        return this._SEARCH_INPUT_RUNTIME_PROMISE;
+    }
+
+    private mountSearchInput(): void {
+        if (this._DISPOSED || !this._SEARCH_INPUT_HOST || !this._SEARCH_INPUT_RUNTIME) return;
+        if (!this._SEARCH_INPUT) {
+            this._SEARCH_INPUT = new this._SEARCH_INPUT_RUNTIME.Component({
+                prop_inputDisable: this._SEARCH_INPUT_DISABLED ?? this._COMPONENT_PROPS_BIND.prop_selectDisable,
+                prop_inputValue: this._SEARCH,
+                prop_inputPlaceholder: this._SEARCH_INPUT_PLACEHOLDER as any,
+                prop_inputClass: ["form-control"],
+            } as any, {
+                INPUT_CHANGE: (_event, _dataArgs, componentArgs) => {
+                    const query = String(componentArgs?.VALUE ?? "");
+                    this._SEARCH.set(query);
+                    this.executeMethod("SELECT_SEARCH", _event as Event, {VALUE: query} as any);
+                },
+            });
+        }
+        this._SEARCH_INPUT_HOST.replaceChildren(this._SEARCH_INPUT.getElement());
     }
 
     private renderOptions(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -339,8 +423,45 @@ export class ComponentSelectCustomSimple extends ComponentSelectCustomSimpleBase
             const matches = `${option.name ?? ""} ${option.prefix ?? ""}`.toLocaleLowerCase().includes(query);
             return matches ? this.executeSchemaPart(Schemas.SELECT_OPTION.part, {option}) : CoreReactive.App.section({children: []});
         }, {search: this._SEARCH}, {}, this.getScope());
-        this._OPTIONS_LIST = new ComponentRecyclerView.Component({prop_formDirection: "vertical", prop_formComponents: components as any, prop_formStyles: {width: "100%"}});
-        return CoreReactive.App.section({attrs: {...attrsDefault}, className: ["d-block", "w-100", "overflow-y-auto"], styles: {maxHeight: "16rem"}, children: [this._OPTIONS_LIST.getReactiveElement()]});
+        this._OPTIONS_COMPONENTS = components;
+        this.mountOptionsList();
+        return CoreReactive.App.section({attrs: {...attrsDefault}, className: ["d-block", "w-100", "overflow-y-auto"], styles: {maxHeight: "16rem"}, children: [this._OPTIONS_CONTENT as any]});
+    }
+
+    private loadOptionsListRuntime(): Promise<SelectRecyclerViewRuntime> {
+        if (this._OPTIONS_LIST_RUNTIME) {
+            this.mountOptionsList();
+            return Promise.resolve(this._OPTIONS_LIST_RUNTIME);
+        }
+        if (!this._OPTIONS_LIST_RUNTIME_PROMISE) {
+            this._OPTIONS_LIST_RUNTIME_PROMISE = import("../componentRecyclerView/runtime")
+                .then((runtime) => {
+                    this._OPTIONS_LIST_RUNTIME = runtime;
+                    this._OPTIONS_LIST_RUNTIME_PROMISE = null;
+                    if (this._IS_OPEN.get()) this.mountOptionsList();
+                    return runtime;
+                })
+                .catch((error) => {
+                    this._OPTIONS_LIST_RUNTIME_PROMISE = null;
+                    console.error("ComponentSelectCustomSimple could not load RecyclerView support", error);
+                    throw error;
+                });
+            void this._OPTIONS_LIST_RUNTIME_PROMISE.catch(() => undefined);
+        }
+        return this._OPTIONS_LIST_RUNTIME_PROMISE;
+    }
+
+    private mountOptionsList(): void {
+        if (this._DISPOSED || this._OPTIONS_LIST || !this._OPTIONS_LIST_RUNTIME || !this._OPTIONS_COMPONENTS) return;
+        const createOptionsList = () => new this._OPTIONS_LIST_RUNTIME!.Component({
+            prop_formDirection: "vertical",
+            prop_formComponents: this._OPTIONS_COMPONENTS as any,
+            prop_formStyles: {width: "100%"},
+        });
+        this._OPTIONS_LIST = this._OPTIONS_WORKFLOW_COMPOSITION
+            ? CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(this._OPTIONS_WORKFLOW_COMPOSITION, createOptionsList)
+            : createOptionsList();
+        this._OPTIONS_CONTENT.set(this._OPTIONS_LIST.getReactiveElement() as any);
     }
 
     private renderOption(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>, extra?: any): CoreReactive.App {

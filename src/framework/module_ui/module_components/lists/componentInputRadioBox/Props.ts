@@ -6,8 +6,8 @@ import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
 import type {ValidatorRule} from "@/util_validators";
 import {Keys} from "../../../module_categories/languages/keys/components/inputRadioBox";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
-import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 export enum RadioBoxDirection {
@@ -52,12 +52,12 @@ export const Props = {
     prop_listRules: Define_ComponentProp<ValidatorRule[]>({prop: "prop_listRules", default: [], name: Keys.category.components.inputRadioBox.props.listRules.name, description: Keys.category.components.inputRadioBox.props.listRules.description}),
     prop_msgRules: Define_ComponentProp<Record<string, string> | null>({prop: "prop_msgRules", default: null, name: Keys.category.components.inputRadioBox.props.msgRules.name, description: Keys.category.components.inputRadioBox.props.msgRules.description}),
     prop_isDisable: Define_ComponentProp<boolean>({prop: "prop_isDisable", default: false, name: Keys.category.components.inputRadioBox.props.isDisable.name, description: Keys.category.components.inputRadioBox.props.isDisable.description}),
-    ...ComponentLabelTrait.props,
+    ...ComponentLabelTraitDefinition.props,
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = Omit<ExtractPropsType<typeof Props>, "prop_itemSelected"> & {
     prop_itemSelected: string | number | null | CoreObservable.App<string | number | null>;
 } & ComponentLabelPropsType;
-export type PropsConfigType = Omit<ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>, "prop_itemSelected"> & {
+export type PropsConfigType = Omit<ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>, "prop_itemSelected"> & {
     prop_itemSelected?: string | number | null | CoreObservable.App<string | number | null>;
 };

@@ -10,8 +10,9 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import {createDraggableOrdersStep} from "./Step";
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
 import {BorderTypes} from "../componentBorder/Props";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
-import * as UiIcons from "@/ui_icons";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
+import {Definition as StatusPinOpenIcon} from "../../../module_icons/src/statusPinOpen/Definition";
+import {Definition as StatusPinCloseIcon} from "../../../module_icons/src/statusPinClose/Definition";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
 import * as CoreLanguage from "@/core_languages";
@@ -160,25 +161,18 @@ export class ComponentDraggableOrdersY extends ComponentDraggableOrdersYBase<Ret
         );
 
         const iconDef = CoreObservable.App.computed(
-            (p) => UiIcons.CreateIcon(
-                p ? UiIcons.Src.StatusPinOpen.Definition : UiIcons.Src.StatusPinClose.Definition,
-                { size: 20 },
-            ),
+            (p) => createInlineIconSvg(p ? StatusPinOpenIcon : StatusPinCloseIcon, {size: 20}),
             [isPinned],
             this.getScope(),
         );
 
-        const pinIcon = new ComponentIcon({
-            prop_structureStyles: {height: "100%"},
-            prop_icon:       iconDef as any,
-            prop_iconTitle:  "pin",
-            prop_iconStyles: {width: "20px", height: "20px", cursor: "pointer", opacity: "1"},
-        } as any, {
-            CLICK: (event: Event) => {
-                event.preventDefault();
-                this.pr_togglePin(event as any as MouseEvent, item);
-            },
-        } as any).getReactiveElement();
+        const pinIcon = renderInlineIcon(iconDef as any, {
+            attrs: {"data-part-name": "part-component"},
+            structureStyles: {height: "100%"},
+            iconTitle: "pin",
+            iconStyles: {width: "20px", height: "20px", cursor: "pointer", opacity: "1"},
+            onClick: (event) => this.pr_togglePin(event as MouseEvent, item),
+        });
 
         const position = new ComponentElementPosition({
             prop_positionTop: UtilStyle.Css_SizeUnit(10, UtilConst.Units.PEXEL),

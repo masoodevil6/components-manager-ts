@@ -3,7 +3,7 @@ import {DefineProp as Define_ComponentProp} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/tabs";
 import * as UtilStyle        from "@/util_styles";
 import * as UtilConst        from "@/util_consts";
-import * as UiIcons          from "@/ui_icons";
+import type * as UiIcons from "@/ui_icons";
 import type {
     ExtractPropsType,
     ExtractPropsConfigType,

@@ -3,7 +3,7 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig     from "@/core_configs";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
-import * as UiIcons        from "@/ui_icons";
+import type * as UiIcons   from "@/ui_icons";
 // --------------------------------
 import {ComponentButtonBase}    from "./ComponentButtonBase";
 import {Schemas}                from "./Schemas";
@@ -19,7 +19,8 @@ import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {PropsConfigType as ButtonPropsConfigType} from "./Props";
 import {createButtonStep}                from "./Step";
 // --------------------------------
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
+
+type ButtonIconRuntime = typeof import("./IconRuntime");
 
 
 /**
@@ -51,6 +52,10 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
        Observable Ø¯Ø§Ø®Ù„ÛŒ Ú©Ù„Ø§Ø³ â€” ØªÙˆØ³Ø· on: {mouseenter/mouseleave} ØªØºØ°ÛŒÙ‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯
     --------------------------------------------- */
     private readonly _HOVER_STATE = new CoreObservable.App<boolean>(false);
+    private _BUTTON_ICON_RUNTIME: ButtonIconRuntime | null = null;
+    private _BUTTON_ICON_RUNTIME_PROMISE: Promise<ButtonIconRuntime> | null = null;
+    private readonly _BUTTON_ICON_RUNTIME_READY = new CoreObservable.App(0);
+    private _DISPOSED = false;
 
 
     constructor(
@@ -79,6 +84,8 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
        Plan 9.1 â€” Component Disposal
     --------------------------------------------- */
     dispose(): void {
+        this._DISPOSED = true;
+        this._BUTTON_ICON_RUNTIME_PROMISE = null;
         this.disposeStep();
     }
 
@@ -416,13 +423,22 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
         ], [prop_btnIconClass], this.getScope());
 
         return CoreObservable.App.conditionWhen(
-            [prop_btnIcon] ,
+            [prop_btnIcon, this._BUTTON_ICON_RUNTIME_READY] ,
             (iconSource) => iconSource != null ,
             () => {
-               // console.log(prop_btnIcon)
-                return new ComponentIcon(
+                const runtime = this._BUTTON_ICON_RUNTIME;
+                if (!runtime) {
+                    void this.loadButtonIconRuntime().catch((error) => {
+                        if (!this._DISPOSED) console.error("ComponentButton could not load its icon runtime", error);
+                    });
+                    return CoreReactive.App.span({
+                        attrs: {...attrsDefault, "aria-hidden": "true"},
+                        stylesBind: iconWrapperStyles,
+                    });
+                }
+                return new runtime.ComponentIcon(
                     {
-                        prop_icon:        UiIcons.CreateIcon(
+                        prop_icon:        runtime.CreateIcon(
                             prop_btnIcon ,
                             {
                                 primaryColor:  this.getStyleBtnTitleColor(prop_btnSemantic , prop_btnTitleColor , prop_btnTitleColor_hover),
@@ -445,6 +461,23 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
             } ,
             this.getScope()
         )
+    }
+
+    private loadButtonIconRuntime(): Promise<ButtonIconRuntime> {
+        if (this._BUTTON_ICON_RUNTIME) return Promise.resolve(this._BUTTON_ICON_RUNTIME);
+        if (this._BUTTON_ICON_RUNTIME_PROMISE) return this._BUTTON_ICON_RUNTIME_PROMISE;
+        this._BUTTON_ICON_RUNTIME_PROMISE = import("./IconRuntime").then((runtime) => {
+            this._BUTTON_ICON_RUNTIME_PROMISE = null;
+            if (!this._DISPOSED) {
+                this._BUTTON_ICON_RUNTIME = runtime;
+                this._BUTTON_ICON_RUNTIME_READY.set(this._BUTTON_ICON_RUNTIME_READY.get() + 1);
+            }
+            return runtime;
+        }).catch((error) => {
+            this._BUTTON_ICON_RUNTIME_PROMISE = null;
+            throw error;
+        });
+        return this._BUTTON_ICON_RUNTIME_PROMISE;
     }
 
 

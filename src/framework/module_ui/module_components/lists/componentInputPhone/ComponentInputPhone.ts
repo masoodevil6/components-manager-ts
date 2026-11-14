@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentInputPhoneBase} from "./ComponentInputPhoneBase";
 import {PropsConfigType, PhoneOption} from "./Props";
@@ -12,13 +11,14 @@ import {MethodsConfigType} from "./Methods";
 import {createInputPhoneStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import * as ComponentInputSimple from "../componentInputSimple/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentSelectCustomSimple from "../componentSelectCustomSimple/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
-
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
 type Child = {dispose?: () => void; disposeStep?: () => void};
+type InputPhoneSelectRuntime = typeof import("../componentSelectCustomSimple/runtime");
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputPhoneValidateRuntime = typeof import("../componentValidate/runtime");
+type InputPhoneLabelRuntime = typeof import("../componentLabel/runtime");
 
 export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<typeof createInputPhoneStep>>{
     private static _INSTANCE_COUNT = 0;
@@ -29,6 +29,16 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
     private _VALUE_UNSUBSCRIBE: (() => void) | null = null;
     private _SOURCE_VALUE: any = null;
     private _DISPOSED = false;
+    private _SELECT_RUNTIME: InputPhoneSelectRuntime | null = null;
+    private _SELECT_RUNTIME_PROMISE: Promise<InputPhoneSelectRuntime | null> | null = null;
+    private readonly _SELECT_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATE_RUNTIME: InputPhoneValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputPhoneValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputPhoneLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputPhoneLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputPhone>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputPhoneStep());
@@ -43,13 +53,17 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN = [];
         this._INPUT_SIMPLE = null;
+        this._SELECT_RUNTIME_PROMISE = null;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._VALIDATOR = null;
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
         ]});
@@ -59,7 +73,7 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.ICON.part: return this.renderIcon(data);
             case Schemas.COUNTRY_SELECT.part: return this.renderCountrySelect(data);
@@ -90,16 +104,40 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
         const shown = data?.prop_labelShow ?? bind.prop_labelShow;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
-        return CoreObservable.App.conditionWhen([shown, title, description], (show, value, tip) => !!show && (!!value || !!tip), () => {
+        return CoreObservable.App.conditionWhen([shown, title, description, this._LABEL_RUNTIME_READY], (show, value, tip) => !!show && (!!value || !!tip), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const props: Record<string, any> = {};
-            for (const key of Object.keys(ComponentLabelTrait.props)) props[key] = data?.[key] ?? bind[key];
+            for (const key of Object.keys(ComponentLabelTraitDefinition.props)) props[key] = data?.[key] ?? bind[key];
             props.classList = ["d-block"];
             props.prop_labelFor = props.prop_labelFor ?? this._INPUT_ID;
             props.styles = CoreObservable.App.computed((custom: Record<string, any>, size: any) => ({...(custom ?? {}), marginBlockEnd: UtilStyle.Css_Margin(size)}), [data?.styles ?? bind.styles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-            const child = ComponentLabelTrait.createLabel(props, {CLICK: () => this.getInput()?.focus()});
+            const child = new runtime.Component(props, {CLICK: () => this.getInput()?.focus()} as any);
             this._CHILDREN.push(child as any);
             return child.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputPhoneLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputPhone could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private mapOptions(options: PhoneOption[] | null | undefined): Array<{id: string | number; name: string | number; prefix: string | number}> {
@@ -111,18 +149,23 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
         const visible = data?.prop_countryHas ?? bind.prop_countryHas;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
         const options = CoreObservable.App.computed((list: PhoneOption[]) => this.mapOptions(list), [data?.prop_countryOptions ?? bind.prop_countryOptions], this.getScope());
-        return CoreObservable.App.conditionWhen([visible], (show) => !!show, () => {
+        return CoreObservable.App.conditionWhen([visible, this._SELECT_RUNTIME_READY], (show) => !!show, () => {
+            const runtime = this._SELECT_RUNTIME;
+            if (!runtime) {
+                void this.loadSelectRuntime();
+                return CoreReactive.App.section({children: []});
+            }
             const sizeName = CoreConfig.Settings.SizeName.observable();
             const rtl = CoreConfig.Settings.DirectionRtl.observable();
             const hasIcon = CoreObservable.App.computed((icon: any) => icon != null, [bind.prop_icon], this.getScope());
             const width = data?.prop_countryWidth ?? bind.prop_countryWidth;
             const selectName = CoreObservable.App.computed((name: string | null) => name ? `${name}[country]` : null, [data?.prop_name ?? bind.prop_name], this.getScope());
-            const select = new ComponentSelectCustomSimple.Component({
+            const select = new runtime.Component({
                 prop_selectName: selectName as any,
                 prop_selectValue: (data?.prop_countryValue ?? bind.prop_countryValue) as any,
                 prop_selectDisable: CoreObservable.App.computed((isDisabled: boolean, list: Array<any>) => !!isDisabled || !Array.isArray(list) || list.length === 0, [disabled, options], this.getScope()) as any,
                 prop_selectOptions: options as any,
-                prop_selectTypeShow: ComponentSelectCustomSimple.SelectTypeShow.JUST_PREFIX,
+                prop_selectTypeShow: runtime.SelectTypeShow.JUST_PREFIX,
                 prop_selectBorderTopLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean) => !isRtl && !withIcon, [rtl, hasIcon], this.getScope()),
                 prop_selectBorderBottomLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean) => !isRtl && !withIcon, [rtl, hasIcon], this.getScope()),
                 prop_selectBorderTopRightRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean) => !!isRtl && !withIcon, [rtl, hasIcon], this.getScope()),
@@ -149,18 +192,23 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
         const options = CoreObservable.App.computed((list: PhoneOption[], countryId: string | number | null, hasCountry: boolean) =>
             this.mapOptions((list ?? []).filter((item) => !hasCountry || String(item.countryId) === String(countryId))),
         [cityOptions, country, countryVisible], this.getScope());
-        return CoreObservable.App.conditionWhen([visible], (show) => !!show, () => {
+        return CoreObservable.App.conditionWhen([visible, this._SELECT_RUNTIME_READY], (show) => !!show, () => {
+            const runtime = this._SELECT_RUNTIME;
+            if (!runtime) {
+                void this.loadSelectRuntime();
+                return CoreReactive.App.section({children: []});
+            }
             const sizeName = CoreConfig.Settings.SizeName.observable();
             const rtl = CoreConfig.Settings.DirectionRtl.observable();
             const hasIcon = CoreObservable.App.computed((icon: any) => icon != null, [bind.prop_icon], this.getScope());
             const width = data?.prop_cityWidth ?? bind.prop_cityWidth;
             const selectName = CoreObservable.App.computed((name: string | null) => name ? `${name}[city]` : null, [data?.prop_name ?? bind.prop_name], this.getScope());
-            const select = new ComponentSelectCustomSimple.Component({
+            const select = new runtime.Component({
                 prop_selectName: selectName as any,
                 prop_selectValue: (data?.prop_cityValue ?? bind.prop_cityValue) as any,
                 prop_selectDisable: CoreObservable.App.computed((isDisabled: boolean, countryId: string | number | null, hasCountry: boolean, list: Array<any>) => !!isDisabled || (hasCountry && !this.hasSelection(countryId)) || !Array.isArray(list) || list.length === 0, [disabled, country, countryVisible, options], this.getScope()) as any,
                 prop_selectOptions: options as any,
-                prop_selectTypeShow: ComponentSelectCustomSimple.SelectTypeShow.JUST_PREFIX,
+                prop_selectTypeShow: runtime.SelectTypeShow.JUST_PREFIX,
                 prop_selectBorderTopLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, hasCountry: boolean, withIcon: boolean) => !isRtl && !hasCountry && withIcon, [rtl, countryVisible, hasIcon], this.getScope()),
                 prop_selectBorderBottomLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, hasCountry: boolean, withIcon: boolean) => !isRtl && !hasCountry && withIcon, [rtl, countryVisible, hasIcon], this.getScope()),
                 prop_selectBorderTopRightRadiusHas: CoreObservable.App.computed((isRtl: boolean, hasCountry: boolean, withIcon: boolean) => !!isRtl && !hasCountry && withIcon, [rtl, countryVisible, hasIcon], this.getScope()),
@@ -235,15 +283,18 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
             const sizeName = CoreConfig.Settings.SizeName.observable();
             const size = CoreObservable.App.computed((current) => UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(current) as any, UtilConst.Operation.ADD, UtilStyle.Css_Height(current) as any, UtilConst.Operation.ADD, UtilStyle.Css_Padding(current) as any), [sizeName], this.getScope());
             const color = CoreObservable.App.computed((custom: string | null) => custom || UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1), [data?.prop_colorIcon ?? bind.prop_colorIcon], this.getScope());
-            const child = new ComponentIcon.Component({
-                prop_icon: UiIcons.CreateIcon(icon, {size: sizeName, primaryColor: color as any}),
-                styles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [size], this.getScope()) as any,
-                prop_structureStyles: {height: "100%"},
-                prop_iconClass: ["d-block"],
-                prop_iconStyles: CoreObservable.App.computed((box: string) => ({cursor: "pointer", margin: "auto", width: box, height: box, lineHeight: box}), [size], this.getScope()) as any,
-            } as any, {CLICK: (event) => {event.preventDefault(); if (!disabled.get()) this.getInput()?.focus();}} as any);
-            this._CHILDREN.push(child as any);
-            return child.getReactiveElement() as CoreReactive.App;
+            const iconSvg = CoreObservable.App.computed(
+                (definition: any, currentSize: any, primaryColor: string, _language: any) => createInlineIconSvg(definition, {size: currentSize, primaryColor}),
+                [icon, sizeName, color, CoreConfig.Settings.Language.observable()],
+                this.getScope(),
+            );
+            return renderInlineIcon(iconSvg as any, {
+                containerStyles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [size], this.getScope()),
+                structureStyles: {height: "100%"},
+                iconClass: ["d-block"],
+                iconStyles: CoreObservable.App.computed((box: string) => ({cursor: "pointer", margin: "auto", width: box, height: box, lineHeight: box}), [size], this.getScope()),
+                onClick: (event) => {event.preventDefault(); if (!disabled.get()) this.getInput()?.focus();},
+            });
         }, () => CoreReactive.App.section({children: []}), this.getScope()) as any;
     }
 
@@ -252,8 +303,13 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
         const enabled = data?.prop_hasRules ?? bind.prop_hasRules;
         const rules = data?.prop_listRules ?? bind.prop_listRules;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([enabled, rules, disabled], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
-            const validator = new ComponentValidate.Component({
+        return CoreObservable.App.conditionWhen([enabled, rules, disabled, this._VALIDATE_RUNTIME_READY], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({
                 prop_listRules: rules as any,
                 prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any,
                 prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any,
@@ -261,9 +317,47 @@ export class ComponentInputPhone extends ComponentInputPhoneBase<ReturnType<type
                 prop_value: this._CURRENT_VALUE as any,
                 prop_referenceComponent: this,
             } as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadSelectRuntime(): Promise<InputPhoneSelectRuntime | null> {
+        if (this._SELECT_RUNTIME) return Promise.resolve(this._SELECT_RUNTIME);
+        if (this._SELECT_RUNTIME_PROMISE) return this._SELECT_RUNTIME_PROMISE;
+        this._SELECT_RUNTIME_PROMISE = import("../componentSelectCustomSimple/runtime")
+            .then((runtime) => {
+                this._SELECT_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._SELECT_RUNTIME = runtime;
+                this._SELECT_RUNTIME_READY.set(this._SELECT_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._SELECT_RUNTIME_PROMISE = null;
+                console.error("ComponentInputPhone could not load select support", error);
+                return null;
+            });
+        return this._SELECT_RUNTIME_PROMISE;
+    }
+
+    private loadValidateRuntime(): Promise<InputPhoneValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputPhone could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private syncValue(value: any): void {

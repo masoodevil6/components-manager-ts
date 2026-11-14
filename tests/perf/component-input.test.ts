@@ -9,8 +9,16 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
+async function waitUntil(predicate: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+        if (predicate()) return;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(predicate()).toBe(true);
+}
+
 describe("ComponentInput", () => {
-    it("composes ComponentInputSimple and forwards input events and value", () => {
+    it("composes ComponentInputSimple and forwards input events and value", async () => {
         const change = vi.fn();
         const focus = vi.fn();
         const blur = vi.fn();
@@ -30,6 +38,7 @@ describe("ComponentInput", () => {
         form.appendChild(root);
         document.body.appendChild(form);
 
+        await waitUntil(() => root.querySelector("component-label") !== null);
         expect(root.querySelector("component-label")).not.toBeNull();
         expect(root.querySelector("label")).toBeNull();
         const forms = root.querySelectorAll('[data-part-name="part-input-form"]');
@@ -62,7 +71,7 @@ describe("ComponentInput", () => {
         expect(new FormData(form).get("email")).toBe("initial");
         expect(root.querySelectorAll("input")).toHaveLength(1);
 
-        (root.querySelector("label") as HTMLElement).click();
+        (root.querySelector("[data-part-name='part-border']") as HTMLElement).click();
         expect(document.activeElement).toBe(input);
 
         input.focus();
@@ -82,7 +91,7 @@ describe("ComponentInput", () => {
         inputComponent.dispose();
     });
 
-    it("shows the add action only when enabled and forwards its click", () => {
+    it("shows the add action only when enabled and forwards its click", async () => {
         const click = vi.fn();
         const inputComponent = UiCategory.UI.Inputs.Input({
             prop_btnAddStatus: true,
@@ -92,6 +101,7 @@ describe("ComponentInput", () => {
         }, {CLICK_BUTTON: click});
         const root = inputComponent.getElement() as HTMLElement;
         document.body.appendChild(root);
+        await waitUntil(() => root.querySelector("button") !== null);
         const button = root.querySelector("button");
         expect(button).not.toBeNull();
         button?.click();

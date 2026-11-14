@@ -1,14 +1,56 @@
 import * as CoreReactive from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as CoreConfig from "@/core_configs";
+import * as CoreLanguage from "@/core_languages";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import * as UiIcons from "@/ui_icons";
 import {ComponentBorder} from "../componentBorder/ComponentBorder";
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
 import {ComponentElementPosition} from "../componentElementPosition/ComponentElementPosition";
+import {IconVariant} from "../../../module_icons/basic/enums";
+import {Definition as StatusIsTrueIcon} from "../../../module_icons/src/statusIsTrue/Definition";
 
 type ObservableValue = CoreObservable.App<any>;
+type CheckBoxIconRuntime = typeof import("../componentIcon/runtime");
+type CheckBoxIconInstance = InstanceType<CheckBoxIconRuntime["Component"]>;
+
+let iconRuntimePromise: Promise<CheckBoxIconRuntime> | null = null;
+
+function loadCheckBoxIconRuntime(): Promise<CheckBoxIconRuntime> {
+    if (!iconRuntimePromise) {
+        iconRuntimePromise = import("../componentIcon/runtime").catch((error) => {
+            iconRuntimePromise = null;
+            throw error;
+        });
+    }
+    return iconRuntimePromise;
+}
+
+export function createDefaultCheckIcon(): CoreReactive.App {
+    const size = 25;
+    const primaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1);
+    const secondaryColor = UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1);
+    return CoreReactive.App.svg({
+        attrs: {
+            xmlns: "http://www.w3.org/2000/svg",
+            role: "img",
+            fill: "none",
+            viewBox: `0 0 ${StatusIsTrueIcon.viewBoxX} ${StatusIsTrueIcon.viewBoxY}`,
+        },
+        attrsBind: {
+            "aria-label": CoreLanguage.App.translate(StatusIsTrueIcon.title).get(),
+            width: UtilStyle.Css_IconSize(size),
+            height: UtilStyle.Css_IconSize(size),
+        },
+        styles: {outline: "none"},
+        children: StatusIsTrueIcon.render({
+            sizeName: size,
+            primaryColor,
+            secondaryColor,
+            strokeWidth: UtilStyle.Css_IconStrokeWidth(size, StatusIsTrueIcon.viewBoxX, StatusIsTrueIcon.viewBoxY),
+            variant: IconVariant.DEFAULT,
+        } as any),
+    });
+}
 
 export interface CheckBoxControlOptions {
     value: ObservableValue;
@@ -74,13 +116,15 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
 
     const iconInstance = CoreObservable.App.computed((value: any, icon: any) => {
         if (!value) return null;
-        return icon ?? UiIcons.CreateIcon(UiIcons.Src.StatusIsTrue.Definition, {
-            size: 25,
-            primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
-        });
+        return icon ?? createDefaultCheckIcon();
     }, [options.value, options.icon], scope);
 
-    const icon = new ComponentIcon({
+    let isDisposed = false;
+    let iconRuntime: CheckBoxIconRuntime | null = null;
+    let iconRuntimeRequest: Promise<CheckBoxIconRuntime> | null = null;
+    let iconComponent: CheckBoxIconInstance | null = null;
+    const iconRuntimeReady = new CoreObservable.App(0);
+    const createIconComponent = (runtime: CheckBoxIconRuntime): CheckBoxIconInstance => new runtime.Component({
         prop_structureClass: ["position-absolute"],
         prop_structureStyles: CoreObservable.App.computed((padding: any) => ({
             top: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
@@ -92,6 +136,40 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         prop_iconClass: options.iconClass,
         prop_iconStyles: options.iconStyles,
     } as any);
+    const icon = CoreObservable.App.conditionWhen(
+        [options.value, iconRuntimeReady],
+        (value: any) => !!value,
+        () => {
+            if (!iconRuntime) {
+                if (!iconRuntimeRequest) {
+                    iconRuntimeRequest = loadCheckBoxIconRuntime().then((runtime) => {
+                        iconRuntimeRequest = null;
+                        if (isDisposed) return runtime;
+                        iconRuntime = runtime;
+                        iconComponent = createIconComponent(runtime);
+                        iconRuntimeReady.set(iconRuntimeReady.get() + 1);
+                        return runtime;
+                    }).catch((error) => {
+                        iconRuntimeRequest = null;
+                        if (!isDisposed) console.error("Checkbox control could not load its icon runtime", error);
+                        throw error;
+                    });
+                    void iconRuntimeRequest.catch(() => undefined);
+                }
+                return null;
+            }
+            if (!iconComponent) iconComponent = createIconComponent(iconRuntime);
+            return iconComponent.getReactiveElement();
+        },
+        () => null,
+        scope,
+    );
+    scope?.track(() => {
+        isDisposed = true;
+        iconComponent?.disposeStep();
+        iconComponent?.getScope().dispose();
+        iconComponent = null;
+    });
 
     const position = new ComponentElementPosition({
         prop_positionClass: ["d-block"],
@@ -100,7 +178,7 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         prop_positionLeft: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
         prop_positionTranslate: UtilStyle.Css_Transform(UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT), UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT)),
         prop_positionHeight: null,
-        prop_content: icon.getReactiveElement(),
+        prop_content: icon,
     } as any);
 
     const rtl = CoreConfig.Settings.DirectionRtl.observable();

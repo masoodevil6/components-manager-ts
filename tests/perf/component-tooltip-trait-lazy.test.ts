@@ -32,4 +32,21 @@ describe("ComponentTooltipTrait lazy runtime", () => {
 
         expect(label.getElement().querySelector("component-tooltip")).not.toBeNull();
     });
+
+    it("loads the group menu only when label groups are configured", async () => {
+        const label = new ComponentLabel({
+            prop_labelTitle: "Group",
+            prop_labelGroups: [{id: "one", title: "One"}],
+        } as any);
+        mounted.push(label);
+        expect((label as any)._MENU_MORE_RUNTIME).toBeNull();
+        document.body.appendChild(label.getElement());
+
+        for (let attempt = 0; attempt < 100 && !(label as any)._MENU_MORE; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+
+        expect((label as any)._MENU_MORE_RUNTIME).not.toBeNull();
+        expect((label as any)._MENU_MORE).not.toBeNull();
+    });
 });

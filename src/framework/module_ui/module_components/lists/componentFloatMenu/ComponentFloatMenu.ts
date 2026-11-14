@@ -1,6 +1,7 @@
 import * as CoreReactive   from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as CoreConfig     from "@/core_configs";
+import * as CoreComponents from "@/core_components";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
 // --------------------------------
@@ -17,9 +18,8 @@ import {PropsType}                 from "./Props";
 import {PartAttrDefault}           from "@/core_components";
 import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-// --------------------------------
-import {ComponentBorder}           from "../componentBorder/ComponentBorder";
-import {ArrowTypes}                from "../componentBorder/Props";
+
+type BorderRuntime = typeof import("../componentBorder/ComponentBorder");
 
 
 /**
@@ -57,6 +57,12 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
      * Ø¯Ø± legacy Ù…Ø¹Ø§Ø¯Ù„ _COMPONENT_POSITION Ø¨ÙˆØ¯
     */
     private _BORDER_INSTANCE: any = null;
+    private _BORDER_RUNTIME: BorderRuntime | null = null;
+    private _BORDER_RUNTIME_PROMISE: Promise<BorderRuntime | null> | null = null;
+    private _BORDER_RUNTIME_HOST: CoreReactive.App | null = null;
+    private _CREATE_BORDER_INSTANCE: (() => void) | null = null;
+    private _HOVER_ACTIVE = false;
+    private _DISPOSED = false;
 
     /**
      * Document click listener Ø¨Ø±Ø§ÛŒ close-on-outside-click
@@ -100,6 +106,9 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
        Plan 8.2.7 â€” Component Disposal
     --------------------------------------------- */
     dispose(): void {
+        this._DISPOSED = true;
+        this._BORDER_INSTANCE?.dispose?.();
+        this._BORDER_INSTANCE = null;
         this._removeDocumentClickListener();
         this.clearHoverHideTimeout();
         if (this._POSITION_FRAME !== null) cancelAnimationFrame(this._POSITION_FRAME);
@@ -127,7 +136,9 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
     setShow(show: boolean): void {
         this.clearHoverHideTimeout();
         this._IS_SHOW = show;
+        if (!show) this._HOVER_ACTIVE = false;
         this._COMPONENT_PROPS_BIND.prop_floatIsShow?.set?.(show);
+        if (show) this.ensureBorderRuntime();
         this._BORDER_INSTANCE?.set("prop_show", show);
         if (show && this._isPortalEnabled()) this.schedulePopupAdjustment();
         if (!show && this._PORTALLED_POPUP) this._PORTALLED_POPUP.style.visibility = "hidden";
@@ -195,11 +206,11 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
     /* ---------------------------------------------
        Static Lookup Maps â€” direction â†’ arrow type
     --------------------------------------------- */
-    private static readonly _directionToArrow: Record<DirectionTypes, ArrowTypes> = {
-        [DirectionTypes.TOP]:    ArrowTypes.BOTTOM,
-        [DirectionTypes.BOTTOM]: ArrowTypes.TOP,
-        [DirectionTypes.LEFT]:   ArrowTypes.RIGHT,
-        [DirectionTypes.RIGHT]:  ArrowTypes.LEFT,
+    private static readonly _directionToArrow: Record<DirectionTypes, string> = {
+        [DirectionTypes.TOP]:    "bottom",
+        [DirectionTypes.BOTTOM]: "top",
+        [DirectionTypes.LEFT]:   "right",
+        [DirectionTypes.RIGHT]:  "left",
     };
 
 
@@ -241,9 +252,14 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
                     if (this._isInsideMenu(event.relatedTarget, selector)) return;
                     CoreObservable.App.computed(
                         (selectorTypeShow, floatShowControlWithSelf) => {
-                            if (!floatShowControlWithSelf && selectorTypeShow === ShowTypes.HOVER && this._BORDER_INSTANCE) {
+                            const showOnHover = !floatShowControlWithSelf && selectorTypeShow === ShowTypes.HOVER;
+                            this._HOVER_ACTIVE = showOnHover;
+                            if (!showOnHover) return;
+                            if (this._BORDER_INSTANCE) {
                                 this._BORDER_INSTANCE.set("prop_show", true);
                                 this.schedulePopupAdjustment();
+                            } else {
+                                this.ensureBorderRuntime();
                             }
                         },
                         [prop_selectorShowType, prop_floatShowControlWithSelf],
@@ -412,6 +428,8 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
         extra?:        any,
     ): CoreReactive.App {
 
+        const workflowComposition = CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition();
+
         const bind = this._COMPONENT_PROPS_BIND;
 
         const prop_floatClass        = data?.["prop_floatClass"]        ?? bind.prop_floatClass;
@@ -435,7 +453,18 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
         // Keep its Border component stable so embedded content (for example the
         // column checkboxes) is not reparented from an obsolete Border instance.
         if (this._BORDER_INSTANCE) {
+            const controlledShow = prop_floatShowControlWithSelf?.get?.() === true;
+            const currentShow = controlledShow
+                ? (prop_floatIsShow?.get?.() ?? false)
+                : (this._IS_SHOW || this._HOVER_ACTIVE);
+            this._BORDER_INSTANCE.set("prop_show", currentShow);
             return this._BORDER_INSTANCE.getReactiveElement();
+        }
+        if (this._BORDER_RUNTIME_HOST) {
+            if (this._IS_SHOW || this._HOVER_ACTIVE || (prop_floatShowControlWithSelf?.get?.() && prop_floatIsShow?.get?.())) {
+                this.ensureBorderRuntime();
+            }
+            return this._BORDER_RUNTIME_HOST;
         }
 
         const floatBorderHas = CoreObservable.App.computed(
@@ -465,8 +494,18 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
             ? (prop_floatIsShow?.get?.() ?? false)
             : false;
 
-        const borderInstance = new ComponentBorder(
-            {
+        const borderHost = CoreReactive.App.div({
+            attrs: {"data-float-menu-border-runtime-host": ""},
+            styles: {display: "contents"},
+        });
+        this._BORDER_RUNTIME_HOST = borderHost;
+        this._CREATE_BORDER_INSTANCE = () => {
+            if (this._DISPOSED || this._BORDER_INSTANCE || this._BORDER_RUNTIME_HOST !== borderHost || !this._BORDER_RUNTIME) return;
+            const controlledShow = prop_floatShowControlWithSelf?.get?.() === true;
+            const currentShow = controlledShow
+                ? (prop_floatIsShow?.get?.() ?? false)
+                : (this._IS_SHOW || this._HOVER_ACTIVE);
+            const createBorder = () => new this._BORDER_RUNTIME!.ComponentBorder({
                 prop_borderClass:             ["shadow-sm", "position-relative"],
                 prop_borderStyles:            this.getStyleBorderPadding(prop_floatBorderWidth, prop_floatBorderRadius, prop_floatBorderPadding) as any,
                 prop_borderArrowType:         borderArrowType as any,
@@ -483,7 +522,7 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
                 prop_contentBackgroundColor:  prop_floatBackground,
                 prop_borderColor:             prop_floatBorderColor,
                 prop_contentColor:            prop_floatColor,
-                prop_show:                    initialShow,
+                prop_show:                    currentShow,
                 prop_borderTopHas:            floatBorderHas,
                 prop_borderRightHas:          floatBorderHas,
                 prop_borderBottomHas:         floatBorderHas,
@@ -492,13 +531,38 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
                 prop_borderTopRightRadiusHas: floatBorderRadiusHas,
                 prop_borderBottomLeftRadiusHas: floatBorderRadiusHas,
                 prop_borderBottomRightRadiusHas: floatBorderRadiusHas,
-            } as any,
-            {} as any,
-        );
+            } as any, {} as any);
+            const borderInstance = workflowComposition
+                ? CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(workflowComposition, createBorder)
+                : createBorder();
+            this._BORDER_INSTANCE = borderInstance;
+            borderHost.getElement().replaceChildren(borderInstance.getElement());
+            this.schedulePopupAdjustment();
+        };
 
-        this._BORDER_INSTANCE = borderInstance;
+        if (initialShow || this._IS_SHOW || this._HOVER_ACTIVE) this.ensureBorderRuntime();
+        return borderHost;
+    }
 
-        return borderInstance.getReactiveElement();
+    private ensureBorderRuntime(): void {
+        if (this._DISPOSED || !this._BORDER_RUNTIME_HOST || !this._CREATE_BORDER_INSTANCE) return;
+        if (this._BORDER_RUNTIME) {
+            this._CREATE_BORDER_INSTANCE();
+            return;
+        }
+        if (this._BORDER_RUNTIME_PROMISE) return;
+
+        this._BORDER_RUNTIME_PROMISE = import("../componentBorder/ComponentBorder")
+            .then((runtime) => {
+                this._BORDER_RUNTIME = runtime;
+                this._CREATE_BORDER_INSTANCE?.();
+                return runtime;
+            })
+            .catch((error) => {
+                this._BORDER_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentFloatMenu could not load its border runtime", error);
+                return null;
+            });
     }
 
 
@@ -921,7 +985,9 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
 
     private scheduleHoverHide(selectorShowType: CoreObservable.App<any>, floatShowControlWithSelf: CoreObservable.App<any>): void {
         this.clearHoverHideTimeout();
-        if (selectorShowType?.get?.() !== ShowTypes.HOVER || floatShowControlWithSelf?.get?.() || !this._BORDER_INSTANCE) return;
+        if (selectorShowType?.get?.() !== ShowTypes.HOVER || floatShowControlWithSelf?.get?.()) return;
+        this._HOVER_ACTIVE = false;
+        if (!this._BORDER_INSTANCE) return;
 
         this._HOVER_HIDE_TIMEOUT = setTimeout(() => {
             this._HOVER_HIDE_TIMEOUT = null;

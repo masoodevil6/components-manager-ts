@@ -3,7 +3,6 @@ import * as CoreObservable from "@/core_observable";
 import * as CoreConfig     from "@/core_configs";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
-import * as UiIcons        from "@/ui_icons";
 // --------------------------------
 import {ComponentInputCheckBoxBase} from "./ComponentInputCheckBoxBase";
 import {Schemas}                   from "./Schemas";
@@ -13,14 +12,20 @@ import {PropsConfigType}           from "./Props";
 import {createInputCheckBoxStep}   from "./Step";
 import {PartAttrDefault}           from "@/core_components";
 import {ComponentStructureTrait}   from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait}      from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 // --------------------------------
-import {ComponentIcon} from "../componentIcon/ComponentIcon";
-import {ComponentValidate} from "../componentValidate/ComponentValidate";
 import {ComponentElementPosition} from "../componentElementPosition/ComponentElementPosition";
-import {createCheckBoxControl} from "./Control";
+import {createCheckBoxControl, createDefaultCheckIcon} from "./Control";
 
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputCheckBoxValidateRuntime = {
+    Validate: typeof import("../componentValidate/runtime");
+};
+type InputCheckBoxIconRuntime = typeof import("../componentIcon/runtime");
+type InputCheckBoxIconInstance = InstanceType<InputCheckBoxIconRuntime["Component"]>;
+type InputCheckBoxLabelRuntime = typeof import("../componentLabel/runtime");
+type InputCheckBoxLabelInstance = InstanceType<InputCheckBoxLabelRuntime["Component"]>;
 
 /**
  * ComponentInputCheckBox â€” Ú©Ù„Ø§Ø³ Ù†Ù‡Ø§ÛŒÛŒ
@@ -66,8 +71,35 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
         );
     }
 
+    private readonly _VALIDATE_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(false);
+    private _VALIDATE_RUNTIME: InputCheckBoxValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputCheckBoxValidateRuntime> | null = null;
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _ICON_RUNTIME: InputCheckBoxIconRuntime | null = null;
+    private _ICON_RUNTIME_PROMISE: Promise<InputCheckBoxIconRuntime | null> | null = null;
+    private readonly _ICON_RUNTIME_READY = new CoreObservable.App(0);
+    private _ICON_CHILD: InputCheckBoxIconInstance | null = null;
+    private _ICON_DISPOSED = false;
+    private _LABEL_RUNTIME: InputCheckBoxLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputCheckBoxLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
+    private _LABEL_CHILD: InputCheckBoxLabelInstance | null = null;
+
 
     dispose(): void {
+        this._ICON_DISPOSED = true;
+        this._VALIDATE_RUNTIME_PROMISE = null;
+        this._ICON_RUNTIME_PROMISE = null;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._LABEL_CHILD?.dispose();
+        this._LABEL_CHILD?.getScope().dispose();
+        this._LABEL_CHILD = null;
+        this._ICON_CHILD?.disposeStep();
+        this._ICON_CHILD?.getScope().dispose();
+        this._ICON_CHILD = null;
+        this._VALIDATE_CONTENT.set(null);
+        this._VALIDATOR = null;
         this.disposeStep();
     }
 
@@ -149,16 +181,48 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
     ): CoreReactive.App {
 
         const bind = this._COMPONENT_PROPS_BIND;
-        const labelProps: Record<string, any> = {};
-        for (const propName of Object.keys(ComponentLabelTrait.props)) {
-            labelProps[propName] = data?.[propName] ?? bind[propName];
-        }
-        const label = ComponentLabelTrait.createLabel(labelProps, {
-            CLICK: (event: Event) => this.pr_setChangeValue(event),
-        }, {
-            unique: (this as any)._COMPONENT_STEP?.label?.click ?? undefined,
-        });
-        return label.getReactiveElement() as CoreReactive.App;
+        const show = data?.prop_labelShow ?? bind.prop_labelShow;
+        const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
+        const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
+        return CoreObservable.App.conditionWhen([show, title, description, this._LABEL_RUNTIME_READY], (isShown, labelTitle, tooltip) =>
+            !!isShown && ((labelTitle != null && labelTitle !== "") || (tooltip != null && tooltip !== "")), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
+            if (!this._LABEL_CHILD) {
+                const labelProps: Record<string, any> = {};
+                for (const propName of Object.keys(ComponentLabelTraitDefinition.props)) {
+                    labelProps[propName] = data?.[propName] ?? bind[propName];
+                }
+                this._LABEL_CHILD = new runtime.Component(labelProps, {
+                    CLICK: (event: Event) => this.pr_setChangeValue(event),
+                } as any, {
+                    unique: (this as any)._COMPONENT_STEP?.label?.click ?? undefined,
+                });
+            }
+            return this._LABEL_CHILD.getReactiveElement() as CoreReactive.App;
+        }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputCheckBoxLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._ICON_DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._ICON_DISPOSED) console.error("ComponentInputCheckBox could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
 
@@ -266,46 +330,69 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
         const prop_iconClass  = data?.["prop_iconClass"]  ?? bind.prop_iconClass;
         const prop_iconStyles = data?.["prop_iconStyles"] ?? bind.prop_iconStyles;
 
-        // --- Resolve icon: use provided or create default tick ---
-        const iconInstance = CoreObservable.App.computed(
-            (value, icon) => {
-                if (!this.isTruthy(value)) return null;
-                if (icon != null) return icon;
-                // Default tick icon: fileStatusComplete
-                return UiIcons.CreateIcon(
-                    UiIcons.Src.StatusIsTrue.Definition,
-                    {
-                        size:    25,
-                        primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
-                    },
-                );
+        return CoreObservable.App.conditionWhen(
+            [prop_value, this._ICON_RUNTIME_READY],
+            (value) => this.isTruthy(value),
+            () => {
+                if (!this._ICON_RUNTIME) {
+                    this.ensureIconRuntime();
+                    return null;
+                }
+                if (!this._ICON_CHILD) {
+                    const iconInstance = CoreObservable.App.computed(
+                        (value, icon) => {
+                            if (!this.isTruthy(value)) return null;
+                            if (icon != null) return icon;
+                            return createDefaultCheckIcon();
+                        },
+                        [prop_value, prop_icon],
+                        this.getScope(),
+                    );
+                    this._ICON_CHILD = new this._ICON_RUNTIME.Component(
+                        {
+                            prop_structureClass: ["position-absolute"],
+                            prop_structureStyles: CoreObservable.App.computed(
+                                (padding) => ({
+                                    top: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
+                                    left: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
+                                    transform: UtilStyle.Css_Transform(
+                                        UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT),
+                                        UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT),
+                                    ),
+                                    padding,
+                                }),
+                                [this.getIconPadding()],
+                                this.getScope(),
+                            ),
+                            prop_iconClass,
+                            prop_iconStyles,
+                            prop_icon: iconInstance,
+                        } as any,
+                        {},
+                    );
+                }
+                return this._ICON_CHILD.getReactiveElement() as CoreReactive.App;
             },
-            [prop_value, prop_icon],
+            () => null,
             this.getScope(),
-        );
+        ) as any;
+    }
 
-        return new ComponentIcon(
-            {
-                prop_structureClass:  ["position-absolute"],
-                prop_structureStyles: CoreObservable.App.computed(
-                    (padding) => ({
-                        top:        UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
-                        left:       UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
-                        transform:  UtilStyle.Css_Transform(
-                            UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT),
-                            UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT),
-                        ),
-                        padding:    padding,
-                    }),
-                    [this.getIconPadding()],
-                    this.getScope(),
-                ),
-                prop_iconClass:   prop_iconClass,
-                prop_iconStyles:  prop_iconStyles,
-                prop_icon:        iconInstance,
-            } as any,
-            {},
-        ).getReactiveElement() as CoreReactive.App;
+    private ensureIconRuntime(): void {
+        if (this._ICON_DISPOSED || this._ICON_RUNTIME || this._ICON_RUNTIME_PROMISE) return;
+        this._ICON_RUNTIME_PROMISE = import("../componentIcon/runtime")
+            .then((runtime) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (this._ICON_DISPOSED) return runtime;
+                this._ICON_RUNTIME = runtime;
+                this._ICON_RUNTIME_READY.set(this._ICON_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (!this._ICON_DISPOSED) console.error("ComponentInputCheckBox could not load its icon runtime", error);
+                return null;
+            });
     }
 
 
@@ -482,26 +569,64 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
             this.getScope(),
         );
 
+        const validationContent = CoreObservable.App.computed(
+            (enabled: boolean, _runtimeReady: boolean) => {
+                if (!enabled) return null;
+                if (!this._VALIDATE_RUNTIME) {
+                    this.ensureValidateRuntime();
+                    return this._VALIDATE_CONTENT;
+                }
+                if (!this._VALIDATE_CONTENT.get()) this._VALIDATE_CONTENT.set(this.createValidator({prop_listRules, prop_msgRules, prop_validateSize, prop_value, prop_iconSuccess, prop_iconError}));
+                return this._VALIDATE_CONTENT;
+            },
+            [hasRules, this._VALIDATE_RUNTIME_READY],
+            this.getScope(),
+        ) as any;
+
         return CoreReactive.App.div({
             attrs: { ...attrsDefault },
             classBind: [hasRules.mapBoolean("", "d-none")],
-            children: [
-                new ComponentValidate(
-                    {
-                        prop_listRules:   prop_listRules,
-                        prop_msgRules:    prop_msgRules,
-                        prop_size:        prop_validateSize,
-                        prop_value:       prop_value,
-                        prop_iconSuccess: prop_iconSuccess,
-                        prop_iconError:   prop_iconError,
-                    } as any,
-                    {
-                        CHANGE: (event: Event, dataArgs: any) => {
-                        },
-                    } as any,
-                ).getReactiveElement() as CoreReactive.App,
-            ],
+            children: [validationContent],
         });
+    }
+
+    private ensureValidateRuntime(): void {
+        if (this._VALIDATE_RUNTIME || this._VALIDATE_RUNTIME_PROMISE) return;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime").then((Validate) => {
+            const runtime = {Validate};
+            this._VALIDATE_RUNTIME = runtime;
+            this._VALIDATE_RUNTIME_READY.set(true);
+            return runtime;
+        }).catch((error) => {
+            this._VALIDATE_RUNTIME_PROMISE = null;
+            throw error;
+        });
+        void this._VALIDATE_RUNTIME_PROMISE.catch((error) => console.error("ComponentInputCheckBox could not load its validation runtime", error));
+    }
+
+    private createValidator(config: {
+        prop_listRules: CoreObservable.App<any>;
+        prop_msgRules: CoreObservable.App<any>;
+        prop_validateSize: CoreObservable.App<any>;
+        prop_value: CoreObservable.App<any>;
+        prop_iconSuccess: CoreObservable.App<any>;
+        prop_iconError: CoreObservable.App<any>;
+    }): CoreReactive.App {
+        if (!this._VALIDATOR) {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) return CoreReactive.App.div({});
+            this._VALIDATOR = new runtime.Validate.Component({
+                prop_listRules: config.prop_listRules,
+                prop_msgRules: config.prop_msgRules,
+                prop_size: config.prop_validateSize,
+                prop_value: config.prop_value,
+                prop_iconSuccess: config.prop_iconSuccess,
+                prop_iconError: config.prop_iconError,
+            } as any, {
+                CHANGE: () => {},
+            } as any);
+        }
+        return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
     }
 
 

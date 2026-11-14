@@ -1,5 +1,5 @@
 import {Table} from "component-manager/components/table";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const table = Table({
     prop_header: [{id: "name", content: "Name"}, {id: "state", content: "State"}],

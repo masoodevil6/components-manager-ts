@@ -78,7 +78,7 @@ describe("ComponentCardRowInfo", () => {
         expect(selectOption.mock.calls[0]?.[1]?.ITEM).toMatchObject({id: "edit", action: "edit"});
     });
 
-    it("renders rows vertically with icon and text slots", () => {
+    it("renders rows vertically with icon and text slots", async () => {
         const component = new ComponentCardRowInfo({
             prop_rows: [
                 {id: "first", icon: UiIcons.Src.UserEmail1.Definition, content: "First row"},
@@ -113,6 +113,9 @@ describe("ComponentCardRowInfo", () => {
                 expect(row.style.borderBottomStyle).toBe("solid");
             }
         });
+        await vi.waitFor(() => {
+            expect(rows?.querySelector('[data-row-id="first"] svg')).not.toBeNull();
+        });
         expect(rows?.querySelector('[data-row-id="first"] svg')).not.toBeNull();
         expect(rows?.querySelector('[data-row-id="2"] [data-part-name="part-card-row-info-row-content"]')?.textContent)
             .toBe("Second row");
@@ -143,6 +146,8 @@ describe("ComponentCardRowInfo", () => {
         expect(icon.style.height).toBe(UtilStyle.Css_IconSize(size));
         expect(icon.style.marginInlineEnd).toBe(UtilStyle.Css_Margin(size));
         expect(icon.querySelector("svg")).toBeNull();
+        expect((component as any)._ICON_RUNTIME).toBeNull();
+        expect((component as any)._ICON_RUNTIME_PROMISE).toBeNull();
         expect(title.tagName).toBe("B");
         expect(title.textContent).toBe("Email");
         expect(title.style.width).toBe("9rem");

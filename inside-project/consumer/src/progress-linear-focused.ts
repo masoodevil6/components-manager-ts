@@ -1,5 +1,5 @@
 import {ProgressLinear} from "component-manager/progress-linear";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const progress = ProgressLinear({
     prop_title: "Processing records",

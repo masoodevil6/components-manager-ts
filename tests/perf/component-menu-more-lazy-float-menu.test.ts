@@ -19,6 +19,45 @@ describe("ComponentMenuMore submenu loading", () => {
         expect((component as any)._SUBMENU_RUNTIME).toBeNull();
         expect((component as any)._SUBMENU_RUNTIME_PROMISE).toBeNull();
         expect((component as any)._FLOAT_MENUS).toHaveLength(0);
+        expect(component.getElement().querySelector("component-icon")).toBeNull();
+        expect(component.getElement().querySelector("svg")).toBeNull();
+    });
+
+    it("renders submenu arrows inline without constructing ComponentIcon", () => {
+        const component = new ComponentMenuMore({
+            prop_items: [{
+                id: "parent",
+                title: "Parent",
+                children: [{id: "child", title: "Child"}],
+            }],
+        } as any);
+        mounted.push(component);
+
+        expect(component.getElement().querySelector("component-icon")).toBeNull();
+        expect(component.getElement().querySelector("svg")).not.toBeNull();
+    });
+
+    it("updates the direct submenu arrow when orientation and icon color change", () => {
+        const component = new ComponentMenuMore({
+            prop_orientation: "horizontal",
+            prop_items: [{
+                id: "parent",
+                title: "Parent",
+                children: [{id: "child", title: "Child"}],
+            }],
+        } as any);
+        mounted.push(component);
+
+        const getArrow = () => component.getElement().querySelector<SVGSVGElement>("svg");
+        const getPath = () => getArrow()?.querySelector("path");
+        const initialPath = getPath()?.getAttribute("d");
+        expect(initialPath).toBeTruthy();
+
+        (component as any)._COMPONENT_PROPS_BIND.prop_orientation.set("vertical");
+        expect(getPath()?.getAttribute("d")).not.toBe(initialPath);
+
+        (component as any)._COMPONENT_PROPS_BIND.prop_menuIconColor.set("rgb(12, 34, 56)");
+        expect(getPath()?.getAttribute("stroke")).toBe("rgb(12, 34, 56)");
     });
 
     it("loads and opens a nested FloatMenu when the submenu is requested", async () => {

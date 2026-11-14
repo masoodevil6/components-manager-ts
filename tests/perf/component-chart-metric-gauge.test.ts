@@ -16,9 +16,20 @@ describe("metric gauge", () => {
         expect(calculateGauge(2, null, null, []).kind).toBe("unconfigured");
         expect(calculateGauge(2, 10, 10, bands).kind).toBe("invalid");
     });
-    it("updates the SVG and readable result from an observable", () => {
+    it("does not request the legend table when there are no bands", () => {
+        const gauge = UiCategory.UI.Charts.Monitor.Gauge({prop_title: "Load", prop_value: 2, prop_min: 0, prop_max: 10, prop_bands: []});
+        try {
+            expect((gauge as any).legendTableRuntimePromise).toBeNull();
+            expect(gauge.getElement().querySelector("[data-gauge-legend-host] component-table")).toBeNull();
+        } finally {
+            gauge.dispose();
+        }
+    });
+    it("updates the SVG and readable result from an observable", async () => {
         const value = new CoreObservable.App<number | null>(2);
         const gauge = UiCategory.UI.Charts.Monitor.Gauge({prop_title: "Load", prop_value: value, prop_unit: "ms", prop_min: 0, prop_max: 10, prop_bands: bands});
+        await (gauge as any).legendTableRuntimePromise;
+        await Promise.resolve();
         const root = gauge.getElement();
         expect(root.textContent).toContain("2 ms");
         expect(root.textContent).toContain("Low");

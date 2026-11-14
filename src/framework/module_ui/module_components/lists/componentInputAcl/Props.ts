@@ -2,7 +2,8 @@ import * as CoreComponents from "@/core_components";
 import * as CoreObservable from "@/core_observable";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/inputAcl";
-import {ComponentLabelTrait, ComponentLabelPropsType} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import type {ComponentLabelPropsType} from "../../traits/componentLabelTrait/Trait";
 import type {ValidatorRule} from "@/util_validators";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
@@ -40,8 +41,8 @@ export const Props = {
     prop_isAbsoluteRule: Define_ComponentProp<boolean>({prop:"prop_isAbsoluteRule", default:false, name:Keys.category.components.inputAcl.props.isAbsoluteRule.name, description:Keys.category.components.inputAcl.props.isAbsoluteRule.description}),
     prop_listRules: Define_ComponentProp<ValidatorRule[]>({prop:"prop_listRules", default:[], name:Keys.category.components.inputAcl.props.listRules.name, description:Keys.category.components.inputAcl.props.listRules.description}),
     prop_msgRules: Define_ComponentProp<Record<string,string>>({prop:"prop_msgRules", default:{}, name:Keys.category.components.inputAcl.props.msgRules.name, description:Keys.category.components.inputAcl.props.msgRules.description}),
-    ...ComponentLabelTrait.props,
+    ...ComponentLabelTraitDefinition.props,
 } satisfies CoreComponents.ComponentProps;
 
 export type PropsType = ExtractPropsType<typeof Props> & ComponentLabelPropsType;
-export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTrait.props>;
+export type PropsConfigType = ExtractPropsConfigType<typeof Props> & ExtractPropsConfigType<typeof ComponentLabelTraitDefinition.props>;

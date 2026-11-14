@@ -1,5 +1,5 @@
 import {Button} from "component-manager/button";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const button = Button({prop_btnTitle: "Consumer button"});
 document.querySelector("#app")!.appendChild(button.getElement());

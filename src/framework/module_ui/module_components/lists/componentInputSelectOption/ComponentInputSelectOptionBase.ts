@@ -1,7 +1,6 @@
 import * as CoreComponents from "@/core_components";
 import * as CoreEvent from "@/core_event";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
 import {Props, PropsType} from "./Props";
 import {Schemas, SchemasType} from "./Schemas";
 import {Methods, MethodsType} from "./Methods";
@@ -26,7 +25,7 @@ export class ComponentInputSelectOptionBase<TWorkflow extends CoreComponents.Com
     }
 
     protected _COMPONENT_DEFINITION = Definition;
-    protected _COMPONENT_PATTERN = CoreComponents.DefineProp<PropsType & Record<string, any>>({...ComponentStructureTrait.props, ...ComponentLabelTrait.props, ...Props} as any);
-    protected _COMPONENT_SCHEMA = CoreComponents.DefineSchema<SchemasType, PropsType & Record<string, any>>({...ComponentStructureTrait.schemas, ...ComponentLabelTrait.schemas, ...Schemas} as any);
+    protected _COMPONENT_PATTERN = CoreComponents.DefineProp<PropsType & Record<string, any>>({...ComponentStructureTrait.props, ...Props} as any);
+    protected _COMPONENT_SCHEMA = CoreComponents.DefineSchema<SchemasType, PropsType & Record<string, any>>({...ComponentStructureTrait.schemas, ...Schemas} as any);
     protected _COMPONENT_METHODS = CoreComponents.DefineMethod<MethodsType, PropsType & Record<string, any>>({...Methods} as any);
 }

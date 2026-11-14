@@ -2,7 +2,7 @@ import * as CoreComponents   from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/inputCheckBox";
 import {Props}               from "./Props";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import type {ExtractSchemasType} from "../../tools/type/TypeHelpers";
 // --------------------------------
 
@@ -27,7 +27,7 @@ export const Schemas = {
         description:  Keys.category.components.inputCheckBox.schemas.main.description,
     },
 
-    LABEL: ComponentLabelTrait.schemas.LABEL,
+    LABEL: ComponentLabelTraitDefinition.schemas.LABEL,
 
     MAIN_ICON: {
         part:         "part-main-icon",

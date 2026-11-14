@@ -24,6 +24,10 @@ describe("ComponentSelectCustomSimple", () => {
         }, {SELECT_CHANGE: change, SELECT_SEARCH: searchChange, SELECT_OPEN: opened, SELECT_CLOSE: closed});
         const root = select.getElement() as HTMLElement;
         document.body.appendChild(root);
+        expect((select as any)._OPTIONS_LIST).toBeNull();
+        expect((select as any)._SEARCH_INPUT).toBeNull();
+        expect((select as any)._SEARCH_INPUT_RUNTIME).toBeNull();
+        expect((select as any)._SEARCH_INPUT_RUNTIME_PROMISE).toBeNull();
 
         const submittedValue = root.querySelector('input[type="hidden"]') as HTMLInputElement;
         expect(submittedValue).not.toBeNull();
@@ -39,11 +43,22 @@ describe("ComponentSelectCustomSimple", () => {
         expect(border.style.borderColor).toBe("var(--primaryColor1)");
         expect(border.style.backgroundColor).toBe("var(--shanColor1)");
         expect(root.querySelector('[data-part-name="part-selector-position"]')).toBeNull();
+        expect(root.querySelector('[data-part-name="part-select-custom-simple-header-icon"] svg path')?.getAttribute("d")).toBe("M6 9l6 6 6-6");
         header.click();
 
         for (let attempt = 0; attempt < 100 && !(select as any)._FLOAT_MENU?._IS_SHOW; attempt++) {
             await new Promise((resolve) => setTimeout(resolve, 0));
         }
+        for (let attempt = 0; attempt < 100 && !(select as any)._OPTIONS_LIST; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        for (let attempt = 0; attempt < 100 && !(select as any)._SEARCH_INPUT; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        expect((select as any)._OPTIONS_LIST).not.toBeNull();
+        expect((select as any)._SEARCH_INPUT).not.toBeNull();
+        expect((select as any)._SEARCH_INPUT_RUNTIME).not.toBeNull();
+        expect(root.querySelector('[data-part-name="part-select-custom-simple-header-icon"] svg path')?.getAttribute("d")).toBe("M6 15l6-6 6 6");
         const position = root.querySelector('[data-part-name="part-selector-position"]') as HTMLElement;
         expect(position.querySelector(".d-none")).toBeNull();
 
@@ -62,6 +77,7 @@ describe("ComponentSelectCustomSimple", () => {
         optionBorder.click();
         expect((select as any)._IS_OPEN.get()).toBe(false);
         expect((select as any)._FLOAT_MENU._IS_SHOW).toBe(false);
+        expect(root.querySelector('[data-part-name="part-select-custom-simple-header-icon"] svg path')?.getAttribute("d")).toBe("M6 9l6 6 6-6");
 
         expect(select.get("prop_selectValue")).toBe(2);
         expect((root.querySelector('input[type="hidden"]') as HTMLInputElement).value).toBe("2");
@@ -82,6 +98,7 @@ describe("ComponentSelectCustomSimple", () => {
         expect(root.querySelector('input[type="hidden"]')).toBeNull();
         (root.querySelector('[data-part-name="part-select-custom-simple-header"]') as HTMLElement).click();
         expect(root.querySelector('input[type="text"]')).toBeNull();
+        expect((select as any)._SEARCH_INPUT_RUNTIME_PROMISE).toBeNull();
         select.dispose();
     });
 

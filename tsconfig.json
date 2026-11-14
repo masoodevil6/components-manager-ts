@@ -52,8 +52,10 @@
       "@/util_brands" :              ["src/framework/module_util/module_brands"] ,
       /// UTIL -> Consts
       "@/util_consts" :              ["src/framework/module_util/module_consts"] ,
+      "@/util_consts/*" :            ["src/framework/module_util/module_consts/*"] ,
       /// UTIL -> Styles
       "@/util_styles" :              ["src/framework/module_util/module_styles"] ,
+      "@/util_styles/*" :            ["src/framework/module_util/module_styles/*"] ,
       "@/util_shapes" :              ["src/framework/module_util/module_shapes"] ,
       /// UTIL -> validators
       "@/util_validators" :          ["src/framework/module_util/module_validators"] ,
@@ -69,6 +71,7 @@
       "@/util_tools" :               ["src/framework/module_util/module_tools"] ,
       /// UTIL -> standard option presets
       "@/util_options_std" :          ["src/framework/module_util/module_options_std"] ,
+      "@/util_options_std/*" :        ["src/framework/module_util/module_options_std/*"] ,
     }
   }
 }

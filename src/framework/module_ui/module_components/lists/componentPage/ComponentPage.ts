@@ -20,9 +20,13 @@ import {
     PAGE_SETTING_TRANSITION_MS,
     Props as PageSettingProps,
 } from "../componentPageSetting/runtime";
-import * as ComponentJsonTree from "../componentJsonTree/runtime";
 import * as ComponentSidebar from "../componentSidebar/runtime";
 import type {JsonValue} from "../componentJsonTree/Types";
+
+type ComponentJsonTreeInstance = InstanceType<typeof import("../componentJsonTree/runtime").Component>;
+type PageWorkflowRuntime = {
+    JsonTree: typeof import("../componentJsonTree/runtime");
+};
 
 export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPageStep>>{
     private readonly _INSTANCE_CLASS = `component-page-${this._COMPONENT_RANDOM_ID}`;
@@ -30,8 +34,13 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
     private readonly _PAGE_SETTING_IS_OPEN = new CoreObservable.App(false);
     private readonly _PAGE_SETTING_WIDTH = new CoreObservable.App<number | string>(PageSettingProps.prop_sidebarWidth.default);
     private _PAGE_SETTING: InstanceType<typeof ComponentPageSettingClass> | null = null;
-    private _WORKFLOW_TREE: InstanceType<typeof ComponentJsonTree.Component> | null = null;
+    private _WORKFLOW_TREE: ComponentJsonTreeInstance | null = null;
     private _WORKFLOW_TREE_UNSUBSCRIBE: (() => void) | null = null;
+    private _WORKFLOW_RUNTIME: PageWorkflowRuntime | null = null;
+    private _WORKFLOW_RUNTIME_PROMISE: Promise<PageWorkflowRuntime> | null = null;
+    private _WORKFLOW_REQUEST_DATA: JsonValue | null = null;
+    private _WORKFLOW_REQUEST_ID = 0;
+    private _DISPOSED = false;
 
     constructor(
         config?: Partial<StructurePropsType & PropsConfigType>,
@@ -58,12 +67,16 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
     }
 
     dispose(): void {
+        this._DISPOSED = true;
         this._WORKFLOW_TREE_UNSUBSCRIBE?.();
         this._WORKFLOW_TREE_UNSUBSCRIBE = null;
         this._WORKFLOW_TREE?.dispose();
         this._WORKFLOW_TREE = null;
         this._PAGE_SETTING?.dispose();
         this._PAGE_SETTING = null;
+        this._WORKFLOW_RUNTIME_PROMISE = null;
+        this._WORKFLOW_REQUEST_DATA = null;
+        this._WORKFLOW_REQUEST_ID++;
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -247,36 +260,74 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
         CoreEvent.App.registerEmit(workflowStep, () => {
             if (!this._COMPONENT_STEP) return {opened: false};
 
-            const data = this.serializeWorkflowComponent(this._COMPONENT_STEP) as JsonValue;
-
-            this._WORKFLOW_TREE_UNSUBSCRIBE?.();
-            this._WORKFLOW_TREE_UNSUBSCRIBE = null;
-            this._WORKFLOW_TREE?.dispose();
-            this._WORKFLOW_TREE = new ComponentJsonTree.Component({
-                styles: {display: "flex", flexDirection: "column", width: "100%", height: "100vh", minHeight: "0", flex: "1 1 auto", boxSizing: "border-box"},
-                prop_structureStyles: {display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: "0", flex: "1 1 auto", boxSizing: "border-box"},
-                prop_data: data,
-                prop_initialExpandDepth: 4,
-                prop_treeHorizontalScroll: true,
-                prop_treeFillHeight: true,
-                prop_componentBorderElementStyles: {display: "flex", flexDirection: "column", width: "100%", minWidth: "0", height: "100%", minHeight: "0", flex: "1 1 auto"},
-                prop_componentBorderStructureStyles: {display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: "0", flex: "1 1 auto"},
-                prop_componentBorderStyles: {display: "flex", flexDirection: "column", height: "100%", minHeight: "0", flex: "1 1 auto"},
-            } as any);
-            this._WORKFLOW_TREE_UNSUBSCRIBE = CoreComponents.Tools.Workflow.Subscribe_ComponentWorkflow(
-                this._COMPONENT_STEP,
-                () => {
-                    if (!this._WORKFLOW_TREE || !this._COMPONENT_STEP) return;
-                    this._WORKFLOW_TREE.set(
-                        "prop_data",
-                        this.serializeWorkflowComponent(this._COMPONENT_STEP) as JsonValue,
-                    );
-                },
-            );
-            this._COMPONENT_PROPS_BIND.prop_setting.set(this._WORKFLOW_TREE.getElement());
+            this._WORKFLOW_REQUEST_DATA = this.serializeWorkflowComponent(this._COMPONENT_STEP) as JsonValue;
+            this._WORKFLOW_REQUEST_ID++;
+            this._COMPONENT_PROPS_BIND.prop_setting.set(this.createWorkflowLoadingElement());
             this._PAGE_SETTING_IS_OPEN.set(true);
+            this.ensureWorkflowTreeRuntime();
             return {opened: true};
         });
+    }
+
+    private createWorkflowLoadingElement(): HTMLElement {
+        const element = document.createElement("div");
+        element.style.display = "flex";
+        element.style.alignItems = "center";
+        element.style.justifyContent = "center";
+        element.style.width = "100%";
+        element.style.height = "100%";
+        element.textContent = "Loading workflow…";
+        return element;
+    }
+
+    private ensureWorkflowTreeRuntime(): void {
+        if (this._DISPOSED || this._WORKFLOW_REQUEST_DATA == null) return;
+        const requestId = this._WORKFLOW_REQUEST_ID;
+        if (this._WORKFLOW_RUNTIME) {
+            this.mountWorkflowTree(this._WORKFLOW_RUNTIME, requestId);
+            return;
+        }
+        if (!this._WORKFLOW_RUNTIME_PROMISE) {
+            this._WORKFLOW_RUNTIME_PROMISE = import("../componentJsonTree/runtime").then((JsonTree) => {
+                const runtime = {JsonTree};
+                if (!this._DISPOSED) this._WORKFLOW_RUNTIME = runtime;
+                return runtime;
+            }).catch((error) => {
+                this._WORKFLOW_RUNTIME_PROMISE = null;
+                throw error;
+            });
+        }
+        void this._WORKFLOW_RUNTIME_PROMISE.then((runtime) => {
+            if (!this._DISPOSED && requestId === this._WORKFLOW_REQUEST_ID) this.mountWorkflowTree(runtime, requestId);
+        }).catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentPage could not load its workflow tree runtime", error);
+        });
+    }
+
+    private mountWorkflowTree(runtime: PageWorkflowRuntime, requestId: number): void {
+        if (this._DISPOSED || requestId !== this._WORKFLOW_REQUEST_ID || this._WORKFLOW_REQUEST_DATA == null) return;
+        this._WORKFLOW_TREE_UNSUBSCRIBE?.();
+        this._WORKFLOW_TREE_UNSUBSCRIBE = null;
+        this._WORKFLOW_TREE?.dispose();
+        this._WORKFLOW_TREE = new runtime.JsonTree.Component({
+            styles: {display: "flex", flexDirection: "column", width: "100%", height: "100vh", minHeight: "0", flex: "1 1 auto", boxSizing: "border-box"},
+            prop_structureStyles: {display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: "0", flex: "1 1 auto", boxSizing: "border-box"},
+            prop_data: this._WORKFLOW_REQUEST_DATA,
+            prop_initialExpandDepth: 4,
+            prop_treeHorizontalScroll: true,
+            prop_treeFillHeight: true,
+            prop_componentBorderElementStyles: {display: "flex", flexDirection: "column", width: "100%", minWidth: "0", height: "100%", minHeight: "0", flex: "1 1 auto"},
+            prop_componentBorderStructureStyles: {display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: "0", flex: "1 1 auto"},
+            prop_componentBorderStyles: {display: "flex", flexDirection: "column", height: "100%", minHeight: "0", flex: "1 1 auto"},
+        } as any);
+        this._WORKFLOW_TREE_UNSUBSCRIBE = CoreComponents.Tools.Workflow.Subscribe_ComponentWorkflow(
+            this._COMPONENT_STEP!,
+            () => {
+                if (!this._WORKFLOW_TREE || !this._COMPONENT_STEP) return;
+                this._WORKFLOW_TREE.set("prop_data", this.serializeWorkflowComponent(this._COMPONENT_STEP) as JsonValue);
+            },
+        );
+        this._COMPONENT_PROPS_BIND.prop_setting.set(this._WORKFLOW_TREE.getElement());
     }
 
     private serializeWorkflowComponent(step: CoreEvent.TStepRef): JsonValue {

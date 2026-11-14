@@ -20,6 +20,8 @@
     {"id": "json-tree-focused", "title": "JSON Tree · focused entry", "path": "json-tree-focused.html"},
     {"id": "table-root", "title": "Table · Framework entry", "path": "table-root.html"},
     {"id": "table-focused", "title": "Table · focused entry", "path": "table-focused.html"},
+    {"id": "table-responsible-root", "title": "TableResponsible · Framework entry", "path": "table-responsible-root.html"},
+    {"id": "table-responsible-focused", "title": "TableResponsible · focused entry", "path": "table-responsible-focused.html"},
     {"id": "input-list-selector-root", "title": "InputListSelector · Framework entry", "path": "input-list-selector-root.html"},
     {"id": "input-list-selector-focused", "title": "InputListSelector · focused entry", "path": "input-list-selector-focused.html"},
     {"id": "input-list-selector-focused-icon", "title": "InputListSelector focused entry + Framework icon", "path": "input-list-selector-focused-icon.html"},

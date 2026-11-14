@@ -4,7 +4,6 @@ import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
 import * as UtilStyle from "@/util_styles";
 import * as UtilConst from "@/util_consts";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/inputFile";
 import {ComponentInputFileBase} from "./ComponentInputFileBase";
@@ -14,14 +13,22 @@ import {MethodsConfigType} from "./Methods";
 import {createInputFileStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
-import * as ComponentIcon from "../componentIcon/runtime";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as FilesDeleteIcon} from "../../../module_icons/src/filesDelete/Definition";
+import {Definition as FileAttachmentIcon} from "../../../module_icons/src/fileAttachment/Definition";
 import * as ComponentBorder from "../componentBorder/runtime";
 import * as ComponentRecyclerView from "../componentRecyclerView/runtime";
-import * as ComponentWindowConfirm from "../componentWindowConfirm/runtime";
-import * as ComponentValidate from "../componentValidate/runtime";
 
 type Child = {dispose?: () => void; disposeStep?: () => void};
+type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
+type InputFileValidateRuntime = typeof import("../componentValidate/runtime");
+type InputFileLabelRuntime = typeof import("../componentLabel/runtime");
+type InputFileIconRuntime = typeof import("../componentIcon/runtime");
+type ComponentWindowConfirmInstance = InstanceType<typeof import("../componentWindowConfirm/runtime").Component>;
+type InputFileDeleteRuntime = {
+    WindowConfirm: typeof import("../componentWindowConfirm/runtime");
+};
 
 export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof createInputFileStep>>{
     private static _INSTANCE_COUNT = 0;
@@ -31,10 +38,24 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
     private readonly _DRAGGING = new CoreObservable.App(false);
     private readonly _CHILDREN: Child[] = [];
     private readonly _ROW_CHILDREN: Child[] = [];
-    private _WINDOW_CONFIRM: InstanceType<typeof ComponentWindowConfirm.Component> | null = null;
+    private _WINDOW_CONFIRM: ComponentWindowConfirmInstance | null = null;
     private _WINDOW_CONFIRM_ELEMENT: HTMLElement | null = null;
     private _PENDING_DELETE: File | null = null;
+    private _DELETE_DATA: Record<string, CoreObservable.App<any>> | null = null;
+    private _DELETE_RUNTIME: InputFileDeleteRuntime | null = null;
+    private _DELETE_RUNTIME_PROMISE: Promise<InputFileDeleteRuntime> | null = null;
+    private _DELETE_RUNTIME_REQUESTED = false;
     private _DISPOSED = false;
+    private _VALIDATE_RUNTIME: InputFileValidateRuntime | null = null;
+    private _VALIDATE_RUNTIME_PROMISE: Promise<InputFileValidateRuntime | null> | null = null;
+    private readonly _VALIDATE_RUNTIME_READY = new CoreObservable.App(0);
+    private _VALIDATOR: ComponentValidateInstance | null = null;
+    private _LABEL_RUNTIME: InputFileLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputFileLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
+    private _ICON_RUNTIME: InputFileIconRuntime | null = null;
+    private _ICON_RUNTIME_PROMISE: Promise<InputFileIconRuntime | null> | null = null;
+    private readonly _ICON_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputFile>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputFileStep());
@@ -51,13 +72,18 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         this._WINDOW_CONFIRM_ELEMENT?.remove();
         this._WINDOW_CONFIRM_ELEMENT = null;
         this._WINDOW_CONFIRM = null;
+        this._DELETE_DATA = null;
+        this._DELETE_RUNTIME_PROMISE = null;
+        this._DELETE_RUNTIME_REQUESTED = false;
+        this._LABEL_RUNTIME_PROMISE = null;
+        this._ICON_RUNTIME_PROMISE = null;
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(ComponentLabelTraitDefinition.schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
             this.executeSchemaPart(Schemas.DELETE_CONFIRM.part, {}),
             this.executeSchemaPart(Schemas.VALIDATE.part, {}),
@@ -68,7 +94,7 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case ComponentLabelTraitDefinition.schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.VALUE.part: return this.renderValue(data);
             case Schemas.DROP_ZONE.part: return this.renderDropZone(attrsDefault, data);
@@ -87,16 +113,40 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         const shown = data?.prop_labelShow ?? bind.prop_labelShow;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const description = data?.prop_labelTooltipDescription ?? bind.prop_labelTooltipDescription;
-        return CoreObservable.App.conditionWhen([shown, title, description], (show, value, tip) => !!show && (!!value || !!tip), () => {
+        return CoreObservable.App.conditionWhen([shown, title, description, this._LABEL_RUNTIME_READY], (show, value, tip) => !!show && (!!value || !!tip), () => {
+            const runtime = this._LABEL_RUNTIME;
+            if (!runtime) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const props: Record<string, any> = {};
-            for (const key of Object.keys(ComponentLabelTrait.props)) props[key] = data?.[key] ?? bind[key];
+            for (const key of Object.keys(ComponentLabelTraitDefinition.props)) props[key] = data?.[key] ?? bind[key];
             props.classList = ["d-block"];
             props.prop_labelFor = this._INPUT_ID;
             props.styles = CoreObservable.App.computed((custom: Record<string, string>, size: any) => ({...(custom ?? {}), marginBlockEnd: UtilStyle.Css_Margin(size)}), [data?.styles ?? bind.styles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-            const child = ComponentLabelTrait.createLabel(props, {CLICK: () => this.getInput()?.click()});
+            const child = new runtime.Component(props, {CLICK: () => this.getInput()?.click()} as any);
             this._CHILDREN.push(child as any);
             return child.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputFileLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputFile could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private renderForm(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -163,11 +213,15 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         const rows = CoreObservable.App.computed((valid: File[], invalid: FileItemError[]) => {
             this._ROW_CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
             this._ROW_CHILDREN.length = 0;
+            if ((valid?.length ?? 0) > 0 && !this._ICON_RUNTIME) {
+                void this.loadIconRuntime();
+                return (invalid ?? []).map((item) => this.executeSchemaPart(Schemas.FILE_ITEM_INVALID.part, item));
+            }
             return [
                 ...(valid ?? []).map((file) => this.executeSchemaPart(Schemas.FILE_ITEM.part, file)),
                 ...(invalid ?? []).map((item) => this.executeSchemaPart(Schemas.FILE_ITEM_INVALID.part, item)),
             ];
-        }, [this._VALID_FILES, this._INVALID_FILES], this.getScope());
+        }, [this._VALID_FILES, this._INVALID_FILES, this._ICON_RUNTIME_READY], this.getScope());
         const list = new ComponentRecyclerView.Component({
             prop_formDirection: "vertical",
             prop_formComponents: rows as any,
@@ -178,18 +232,38 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         return CoreReactive.App.section({attrs: {...attrs}, styles: {width: "100%"}, children: [list.getReactiveElement() as any]});
     }
 
+    private loadIconRuntime(): Promise<InputFileIconRuntime | null> {
+        if (this._ICON_RUNTIME) return Promise.resolve(this._ICON_RUNTIME);
+        if (this._ICON_RUNTIME_PROMISE) return this._ICON_RUNTIME_PROMISE;
+        this._ICON_RUNTIME_PROMISE = import("../componentIcon/runtime")
+            .then((runtime) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._ICON_RUNTIME = runtime;
+                this._ICON_RUNTIME_READY.set(this._ICON_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputFile could not load icon support", error);
+                return null;
+            });
+        return this._ICON_RUNTIME_PROMISE;
+    }
+
     private renderFileItem(attrs: PartAttrDefault, extra: any): CoreReactive.App {
         const file = extra as File | undefined;
         if (!file) return CoreReactive.App.section({attrs: {...attrs}, children: []});
         const bind = this._COMPONENT_PROPS_BIND;
         const sizeName = CoreConfig.Settings.SizeName.get();
+        const sizeNameObservable = CoreConfig.Settings.SizeName.observable();
         const iconBoxStyles = CoreObservable.App.computed((size: any) => {
             const iconBoxSize = "calc(" + UtilStyle.Css_Padding(size) + " + " + UtilStyle.Css_Height(size) + " + " + UtilStyle.Css_Padding(size) + ")";
             return {
                 display: "block", width: iconBoxSize, direction: "ltr", height: iconBoxSize,
                 flex: "0 0 auto", textAlign: "center", opacity: "1",
             };
-        }, [CoreConfig.Settings.SizeName.observable()], this.getScope());
+        }, [sizeNameObservable], this.getScope());
         const removeIconStyles = CoreObservable.App.computed((size: any) => {
             const iconBoxSize = "calc(" + UtilStyle.Css_Padding(size) + " + " + UtilStyle.Css_Height(size) + " + " + UtilStyle.Css_Padding(size) + ")";
             return {
@@ -198,20 +272,38 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
                 cursor: "pointer", margin: "auto", lineHeight: iconBoxSize,
                 transition: "background-color 160ms ease",
             };
-        }, [CoreConfig.Settings.SizeName.observable()], this.getScope());
-        const remove = new ComponentIcon.Component({
-            styles: removeIconStyles as any,
-            prop_icon: UiIcons.CreateIcon(UiIcons.Src.FilesDelete.Definition, {
-                size: CoreConfig.Settings.SizeName.observable(),
-                primaryColor: bind.prop_color_itemFile_icons,
+        }, [sizeNameObservable], this.getScope());
+        const iconRuntime = this._ICON_RUNTIME;
+        if (!iconRuntime) {
+            void this.loadIconRuntime();
+            return CoreReactive.App.section({attrs: {...attrs}, children: [file.name]});
+        }
+        const removeIcon = CoreObservable.App.computed(
+            (currentSize: any, customColor: string | null) => createInlineIconSvg(FilesDeleteIcon, {
+                size: currentSize,
+                primaryColor: customColor || UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
                 secondaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
             }),
+            [sizeNameObservable, bind.prop_color_itemFile_icons],
+            this.getScope(),
+        );
+        const attachmentIcon = CoreObservable.App.computed(
+            (currentSize: any) => createInlineIconSvg(FileAttachmentIcon, {
+                size: currentSize,
+                primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
+            }),
+            [sizeNameObservable],
+            this.getScope(),
+        );
+        const remove = new iconRuntime.Component({
+            styles: removeIconStyles as any,
+            prop_icon: removeIcon as any,
             prop_iconStyles: removeIconStyles as any,
         } as any, {CLICK: (event) => {event.preventDefault(); this.requestDelete(file);}} as any);
         this._ROW_CHILDREN.push(remove as any);
-        const icon = new ComponentIcon.Component({
+        const icon = new iconRuntime.Component({
             styles: iconBoxStyles as any,
-            prop_icon: UiIcons.CreateIcon(UiIcons.Src.FileAttachment.Definition, {size: CoreConfig.Settings.SizeName.observable(), primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1)}),
+            prop_icon: attachmentIcon as any,
             prop_iconStyles: iconBoxStyles as any,
         } as any);
         this._ROW_CHILDREN.push(icon as any);
@@ -271,26 +363,58 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
     }
 
     private renderDeleteConfirm(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
-        const bind = this._COMPONENT_PROPS_BIND;
-        if (!this._WINDOW_CONFIRM) {
-            const question = CoreLanguage.App.translate(Keys.category.components.inputFile.texts.deleteQuestion);
-            this._WINDOW_CONFIRM = new ComponentWindowConfirm.Component({
-                prop_title: CoreLanguage.App.translate(Keys.category.components.inputFile.texts.deleteTitle) as any,
-                prop_message: CoreObservable.App.computed((custom: string, fallback: string) => custom || fallback, [data?.prop_deleteBody ?? bind.prop_deleteBody, question], this.getScope()) as any,
-                prop_acceptText: CoreObservable.App.computed((custom: string) => custom || CoreLanguage.App.translate(Keys.category.components.inputFile.texts.accept).get(), [data?.prop_deleteBtnAccept ?? bind.prop_deleteBtnAccept], this.getScope()) as any,
-                prop_cancelText: CoreObservable.App.computed((custom: string) => custom || CoreLanguage.App.translate(Keys.category.components.inputFile.texts.cancel).get(), [data?.prop_deleteBtnCancel ?? bind.prop_deleteBtnCancel], this.getScope()) as any,
-            } as any, {
-                CONFIRM: (event) => this.confirmDelete(event),
-                CANCEL: () => {this._PENDING_DELETE = null;},
-            } as any);
-            this._WINDOW_CONFIRM_ELEMENT = this._WINDOW_CONFIRM.getElement() as HTMLElement;
-            document.body.appendChild(this._WINDOW_CONFIRM_ELEMENT);
-            this._WINDOW_CONFIRM.call_close();
-            this._CHILDREN.push(this._WINDOW_CONFIRM as any);
-        }
+        this._DELETE_DATA = data;
         // Keep the confirmation window at document level so its configured popup z-index
         // is not trapped inside an ancestor stacking context.
         return CoreReactive.App.section({attrs: {...attrs}, styles: {display: "none"}});
+    }
+
+    private ensureDeleteConfirmRuntime(): void {
+        if (this._DISPOSED) return;
+        this._DELETE_RUNTIME_REQUESTED = true;
+        if (this._DELETE_RUNTIME) {
+            this.mountDeleteConfirm(this._DELETE_RUNTIME);
+            return;
+        }
+        if (!this._DELETE_RUNTIME_PROMISE) {
+            this._DELETE_RUNTIME_PROMISE = import("../componentWindowConfirm/runtime").then((WindowConfirm) => {
+                const runtime = {WindowConfirm};
+                if (!this._DISPOSED) this._DELETE_RUNTIME = runtime;
+                return runtime;
+            }).catch((error) => {
+                this._DELETE_RUNTIME_PROMISE = null;
+                throw error;
+            });
+        }
+        void this._DELETE_RUNTIME_PROMISE.then((runtime) => {
+            if (!this._DISPOSED && this._DELETE_RUNTIME_REQUESTED) this.mountDeleteConfirm(runtime);
+        }).catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentInputFile could not load its delete confirmation runtime", error);
+        });
+    }
+
+    private mountDeleteConfirm(runtime: InputFileDeleteRuntime): void {
+        if (this._DISPOSED || this._WINDOW_CONFIRM) {
+            if (this._PENDING_DELETE) this._WINDOW_CONFIRM?.call_open();
+            return;
+        }
+        const data = this._DELETE_DATA ?? {};
+        const bind = this._COMPONENT_PROPS_BIND;
+        const question = CoreLanguage.App.translate(Keys.category.components.inputFile.texts.deleteQuestion);
+        this._WINDOW_CONFIRM = new runtime.WindowConfirm.Component({
+            prop_title: CoreLanguage.App.translate(Keys.category.components.inputFile.texts.deleteTitle) as any,
+            prop_message: CoreObservable.App.computed((custom: string, fallback: string) => custom || fallback, [data?.prop_deleteBody ?? bind.prop_deleteBody, question], this.getScope()) as any,
+            prop_acceptText: CoreObservable.App.computed((custom: string) => custom || CoreLanguage.App.translate(Keys.category.components.inputFile.texts.accept).get(), [data?.prop_deleteBtnAccept ?? bind.prop_deleteBtnAccept], this.getScope()) as any,
+            prop_cancelText: CoreObservable.App.computed((custom: string) => custom || CoreLanguage.App.translate(Keys.category.components.inputFile.texts.cancel).get(), [data?.prop_deleteBtnCancel ?? bind.prop_deleteBtnCancel], this.getScope()) as any,
+        } as any, {
+            CONFIRM: (event) => this.confirmDelete(event),
+            CANCEL: () => {this._PENDING_DELETE = null;},
+        } as any);
+        this._WINDOW_CONFIRM_ELEMENT = this._WINDOW_CONFIRM.getElement() as HTMLElement;
+        document.body.appendChild(this._WINDOW_CONFIRM_ELEMENT);
+        this._WINDOW_CONFIRM.call_close();
+        this._CHILDREN.push(this._WINDOW_CONFIRM as any);
+        if (this._PENDING_DELETE) this._WINDOW_CONFIRM.call_open();
     }
 
     private renderValidate(data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -298,11 +422,35 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         const enabled = data?.prop_hasRules ?? bind.prop_hasRules;
         const rules = data?.prop_listRules ?? bind.prop_listRules;
         const disabled = data?.prop_isDisable ?? bind.prop_isDisable;
-        return CoreObservable.App.conditionWhen([enabled, rules, disabled], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
-            const validator = new ComponentValidate.Component({prop_listRules: rules as any, prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any, prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any, prop_title: CoreObservable.App.computed((custom: string | null, title: string | null) => custom || title || "", [data?.prop_title ?? bind.prop_title, data?.prop_labelTitle ?? bind.prop_labelTitle], this.getScope()) as any, prop_value: this._VALID_FILES as any, prop_referenceComponent: this} as any);
-            this._CHILDREN.push(validator as any);
-            return validator.getReactiveElement() as CoreReactive.App;
+        return CoreObservable.App.conditionWhen([enabled, rules, disabled, this._VALIDATE_RUNTIME_READY], (hasRules, list, isDisabled) => !!hasRules && !isDisabled && Array.isArray(list) && list.length > 0, () => {
+            const runtime = this._VALIDATE_RUNTIME;
+            if (!runtime) {
+                void this.loadValidateRuntime();
+                return null;
+            }
+            if (!this._VALIDATOR) this._VALIDATOR = new runtime.Component({prop_listRules: rules as any, prop_msgRules: (data?.prop_msgRules ?? bind.prop_msgRules) as any, prop_isAbsolute: (data?.prop_isAbsoluteRule ?? bind.prop_isAbsoluteRule) as any, prop_title: CoreObservable.App.computed((custom: string | null, title: string | null) => custom || title || "", [data?.prop_title ?? bind.prop_title, data?.prop_labelTitle ?? bind.prop_labelTitle], this.getScope()) as any, prop_value: this._VALID_FILES as any, prop_referenceComponent: this} as any);
+            if (!this._CHILDREN.includes(this._VALIDATOR as any)) this._CHILDREN.push(this._VALIDATOR as any);
+            return this._VALIDATOR.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadValidateRuntime(): Promise<InputFileValidateRuntime | null> {
+        if (this._VALIDATE_RUNTIME) return Promise.resolve(this._VALIDATE_RUNTIME);
+        if (this._VALIDATE_RUNTIME_PROMISE) return this._VALIDATE_RUNTIME_PROMISE;
+        this._VALIDATE_RUNTIME_PROMISE = import("../componentValidate/runtime")
+            .then((runtime) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._VALIDATE_RUNTIME = runtime;
+                this._VALIDATE_RUNTIME_READY.set(this._VALIDATE_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._VALIDATE_RUNTIME_PROMISE = null;
+                console.error("ComponentInputFile could not load validation support", error);
+                return null;
+            });
+        return this._VALIDATE_RUNTIME_PROMISE;
     }
 
     private processFiles(files: File[], event: Event): void {
@@ -339,7 +487,7 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
 
     private requestDelete(file: File): void {
         this._PENDING_DELETE = file;
-        this._WINDOW_CONFIRM?.call_open();
+        this.ensureDeleteConfirmRuntime();
     }
 
     private confirmDelete(event: Event): void {

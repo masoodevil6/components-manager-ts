@@ -6,6 +6,7 @@
     "ComponentProgressLinear",
     "ComponentJsonTree",
     "ComponentTable",
+    "ComponentTableResponsible",
     "ComponentInputListSelector",
     "ComponentElementCreator",
     "ComponentCustomForm"

@@ -63,22 +63,29 @@ const createScenario = (id: string, title: string, mode: CustomFormMode, operati
                 return {
                     element,
                     run() {
-                        if (operation === "input-change") {
-                            const controls = element.querySelectorAll<HTMLInputElement>("input:not([type='hidden'])");
-                            const input = controls[controls.length - 1];
-                            if (!input) throw new Error("The form has no editable input.");
-                            input.value = "Updated value";
-                            input.dispatchEvent(new Event("input", {bubbles: true}));
-                        } else if (operation === "edit-to-run") {
+                        if (operation === "edit-to-run") {
                             form.set("prop_customFormMode", CustomFormMode.RUN);
                         }
                     },
+                    runAfterReady() {
+                        if (operation !== "input-change") return;
+                        const controls = element.querySelectorAll<HTMLInputElement>("input:not([type='hidden'])");
+                        const input = controls[controls.length - 1];
+                        if (!input) throw new Error("The form has no editable input.");
+                        input.value = "Updated value";
+                        input.dispatchEvent(new Event("input", {bubbles: true}));
+                    },
                     async waitForReady() {
+                        const fieldRuntime = (form as any)._FIELD_RUNTIME_PROMISE as Promise<unknown> | null;
+                        if (fieldRuntime) await fieldRuntime;
                         const layoutCreatorRuntime = (form as any)._LAYOUT_CREATOR_RUNTIME_PROMISE as Promise<unknown> | null;
                         if (layoutCreatorRuntime) await layoutCreatorRuntime;
-                        const layouts = ((form as any)._DYNAMIC_CHILDREN ?? [])
+                        const layouts = () => ((form as any)._DYNAMIC_CHILDREN ?? [])
                             .filter((child: any) => Array.isArray(child?._COLUMN_CREATORS));
-                        const creators = layouts.flatMap((layout: any) => [
+                        await Promise.all(layouts()
+                            .map((layout: any) => layout._ELEMENT_CREATOR_RUNTIME_PROMISE)
+                            .filter((promise: unknown): promise is Promise<unknown> => Boolean(promise)));
+                        const creators = layouts().flatMap((layout: any) => [
                             layout._MAIN_ELEMENT_CREATOR,
                             ...(layout._COLUMN_CREATORS ?? []),
                         ]).filter(Boolean);

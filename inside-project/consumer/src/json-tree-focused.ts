@@ -1,5 +1,5 @@
 import {JsonTree} from "component-manager/json-tree";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const tree = JsonTree({
     prop_data: {project: "consumer", component: "JSON Tree", items: ["one", "two", "three"]},

@@ -1,5 +1,5 @@
 import {Framework} from "component-manager";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const button = Framework.UI.Category.UI.Simples.Button({prop_btnTitle: "Consumer button"});
 document.querySelector("#app")!.appendChild(button.getElement());

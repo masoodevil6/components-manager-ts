@@ -5,13 +5,14 @@ import * as CoreLanguage from "@/core_languages";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import * as UtilShape from "@/util_shapes";
-import * as UiIcons from "@/ui_icons";
+import {Definition as ArrowLeftIcon} from "../../../module_icons/src/arrowLeft/Definition";
+import {Definition as ArrowRightIcon} from "../../../module_icons/src/arrowRight/Definition";
 import {Keys} from "../../../module_categories/languages/keys/components/breadcrumb";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
 import {ComponentBreadcrumbShadowBase} from "./ComponentBreadcrumbShadowBase";
 import {Props, type BreadcrumbShadowItem, type PropsConfigType} from "./Props";
 import {Methods, type MethodsConfigType} from "./Methods";
@@ -32,7 +33,6 @@ const getBreadcrumbHeight = (sizeName: any): string => UtilStyle.Css_SizeCalc(
 export class ComponentBreadcrumbShadow extends ComponentBreadcrumbShadowBase<ReturnType<typeof createBreadcrumbShadowStep>>{
     private readonly _INSTANCE_CLASS = `component-breadcrumb-shadow-${this._COMPONENT_RANDOM_ID}`;
     private _ROOT_BORDER: InstanceType<typeof ComponentBorder.Component> | null = null;
-    private _BACK_ICON: InstanceType<typeof ComponentIcon.Component> | null = null;
 
     constructor(
         config?: Partial<StructurePropsType & PropsConfigType>,
@@ -46,7 +46,6 @@ export class ComponentBreadcrumbShadow extends ComponentBreadcrumbShadowBase<Ret
     dispose(): void {
         this._ROOT_BORDER?.dispose();
         this._ROOT_BORDER = null;
-        this._BACK_ICON = null;
         this.disposeStep();
         this.getScope().dispose();
     }
@@ -85,27 +84,29 @@ export class ComponentBreadcrumbShadow extends ComponentBreadcrumbShadowBase<Ret
         }, [sizeName, rtl, hasDivider], this.getScope());
         const backPrimaryColor = this._COMPONENT_PROPS_BIND.prop_backIconPrimaryColor;
         const backSecondaryColor = this._COMPONENT_PROPS_BIND.prop_backIconSecondaryColor;
+        const iconSize = CoreConfig.Settings.SizeName.observable();
+        const language = CoreConfig.Settings.Language.observable();
         const backIcon = CoreObservable.App.computed(
-            (directionRtl: boolean, primaryColor: string, secondaryColor: string) => UiIcons.CreateIcon(
-                directionRtl ? UiIcons.Src.ArrowRight.Definition : UiIcons.Src.ArrowLeft.Definition,
-                {primaryColor, secondaryColor},
-            ),
-            [rtl, backPrimaryColor, backSecondaryColor],
+            (directionRtl: boolean, primaryColor: string, secondaryColor: string, sizeName: string | number) =>
+                createInlineIconSvg(
+                    directionRtl ? ArrowRightIcon : ArrowLeftIcon,
+                    {size: sizeName, primaryColor, secondaryColor},
+                ),
+            [rtl, backPrimaryColor, backSecondaryColor, iconSize, language],
             this.getScope(),
         );
-        this._BACK_ICON = new ComponentIcon.Component({
-            prop_icon: backIcon as any,
-            prop_iconTitle: CoreLanguage.App.translate(Keys.category.components.breadcrumb.backButtonLabel) as any,
-            prop_iconStyles: {width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer"},
-            styles: iconBoxStyles,
-            prop_structureStyles: {width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center"},
-        } as any, {
-            CLICK: (event: Event) => this.executeMethod("BACK", event, {}),
-        } as any);
+        const backIconElement = renderInlineIcon(backIcon as any, {
+            attrs: {"data-part-name": "part-component"},
+            iconTitle: CoreLanguage.App.translate(Keys.category.components.breadcrumb.backButtonLabel) as any,
+            iconStyles: {width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer"},
+            containerStyles: iconBoxStyles,
+            structureStyles: {width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center"},
+            onClick: (event) => this.executeMethod("BACK", event, {}),
+        });
         const backIconNode = CoreObservable.App.conditionWhen(
             [this._COMPONENT_PROPS_BIND.prop_hasBtnBack],
             (hasButton: boolean) => hasButton,
-            () => this._BACK_ICON!.getReactiveElement(),
+            () => backIconElement,
             () => null,
             this.getScope(),
         );

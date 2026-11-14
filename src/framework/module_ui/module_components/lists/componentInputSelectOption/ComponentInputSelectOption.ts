@@ -4,15 +4,11 @@ import * as CoreConfig from "@/core_configs";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import * as UtilTools from "@/util_tools";
-import * as UiIcons from "@/ui_icons";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
-import {RegisterLabelRadiusOptionEditor} from "../componentLabel/Props";
+import {Props as ComponentLabelProps, RegisterLabelRadiusOptionEditor} from "../componentLabel/Props";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentSelectCustomSimple from "../componentSelectCustomSimple/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentButton from "../componentButton/runtime";
 import {ButtonAction} from "../componentButton/Props";
 import {ComponentInputSelectOptionBase} from "./ComponentInputSelectOptionBase";
 import {InputSelectOptionItem, InputSelectOptionValue, PropsConfigType} from "./Props";
@@ -21,6 +17,10 @@ import {MethodsConfigType} from "./Methods";
 import {createInputSelectOptionStep} from "./Step";
 
 type DisposableChild = {dispose?: () => void; disposeStep?: () => void};
+type ComponentButtonInstance = InstanceType<typeof import("../componentButton/runtime").Component>;
+type InputSelectOptionButtonRuntime = typeof import("../componentButton/runtime");
+type InputSelectOptionIconRuntime = typeof import("./IconRuntime");
+type InputSelectOptionLabelRuntime = typeof import("../componentLabel/runtime");
 
 export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<ReturnType<typeof createInputSelectOptionStep>>{
     private readonly _CHILDREN: DisposableChild[] = [];
@@ -29,6 +29,17 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
     private _SELECTION_SOURCE: any = null;
     private _SELECTION_UNSUBSCRIBE: (() => void) | null = null;
     private _DISPOSED = false;
+    private _BUTTON_RUNTIME: InputSelectOptionButtonRuntime | null = null;
+    private _BUTTON_RUNTIME_PROMISE: Promise<InputSelectOptionButtonRuntime | null> | null = null;
+    private readonly _BUTTON_RUNTIME_READY = new CoreObservable.App(0);
+    private _BUTTON_CHILD: ComponentButtonInstance | null = null;
+    private _ICON_RUNTIME: InputSelectOptionIconRuntime | null = null;
+    private _ICON_RUNTIME_PROMISE: Promise<InputSelectOptionIconRuntime | null> | null = null;
+    private readonly _ICON_RUNTIME_READY = new CoreObservable.App(0);
+    private _ICON_CHILD: InstanceType<InputSelectOptionIconRuntime["Component"]> | null = null;
+    private _LABEL_RUNTIME: InputSelectOptionLabelRuntime | null = null;
+    private _LABEL_RUNTIME_PROMISE: Promise<InputSelectOptionLabelRuntime | null> | null = null;
+    private readonly _LABEL_RUNTIME_READY = new CoreObservable.App(0);
 
     constructor(config?: Partial<StructurePropsType & PropsConfigType>, methods?: MethodsConfigType<ComponentInputSelectOption>, identity?: {unique?: any; emit?: any; events?: Record<string, any> | null}) {
         super(identity, createInputSelectOptionStep());
@@ -43,13 +54,18 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN.length = 0;
         this._SELECT_CHILD = null;
+        this._BUTTON_RUNTIME_PROMISE = null;
+        this._BUTTON_CHILD = null;
+        this._ICON_RUNTIME_PROMISE = null;
+        this._ICON_CHILD = null;
+        this._LABEL_RUNTIME_PROMISE = null;
         this.getScope().dispose();
         this.disposeStep();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault): CoreReactive.App {
         return CoreReactive.App.section({attrs: {...attrsDefault}, className: ["d-block", "w-100"], children: [
-            this.executeSchemaPart(ComponentLabelTrait.schemas.LABEL.part, {}),
+            this.executeSchemaPart(Schemas.LABEL.part, {}),
             this.executeSchemaPart(Schemas.FORM.part, {}),
         ]});
     }
@@ -58,7 +74,7 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
         switch (partName) {
             case ComponentStructureTrait.schemas.COMPONENT.part: return ComponentStructureTrait.renderComponentSchema(this, attrsDefault, data);
             case ComponentStructureTrait.schemas.STRUCTURE.part: return ComponentStructureTrait.renderStructureSchema(this, attrsDefault, data);
-            case ComponentLabelTrait.schemas.LABEL.part: return this.renderLabel(data);
+            case Schemas.LABEL.part: return this.renderLabel(data);
             case Schemas.FORM.part: return this.renderForm(attrsDefault, data);
             case Schemas.SELECT.part: return this.renderSelect(attrsDefault, data);
             case Schemas.ICON.part: return this.renderIcon(attrsDefault, data);
@@ -71,20 +87,43 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
         const bind = this._COMPONENT_PROPS_BIND;
         const title = data?.prop_labelTitle ?? bind.prop_labelTitle;
         const show = data?.prop_labelShow ?? bind.prop_labelShow;
-        return CoreObservable.App.conditionWhen([show, title], (isShown, labelTitle) => !!isShown && typeof labelTitle === "string" && labelTitle.trim().length > 0, () => {
+        return CoreObservable.App.conditionWhen([show, title, this._LABEL_RUNTIME_READY], (isShown, labelTitle) => !!isShown && typeof labelTitle === "string" && labelTitle.trim().length > 0, () => {
+            if (!this._LABEL_RUNTIME) {
+                void this.loadLabelRuntime();
+                return null;
+            }
             const labelProps: Record<string, any> = {};
-            for (const propName of Object.keys(ComponentLabelTrait.props)) labelProps[propName] = data?.[propName] ?? bind[propName];
+            for (const propName of Object.keys(ComponentLabelProps)) labelProps[propName] = data?.[propName] ?? bind[propName];
             labelProps.classList = ["d-block"];
             labelProps.styles = CoreObservable.App.computed((customStyles: Record<string, any>, sizeName: any) => ({
                 ...(customStyles ?? {}),
                 marginBlockEnd: UtilStyle.Css_Margin(sizeName),
             }), [data?.styles ?? bind.styles, CoreConfig.Settings.SizeName.observable()], this.getScope());
-            const label = ComponentLabelTrait.createLabel(labelProps, {
+            const label = new this._LABEL_RUNTIME.Component(labelProps, {
                 CLICK: () => (this._SELECT_CHILD?.getElement() as HTMLElement | undefined)?.querySelector<HTMLElement>("[role='combobox']")?.focus(),
             }, {unique: (this as any)._COMPONENT_STEP?.label?.click ?? undefined});
             this._CHILDREN.push(label as any);
             return label.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadLabelRuntime(): Promise<InputSelectOptionLabelRuntime | null> {
+        if (this._LABEL_RUNTIME) return Promise.resolve(this._LABEL_RUNTIME);
+        if (this._LABEL_RUNTIME_PROMISE) return this._LABEL_RUNTIME_PROMISE;
+        this._LABEL_RUNTIME_PROMISE = import("../componentLabel/runtime")
+            .then((runtime) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._LABEL_RUNTIME = runtime;
+                this._LABEL_RUNTIME_READY.set(this._LABEL_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._LABEL_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputSelectOption could not load label support", error);
+                return null;
+            });
+        return this._LABEL_RUNTIME_PROMISE;
     }
 
     private renderForm(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -194,7 +233,12 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
             UtilStyle.Css_Padding(size) as any,
         ), [sizeName], this.getScope());
         const iconColor = CoreObservable.App.computed((value) => value || UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1), [color], this.getScope());
-        return CoreObservable.App.conditionWhen([icon], (source) => source != null, () => {
+        return CoreObservable.App.conditionWhen([icon, this._ICON_RUNTIME_READY], (source) => source != null, () => {
+            const runtime = this._ICON_RUNTIME;
+            if (!runtime) {
+                void this.loadIconRuntime();
+                return null;
+            }
             const iconStyles = CoreObservable.App.computed((_size, resolvedColor) => ({
                 cursor: "pointer",
                 margin: "auto",
@@ -203,21 +247,44 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
                 lineHeight: iconBoxSize.get(),
                 color: resolvedColor,
             }), [sizeName, iconColor], this.getScope());
-            const child = new ComponentIcon.Component({
-                prop_icon: UiIcons.CreateIcon(icon.get(), {size: sizeName, primaryColor: iconColor as any}),
-                styles: CoreObservable.App.computed((boxSize) => ({width: boxSize, height: boxSize, flex: "0 0 auto", textAlign: "center"}), [iconBoxSize], this.getScope()) as any,
-                prop_structureStyles: {height: "100%"},
-                prop_iconClass: ["d-block"],
-                prop_iconStyles: iconStyles as any,
-            } as any, {
-                CLICK: (event) => {
-                    event.preventDefault();
-                    (this._SELECT_CHILD?.getElement() as HTMLElement | undefined)?.querySelector<HTMLElement>("[role='combobox']")?.focus();
-                },
-            } as any);
-            this._CHILDREN.push(child as any);
-            return child.getReactiveElement() as CoreReactive.App;
+            if (!this._ICON_CHILD) {
+                this._ICON_CHILD = new runtime.Component({
+                    prop_icon: runtime.CreateIcon(icon.get(), {size: sizeName, primaryColor: iconColor as any}),
+                    styles: CoreObservable.App.computed((boxSize) => ({width: boxSize, height: boxSize, flex: "0 0 auto", textAlign: "center"}), [iconBoxSize], this.getScope()) as any,
+                    prop_structureStyles: {height: "100%"},
+                    prop_iconClass: ["d-block"],
+                    prop_iconStyles: iconStyles as any,
+                } as any, {
+                    CLICK: (event) => {
+                        event.preventDefault();
+                        (this._SELECT_CHILD?.getElement() as HTMLElement | undefined)?.querySelector<HTMLElement>("[role='combobox']")?.focus();
+                    },
+                } as any);
+                this._CHILDREN.push(this._ICON_CHILD as any);
+            } else {
+                this._ICON_CHILD.set("prop_icon", runtime.CreateIcon(icon.get(), {size: sizeName, primaryColor: iconColor as any}));
+            }
+            return this._ICON_CHILD.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadIconRuntime(): Promise<InputSelectOptionIconRuntime | null> {
+        if (this._ICON_RUNTIME) return Promise.resolve(this._ICON_RUNTIME);
+        if (this._ICON_RUNTIME_PROMISE) return this._ICON_RUNTIME_PROMISE;
+        this._ICON_RUNTIME_PROMISE = import("./IconRuntime")
+            .then((runtime) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._ICON_RUNTIME = runtime;
+                this._ICON_RUNTIME_READY.set(this._ICON_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._ICON_RUNTIME_PROMISE = null;
+                if (!this._DISPOSED) console.error("ComponentInputSelectOption could not load icon support", error);
+                return null;
+            });
+        return this._ICON_RUNTIME_PROMISE;
     }
 
     private renderButton(_attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
@@ -229,8 +296,13 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
         const width = data?.prop_btnAddWidth ?? bind.prop_btnAddWidth;
         const semantic = data?.prop_btnColor ?? bind.prop_btnColor;
         const buttonClasses = CoreObservable.App.computed((customClasses) => [...(customClasses ?? []), "shadow-sm", "px-2"], [classes], this.getScope());
-        return CoreObservable.App.conditionWhen([enabled, disabled], (isEnabled, isDisabled) => !!isEnabled && !isDisabled, () => {
-            const button = new ComponentButton.Component({
+        return CoreObservable.App.conditionWhen([enabled, disabled, this._BUTTON_RUNTIME_READY], (isEnabled, isDisabled) => !!isEnabled && !isDisabled, () => {
+            const runtime = this._BUTTON_RUNTIME;
+            if (!runtime) {
+                void this.loadButtonRuntime();
+                return null;
+            }
+            if (!this._BUTTON_CHILD) this._BUTTON_CHILD = new runtime.Component({
                 prop_btnTitle: title as any,
                 prop_btnSemantic: semantic as any,
                 prop_btnType: ButtonAction.BUTTON,
@@ -253,9 +325,28 @@ export class ComponentInputSelectOption extends ComponentInputSelectOptionBase<R
             } as any, {
                 CLICK: (event) => this.executeMethod("CLICK_BUTTON", event, {VALUE: this._CURRENT_SELECTION.get()}),
             } as any);
-            this._CHILDREN.push(button as any);
-            return button.getReactiveElement() as CoreReactive.App;
+            if (!this._CHILDREN.includes(this._BUTTON_CHILD as any)) this._CHILDREN.push(this._BUTTON_CHILD as any);
+            return this._BUTTON_CHILD.getReactiveElement() as CoreReactive.App;
         }, () => null, this.getScope()) as any;
+    }
+
+    private loadButtonRuntime(): Promise<InputSelectOptionButtonRuntime | null> {
+        if (this._BUTTON_RUNTIME) return Promise.resolve(this._BUTTON_RUNTIME);
+        if (this._BUTTON_RUNTIME_PROMISE) return this._BUTTON_RUNTIME_PROMISE;
+        this._BUTTON_RUNTIME_PROMISE = import("../componentButton/runtime")
+            .then((runtime) => {
+                this._BUTTON_RUNTIME_PROMISE = null;
+                if (this._DISPOSED) return runtime;
+                this._BUTTON_RUNTIME = runtime;
+                this._BUTTON_RUNTIME_READY.set(this._BUTTON_RUNTIME_READY.get() + 1);
+                return runtime;
+            })
+            .catch((error) => {
+                this._BUTTON_RUNTIME_PROMISE = null;
+                console.error("ComponentInputSelectOption could not load button support", error);
+                return null;
+            });
+        return this._BUTTON_RUNTIME_PROMISE;
     }
 
     private syncSelection(source: any): void {

@@ -1,5 +1,5 @@
 import {Framework} from "component-manager";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const creator = Framework.UI.Category.UI.Basic.Builder.ElementCreator({
     prop_componentProperties: {

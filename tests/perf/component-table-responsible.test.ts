@@ -12,13 +12,21 @@ vi.mock("@/ui_categories", () => ({UI: {}, Icons: {}}));
 
 const mounted: ComponentTableResponsible[] = [];
 
+async function waitUntil(predicate: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+        if (predicate()) return;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(predicate()).toBe(true);
+}
+
 afterEach(() => {
     mounted.splice(0).forEach((component) => component.dispose());
     document.body.innerHTML = "";
 });
 
 describe("ComponentTableResponsible", () => {
-    it("renders every mobile record through ComponentCardRowInfo and composes named row workflows", () => {
+    it("renders every mobile record through ComponentCardRowInfo and composes named row workflows", async () => {
         const component = new ComponentTableResponsible({
             prop_viewMode: TableResponsibleViewMode.CARDS,
             prop_header: [
@@ -36,6 +44,7 @@ describe("ComponentTableResponsible", () => {
         mounted.push(component);
         const root = component.getElement();
         document.body.appendChild(root);
+        await waitUntil(() => root.textContent?.includes("noah@example.com") === true);
 
         expect(root.textContent).toContain("Ava");
         expect(root.textContent).toContain("noah@example.com");
@@ -68,13 +77,14 @@ describe("ComponentTableResponsible", () => {
         expect(root.textContent).toContain("Mia");
         expect(root.textContent).toContain("7");
         expect(root.querySelector("table")).not.toBeNull();
+        expect((component as any)._TABLE?._INPUT_LIST_SELECTOR_RUNTIME).toBeNull();
         const childNames = CoreComponents.Tools.Workflow.Get_ComponentWorkflowChildren(component.getComponentWorkflow())
             .map(([name]) => name);
         expect(childNames).toContain("table");
         expect(childNames).not.toContain("cards");
     });
 
-    it("passes the selected record and configured value to a mobile row-action callback", () => {
+    it("passes the selected record and configured value to a mobile row-action callback", async () => {
         const onAction = vi.fn();
         const component = new ComponentTableResponsible({
             prop_viewMode: TableResponsibleViewMode.CARDS,
@@ -86,6 +96,7 @@ describe("ComponentTableResponsible", () => {
         mounted.push(component);
         const root = component.getElement();
         document.body.appendChild(root);
+        await waitUntil(() => root.querySelector('[data-part-name="part-card-row-info"]') !== null);
 
         const border = root.querySelector<HTMLElement>('[data-part-name="part-card-row-info"] [data-part-name="part-border"]');
         const size = CoreConfig.Settings.SizeName.observable().get();
@@ -97,6 +108,8 @@ describe("ComponentTableResponsible", () => {
             UtilStyle.Css_Margin(size) as any, UtilConst.Operation.ADD,
             UtilStyle.Css_Padding(size) as any,
         ));
+        await waitUntil(() => [...root.querySelectorAll<HTMLButtonElement>("button")]
+            .some((button) => button.title === "Send email"));
         const actionButton = [...root.querySelectorAll<HTMLButtonElement>("button")]
             .find((button) => button.title === "Send email");
         expect(actionButton).toBeDefined();
@@ -135,7 +148,7 @@ describe("ComponentTableResponsible", () => {
         });
     });
 
-    it("switches AUTO presentation at the configured breakpoint and removes the inactive workflow child", () => {
+    it("switches AUTO presentation at the configured breakpoint and removes the inactive workflow child", async () => {
         window.innerWidth = 600;
         const component = new ComponentTableResponsible({
             prop_viewMode: TableResponsibleViewMode.AUTO,
@@ -150,6 +163,8 @@ describe("ComponentTableResponsible", () => {
         document.body.appendChild(root);
 
         expect(root.querySelector("table")).toBeNull();
+        await waitUntil(() => CoreComponents.Tools.Workflow.Get_ComponentWorkflowChildren(component.getComponentWorkflow())
+            .some(([name]) => name === "cards"));
         expect(CoreComponents.Tools.Workflow.Get_ComponentWorkflowChildren(component.getComponentWorkflow())
             .map(([name]) => name)).toContain("cards");
 
@@ -162,7 +177,7 @@ describe("ComponentTableResponsible", () => {
         expect(childNames).not.toContain("cards");
     });
 
-    it("switches between table and card views repeatedly when rows contain icons and actions", () => {
+    it("switches between table and card views repeatedly when rows contain icons and actions", async () => {
         window.innerWidth = 900;
         const component = new ComponentTableResponsible({
             prop_viewMode: TableResponsibleViewMode.AUTO,
@@ -189,6 +204,7 @@ describe("ComponentTableResponsible", () => {
         expect(root.querySelector("table")).not.toBeNull();
         window.innerWidth = 600;
         window.dispatchEvent(new Event("resize"));
+        await waitUntil(() => root.textContent?.includes("row@example.com") === true);
         expect(root.querySelector("table")).toBeNull();
         expect(root.textContent).toContain("row@example.com");
         expect(root.textContent).toContain("second@example.com");

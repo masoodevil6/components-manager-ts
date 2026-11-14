@@ -1,5 +1,5 @@
 import {Framework} from "component-manager";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const table = Framework.UI.Category.UI.Contents.Table({
     prop_header: [{id: "name", content: "Name"}, {id: "state", content: "State"}],

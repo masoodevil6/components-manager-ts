@@ -1,14 +1,14 @@
 import * as CoreComponents from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/inputRadioBox";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentLabelTrait} from "../../traits/componentLabelTrait";
+import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
 import {Props} from "./Props";
 import type {ExtractSchemasType} from "../../tools/type/TypeHelpers";
 
 export const Schemas = {
     COMPONENT: ComponentStructureTrait.schemas.COMPONENT,
     STRUCTURE: ComponentStructureTrait.schemas.STRUCTURE,
-    ...ComponentLabelTrait.schemas,
+    ...ComponentLabelTraitDefinition.schemas,
     FORM: {part: "part-input-radio-box-form", props: [Props.prop_direction, Props.prop_options, Props.prop_isDisable], name: Keys.category.components.inputRadioBox.schemas.form.name, description: Keys.category.components.inputRadioBox.schemas.form.description},
     OPTIONS: {part: "part-input-radio-box-options", props: [Props.prop_options, Props.prop_itemSelected, Props.prop_direction, Props.prop_isDisable], name: Keys.category.components.inputRadioBox.schemas.options.name, description: Keys.category.components.inputRadioBox.schemas.options.description},
     OPTION: {part: "part-input-radio-box-option", props: [Props.prop_options, Props.prop_itemSelected, Props.prop_isDisable], name: Keys.category.components.inputRadioBox.schemas.option.name, description: Keys.category.components.inputRadioBox.schemas.option.description},

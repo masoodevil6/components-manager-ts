@@ -1,5 +1,5 @@
 import {loadComponent} from "component-manager/lazy";
-import "../../../dist/package/component-manager.css";
+import "component-manager/styles.css";
 
 const app = document.querySelector("#app")!;
 const loadButton = document.createElement("button");

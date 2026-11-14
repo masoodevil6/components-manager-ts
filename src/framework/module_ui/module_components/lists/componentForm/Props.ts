@@ -2,7 +2,7 @@ import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import * as UtilConst from "@/util_consts";
 import {Props as BorderProps, BorderTypes, ArrowTypes} from "../componentBorder/Props";
-import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic";
+import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic/props";
 import {Keys as KeysFetch} from "../../../module_categories/languages/keys/components/fetch";
 import type {RequestState} from "@/ui_controller/module_requests";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";

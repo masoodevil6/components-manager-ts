@@ -14,13 +14,15 @@ import {createWidgetStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as ComponentBorder from "../componentBorder/runtime";
-import * as ComponentIcon from "../componentIcon/runtime";
-import * as ComponentLoading from "../componentLoading/runtime";
-import * as ComponentMessages from "../componentMessages/runtime";
+import {renderInlineIcon} from "../componentIcon/InlineElement";
 import {MessageTypes} from "../componentMessages/Props";
-import * as ComponentWebCode from "../componentWebCode/runtime";
 
 type DisposableChild = {dispose?: () => void; disposeStep?: () => void};
+type WidgetFeedbackRuntime = {
+    Loading: typeof import("../componentLoading/runtime");
+    Messages: typeof import("../componentMessages/runtime");
+    WebCode: typeof import("../componentWebCode/runtime");
+};
 
 export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof createWidgetStep>>{
     private readonly _IS_LOADING = new CoreObservable.App(false);
@@ -28,8 +30,13 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
     private readonly _MESSAGES = new CoreObservable.App<unknown[]>([]);
     private readonly _MESSAGE_TYPE = new CoreObservable.App(MessageTypes.CUSTOM);
     private readonly _SOURCE_CONTENT = new CoreObservable.App<any>(null);
+    private readonly _FEEDBACK_CONTENT = new CoreObservable.App<CoreReactive.App | null>(null);
     private readonly _CHILDREN: DisposableChild[] = [];
     private _REQUEST_ID = 0;
+    private _FEEDBACK_RUNTIME: WidgetFeedbackRuntime | null = null;
+    private _FEEDBACK_RUNTIME_PROMISE: Promise<WidgetFeedbackRuntime> | null = null;
+    private _FEEDBACK_RUNTIME_REQUESTED = false;
+    private _FEEDBACK_MOUNTED = false;
     private _DISPOSED = false;
 
     constructor(
@@ -55,6 +62,10 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         this._REQUEST_ID++;
         this._CHILDREN.forEach((child) => child.dispose ? child.dispose() : child.disposeStep?.());
         this._CHILDREN.length = 0;
+        this._FEEDBACK_RUNTIME_PROMISE = null;
+        this._FEEDBACK_RUNTIME_REQUESTED = false;
+        this._FEEDBACK_MOUNTED = false;
+        this._FEEDBACK_CONTENT.set(null);
         this.getScope().dispose();
         this.disposeStep();
     }
@@ -155,6 +166,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
 
     private renderBody(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
         const bind = this._COMPONENT_PROPS_BIND;
+        if (!this._FEEDBACK_CONTENT.get()) this._FEEDBACK_CONTENT.set(CoreReactive.App.section({children: []}));
         const content = data.prop_layoutContent ?? bind.prop_layoutContent;
         const moreShow = data.prop_btnMore_show ?? bind.prop_btnMore_show;
         const moreIcon = data.prop_btnMore_icon ?? bind.prop_btnMore_icon;
@@ -165,16 +177,81 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
             this.getScope(),
         );
 
-        const messages = new ComponentMessages.Component({
+        const moreIconElement = renderInlineIcon(
+            CoreObservable.App.computed(
+                (definition: UiIcons.IIconDefinition | null, sizeName: any) => definition ? UiIcons.CreateIcon(definition, {size: sizeName}) : null,
+                [moreIcon, CoreConfig.Settings.SizeName.observable()],
+                this.getScope(),
+            ) as any,
+            {
+                containerStyles: {position: "absolute", insetInlineEnd: "0", top: "0", zIndex: "1"},
+                iconStyles: CoreObservable.App.computed(
+                    (link: string | null) => ({cursor: link ? "pointer" : "default", opacity: link ? "1" : "0.55"}),
+                    [moreLink],
+                    this.getScope(),
+                ) as any,
+                preventDefault: false,
+                onClick: (event) => {
+                    const link = this.readValue<string | null>(moreLink);
+                    if (!link) return;
+                    event.preventDefault();
+                    window.open(link, "_blank", "noopener,noreferrer");
+                },
+            },
+        );
+
+        return CoreReactive.App.section({
+            attrs: {...attrsDefault},
+            styles: {position: "relative", width: "100%", height: "100%"},
+            children: [
+                this.normalizeContent(content),
+                this._SOURCE_CONTENT.map((sourceContent) => this.normalizeContent(sourceContent), this.getScope()),
+                moreVisible.map((visible: boolean) => visible ? moreIconElement : null, this.getScope()) as any,
+                this._FEEDBACK_CONTENT,
+            ],
+        });
+    }
+
+    private ensureFeedbackRuntime(): void {
+        if (this._DISPOSED) return;
+        this._FEEDBACK_RUNTIME_REQUESTED = true;
+        if (this._FEEDBACK_RUNTIME) {
+            if (!this._FEEDBACK_MOUNTED) this.mountFeedbackRuntime(this._FEEDBACK_RUNTIME);
+            return;
+        }
+        if (!this._FEEDBACK_RUNTIME_PROMISE) {
+            this._FEEDBACK_RUNTIME_PROMISE = Promise.all([
+                import("../componentLoading/runtime"),
+                import("../componentMessages/runtime"),
+                import("../componentWebCode/runtime"),
+            ]).then(([Loading, Messages, WebCode]) => {
+                const runtime = {Loading, Messages, WebCode};
+                if (!this._DISPOSED) this._FEEDBACK_RUNTIME = runtime;
+                return runtime;
+            }).catch((error) => {
+                this._FEEDBACK_RUNTIME_PROMISE = null;
+                throw error;
+            });
+        }
+        void this._FEEDBACK_RUNTIME_PROMISE.then((runtime) => {
+            if (!this._DISPOSED && this._FEEDBACK_RUNTIME_REQUESTED) this.mountFeedbackRuntime(runtime);
+        }).catch((error) => {
+            if (!this._DISPOSED) console.error("ComponentWidget could not load its feedback runtime", error);
+        });
+    }
+
+    private mountFeedbackRuntime(runtime: WidgetFeedbackRuntime): void {
+        if (this._DISPOSED || this._FEEDBACK_MOUNTED) return;
+        const messages = new runtime.Messages.Component({
             prop_messages: this._MESSAGES as any,
             prop_type: this._MESSAGE_TYPE as any,
         } as any);
-        const loading = new ComponentLoading.Component({
+        const loading = new runtime.Loading.Component({
             prop_show: this._IS_LOADING as any,
             prop_structureClass: ["position-absolute"],
             prop_structureStyles: {position: "absolute", left: "0", top: "0", width: "100%", height: "100%"},
         } as any);
-        const webCode = new ComponentWebCode.Component({
+        const webCode = new runtime.WebCode.Component({
             prop_show: this._SHOW_404 as any,
             prop_structureClass: ["position-absolute"],
             prop_structureStyles: {position: "absolute", left: "0", top: "0", width: "100%", height: "100%", overflow: "hidden"},
@@ -187,40 +264,9 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
                 else void this.fetchWidget(event);
             },
         } as any);
-        const more = new ComponentIcon.Component({
-            prop_icon: CoreObservable.App.computed(
-                (definition: UiIcons.IIconDefinition | null, sizeName: any) => definition ? UiIcons.CreateIcon(definition, {size: sizeName}) : null,
-                [moreIcon, CoreConfig.Settings.SizeName.observable()],
-                this.getScope(),
-            ) as any,
-            prop_iconStyles: CoreObservable.App.computed(
-                (link: string | null) => ({cursor: link ? "pointer" : "default", opacity: link ? "1" : "0.55"}),
-                [moreLink],
-                this.getScope(),
-            ) as any,
-            styles: {position: "absolute", insetInlineEnd: "0", top: "0", zIndex: "1"},
-        } as any, {
-            CLICK: (event) => {
-                const link = this.readValue<string | null>(moreLink);
-                if (!link) return;
-                event.preventDefault();
-                window.open(link, "_blank", "noopener,noreferrer");
-            },
-        } as any);
-
-        this._CHILDREN.push(messages as any, loading as any, webCode as any, more as any);
-        return CoreReactive.App.section({
-            attrs: {...attrsDefault},
-            styles: {position: "relative", width: "100%", height: "100%"},
-            children: [
-                messages.getReactiveElement(),
-                this.normalizeContent(content),
-                this._SOURCE_CONTENT.map((sourceContent) => this.normalizeContent(sourceContent), this.getScope()),
-                moreVisible.map((visible: boolean) => visible ? more.getReactiveElement() : null, this.getScope()) as any,
-                webCode.getReactiveElement(),
-                loading.getReactiveElement(),
-            ],
-        });
+        this._CHILDREN.push(messages as any, loading as any, webCode as any);
+        this._FEEDBACK_MOUNTED = true;
+        this._FEEDBACK_CONTENT.set(CoreReactive.App.section({children: [messages.getReactiveElement(), webCode.getReactiveElement(), loading.getReactiveElement()]}));
     }
 
     private normalizeContent(content: any): any {
@@ -246,6 +292,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         const config = this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
         const url = typeof config?.url === "string" ? config.url.trim() : null;
         if (url === null || this._DISPOSED) return;
+        this.ensureFeedbackRuntime();
 
         const requestId = ++this._REQUEST_ID;
         const sourceData = config.data;
@@ -283,6 +330,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
     private async runController(event: Event): Promise<void> {
         const controller = this.readValue<ControllerRequest>(this._COMPONENT_PROPS_BIND.prop_controller);
         if (controller == null || this._DISPOSED) return;
+        this.ensureFeedbackRuntime();
 
         const requestId = ++this._REQUEST_ID;
         const requestData = this.readValue<unknown>(this._COMPONENT_PROPS_BIND.prop_requestData);

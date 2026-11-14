@@ -2,7 +2,7 @@ import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
-import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic";
+import {Keys as KeysBasic} from "../../../module_categories/languages/keys/components/basic/props";
 import {Keys as KeysFetch} from "../../../module_categories/languages/keys/components/fetch";
 import {Props as BorderProps, BorderTypes, ArrowTypes} from "../componentBorder/Props";
 import type {TFetchRequestData} from "@/util_tools";
