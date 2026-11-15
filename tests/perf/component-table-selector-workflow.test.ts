@@ -8,6 +8,7 @@ import {ComponentBorder} from "../../src/framework/module_ui/module_components/l
 import {ComponentListSelectedScroller} from "../../src/framework/module_ui/module_components/lists/componentListSelectedScroller/ComponentListSelectedScroller";
 import {ComponentTable} from "../../src/framework/module_ui/module_components/lists/componentTable/ComponentTable";
 import * as CoreConfig from "@/core_configs";
+import * as UiIcons from "@/ui_icons";
 import * as UtilStyle from "@/util_styles";
 
 const categories = vi.hoisted(() => ({
@@ -58,6 +59,46 @@ afterEach(() => {
 });
 
 describe("ComponentTable column selector workflow", () => {
+    it("renders header and row-option icons directly and updates direction-aware arrows", () => {
+        const initialDirection = CoreConfig.Settings.DirectionRtl.get();
+        const table = new ComponentTable({
+            prop_hasColNumber: false,
+            prop_hasColSelector: false,
+            prop_header: [{id: "email", content: "Email", icon: UiIcons.Src.UserEmail1.Definition}],
+            prop_order: ["email"],
+            prop_data: [{email: "ava@example.com"}],
+            prop_rowOptions: [{
+                id: "send-email",
+                title: "Send email",
+                action: "send-email",
+                valueKey: "email",
+                icon: UiIcons.Src.FilesEdit.Definition,
+            }],
+            prop_headerIconSize: 20,
+        } as any);
+        mounted.push(table);
+
+        try {
+            document.body.appendChild(table.getElement());
+            const root = table.getElement();
+            const headerSvg = root.querySelector("thead svg");
+            expect(headerSvg).not.toBeNull();
+            expect(root.querySelector("tbody [title='Send email'] svg")).not.toBeNull();
+            expect(root.querySelectorAll("tbody svg").length).toBeGreaterThanOrEqual(2);
+            expect(root.querySelector("component-icon")).toBeNull();
+
+            const initialHeaderWidth = headerSvg?.getAttribute("width");
+            table.set("prop_headerIconSize", 32);
+            expect(root.querySelector("thead svg")?.getAttribute("width")).not.toBe(initialHeaderWidth);
+
+            const initialArrow = root.querySelector("tbody svg")?.outerHTML;
+            CoreConfig.Settings.DirectionRtl.set(!initialDirection);
+            expect(root.querySelector("tbody svg")?.outerHTML).not.toBe(initialArrow);
+        } finally {
+            CoreConfig.Settings.DirectionRtl.set(initialDirection);
+        }
+    });
+
     it("keeps the optional label runtime unloaded until a tooltip is configured", async () => {
         const withoutLabel = new ComponentInputListSelector({prop_columns: [{id: "name", title: "Name", selected: true}]} as any);
         expect((withoutLabel as any)._LABEL_RUNTIME).toBeNull();

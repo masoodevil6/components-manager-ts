@@ -55,6 +55,13 @@ try {
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./styles.css"])), "stylesheet export is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["."].types)), "root declaration export is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./button"].types)), "focused declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy"].types)), "lazy declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/framework"].types)), "lazy Framework declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/icons"].types)), "lazy icon declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/manifest.json"])), "lazy component manifest is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/manifest.schema.json"])), "lazy manifest schema is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./icons/manifest.json"])), "icon discovery manifest is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./icons/manifest.schema.json"])), "icon discovery schema is missing from the tarball");
 
     mkdirSync(join(consumerRoot, "src"), {recursive: true});
     writeFileSync(join(consumerRoot, "package.json"), JSON.stringify({name: "packed-consumer-smoke", private: true, type: "module"}, null, 2));
@@ -63,13 +70,27 @@ try {
     writeFileSync(join(consumerRoot, "src/vite-env.d.ts"), 'declare module "*.css";');
     writeFileSync(join(consumerRoot, "src/main.ts"), [
         'import {Framework} from "component-manager";',
+        'import {loadComponent} from "component-manager/lazy";',
+        'import {Framework as LazyFramework} from "component-manager/lazy/framework";',
+        'import {Framework as LazyIcons} from "component-manager/lazy/icons";',
         'import {Button} from "component-manager/button";',
         'import "component-manager/styles.css";',
-        'const mount = document.querySelector("#app");',
-        'if (!mount || !Framework) throw new Error("The package root export did not load.");',
-        'const focusedButton = Button({prop_btnTitle: "Focused package entry"});',
-        'const rootButton = Framework.UI.Category.UI.Simples.Button({prop_btnTitle: "Framework package entry"});',
-        'mount.append(focusedButton.getElement(), rootButton.getElement());',
+        'async function mountComponents() {',
+        '  const legacyLoader: typeof loadComponent = loadComponent;',
+        '  void legacyLoader;',
+        '  const mount = document.querySelector("#app");',
+        '  if (!mount || !Framework) throw new Error("The package root export did not load.");',
+        '  const focusedButton = Button({prop_btnTitle: "Focused package entry"});',
+        '  const rootButton = Framework.UI.Category.UI.Simples.Button({prop_btnTitle: "Framework package entry"});',
+        '  const LazyTable = await LazyFramework.UI.Category.UI.Contents.Table.load();',
+        '  const lazyTable = LazyTable({prop_data: [{name: "Lazy category package entry"}]});',
+        '  const fileApplication = await LazyIcons.Icons.Src.FileApplication.load();',
+        '  const lazyIconButton = Button({prop_btnTitle: "Lazy icon package entry", prop_btnIcon: fileApplication});',
+        '  const languageIcon = await LazyIcons.Icons.Src.ProgrammingLanguage.TypeScript.load();',
+        '  if (!languageIcon.render) throw new Error("The lazy programming-language icon did not resolve.");',
+        '  mount.append(focusedButton.getElement(), rootButton.getElement(), lazyTable.getElement(), lazyIconButton.getElement());',
+        '}',
+        'void mountComponents();',
     ].join("\n"));
 
     const tscBin = join(projectRoot, "node_modules/typescript/bin/tsc");
@@ -85,10 +106,10 @@ try {
     assert.ok(cssFiles.length > 0, "consumer build emitted no stylesheet from component-manager/styles.css");
     assert.ok(jsFiles.some((file) => {
         const output = readFileSync(file, "utf8");
-        return output.includes("Focused package entry") && output.includes("Framework package entry");
-    }), "consumer output does not include both root and focused component imports");
+        return output.includes("Focused package entry") && output.includes("Framework package entry") && output.includes("Lazy category package entry") && output.includes("Lazy icon package entry");
+    }), "consumer output does not include the root, focused, and lazy category/icon imports");
 
-    console.log(`[package-smoke] ${packageMetadata.name}@${packageMetadata.version} packed (${packResult.size} bytes); root/focused types, JavaScript, and CSS exports passed`);
+    console.log(`[package-smoke] ${packageMetadata.name}@${packageMetadata.version} packed (${packResult.size} bytes); root/focused/lazy component/icon types, runtime metadata, manifests, JavaScript, and CSS exports passed`);
 } finally {
     const temporaryPrefix = resolve(tmpdir()) + sep;
     const absoluteTemporaryRoot = resolve(temporaryRoot);

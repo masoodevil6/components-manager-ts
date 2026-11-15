@@ -15,6 +15,9 @@ const checkBudget = process.argv.includes("--check-budget");
 const allPairs = [
     ["Button", "button-root", "button"],
     ["Button via lazy subpath", "button-root", "button-lazy"],
+    ["Lazy category facade · shell only", "baseline", "lazy-category-shell"],
+    ["Table via lazy category API", "table-root", "lazy-category-table"],
+    ["Lazy FileApplication icon", "baseline", "lazy-icons-on-demand"],
     ["Mixed consumer: Button + lazy ElementCreator", "button-root", "consumer-mixed-loading"],
     ["ElementCreator", "element-creator-root", "element-creator-focused"],
     ["ElementCreator lazy", "element-creator-root", "element-creator-lazy"],
@@ -631,6 +634,44 @@ for (const [name, rootId, focusedId] of pairs) {
         measuredGzipKiB.set("deferred:table-focused:column-selector", selectorGzipBytes / 1024);
         console.log(`  Column selector on-demand graph: ${selectorFiles.length} files, ${format(selectorRawBytes)} raw / ${format(selectorGzipBytes)} gzip`);
         console.log("  Table build-graph check passed: column selector stays out of initial JS and is available when enabled.");
+    }
+    if (name === "Table via lazy category API") {
+        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const initialFiles = getInitialAssets(tableScenario);
+        assert.ok(
+            !initialFiles.some((file) => basename(file).startsWith("ComponentTable-")),
+            "The lazy category facade must keep the Table implementation out of the initial JS graph.",
+        );
+        const deferredFiles = getDeferredAssets(tableScenario, "table", false);
+        assert.ok(deferredFiles.length > 0, "Calling the lazy category Table loader must reach a deferred Table graph.");
+        const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
+        const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
+        measuredGzipKiB.set("deferred:lazy-category-table:table", deferredGzipBytes / 1024);
+        console.log(`  Lazy category Table deferred graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
+        console.log("  Lazy category build-graph check passed: the facade has no static category/component imports and Table is deferred.");
+    }
+    if (name === "Lazy FileApplication icon") {
+        const iconScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const initialFiles = getInitialAssets(iconScenario);
+        assert.ok(
+            !initialFiles.some((file) => basename(file).startsWith("fileApplication-")),
+            "FileApplication icon implementation must stay out of the initial consumer graph.",
+        );
+        const deferredFiles = getDeferredAssets(iconScenario, "fileApplication", false);
+        assert.ok(deferredFiles.length > 0, "Loading FileApplication from the lazy icon facade must reach a deferred graph.");
+        assert.ok(
+            deferredFiles.some((file) => basename(file).startsWith("fileApplication-")),
+            "The FileApplication request must include its own icon definition chunk.",
+        );
+        assert.ok(
+            !deferredFiles.some((file) => basename(file).startsWith("fileReload-")),
+            "The FileApplication request must not include the unrelated FileReload icon definition.",
+        );
+        const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
+        const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
+        measuredGzipKiB.set("deferred:lazy-icons-on-demand:file-application", deferredGzipBytes / 1024);
+        console.log("  FileApplication icon request graph: " + deferredFiles.length + " files, " + format(deferredRawBytes) + " raw / " + format(deferredGzipBytes) + " gzip");
+        console.log("  Lazy icon consumer build-graph check passed: its definition is deferred and unrelated FileReload stays unloaded.");
     }
     if (name === "JsonTree") {
         const treeScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);

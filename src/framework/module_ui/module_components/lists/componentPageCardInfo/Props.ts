@@ -1,10 +1,11 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import * as CoreLanguage from "@/core_languages";
-import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import {Keys} from "../../../module_categories/languages/keys/components/pageCardInfo";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as CalcPlusIcon} from "../../../module_icons/src/calcPlus/Definition";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
 const labels = Keys.category.components.pageCardInfo.props;
@@ -28,7 +29,7 @@ export const Props = {
         name: labels.description.name,
         description: labels.description.description,
     }),
-    prop_icon: Define_ComponentProp<UiIcons.IIconDefinition | null>({
+    prop_icon: Define_ComponentProp<IconDefinition | null>({
         prop: "prop_icon",
         default: null,
         name: labels.icon.name,
@@ -58,9 +59,9 @@ export const Props = {
         name: labels.titleBtn.name,
         description: labels.titleBtn.description,
     }),
-    prop_iconBtn: Define_ComponentProp<UiIcons.IIconDefinition | null>({
+    prop_iconBtn: Define_ComponentProp<IconDefinition | null>({
         prop: "prop_iconBtn",
-        default: UiIcons.Src.CalcPlus.Definition,
+        default: CalcPlusIcon,
         name: labels.iconBtn.name,
         description: labels.iconBtn.description,
     }),

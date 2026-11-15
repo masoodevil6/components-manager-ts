@@ -2,7 +2,6 @@ import * as CoreReactive   from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
-import * as UiIcons        from "@/ui_icons";
 // --------------------------------
 import {ComponentLoadingBase}  from "./ComponentLoadingBase";
 import {Schemas}                from "./Schemas";
@@ -14,7 +13,9 @@ import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {PropsConfigType as LoadingPropsConfigType} from "./Props";
 import {createLoadingStep}               from "./Step";
-import {renderInlineIcon} from "../componentIcon/InlineElement";
+import {createInlineIconSvg,renderInlineIcon} from "../componentIcon/InlineElement";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as FileWindowCloseIcon} from "../../../module_icons/src/fileWindowClose/Definition";
 // --------------------------------
 
 const LOADING_STYLES_ID = "component-loading-styles";
@@ -161,10 +162,10 @@ export class ComponentLoading extends ComponentLoadingBase<ReturnType<typeof cre
 
             if (iconValue != null) {
                 loadingChildren.push(
-                    renderInlineIcon(UiIcons.CreateIcon(iconValue as any, {
+                    renderInlineIcon(createInlineIconSvg(iconValue as IconDefinition, {
                         size: Math.min(ringSize, ringHeight),
                         primaryColor: bgLoadingValue,
-                    }) as any, {
+                    }), {
                         attrs: {"data-part-name": "part-component"},
                     }),
                 );
@@ -306,7 +307,7 @@ export class ComponentLoading extends ComponentLoadingBase<ReturnType<typeof cre
             }
         }, delay);
 
-        const closeIcon = UiIcons.CreateIcon(UiIcons.Src.FileWindowClose.Definition, {
+        const closeIcon = createInlineIconSvg(FileWindowCloseIcon, {
             size: UtilConst.Sizes.S,
             primaryColor: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
         });

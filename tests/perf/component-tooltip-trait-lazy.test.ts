@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it} from "vitest";
 import {ComponentLabel} from "../../src/framework/module_ui/module_components/lists/componentLabel/ComponentLabel";
+import {ComponentTooltip} from "../../src/framework/module_ui/module_components/lists/componentTooltip/ComponentTooltip";
+import * as UiIcons from "@/ui_icons";
 
-const mounted: ComponentLabel[] = [];
+const mounted: Array<{dispose: () => void; getElement: () => HTMLElement}> = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((component) => component.dispose());
@@ -10,6 +12,19 @@ afterEach(() => {
 });
 
 describe("ComponentTooltipTrait lazy runtime", () => {
+    it("updates the inline tooltip SVG when its icon definition changes", () => {
+        const tooltip = new ComponentTooltip({prop_tooltipDescription: "More information"} as any);
+        mounted.push(tooltip as any);
+        document.body.appendChild(tooltip.getElement());
+
+        const iconHost = tooltip.getElement().querySelector("component-icon");
+        const initialSvg = iconHost?.querySelector("svg")?.outerHTML;
+        expect(initialSvg).toBeTruthy();
+
+        tooltip.set("prop_tooltipIcon", UiIcons.Src.UserAccount.Definition);
+        expect(iconHost?.querySelector("svg")?.outerHTML).not.toBe(initialSvg);
+    });
+
     it("does not create tooltip support without a description", () => {
         const label = new ComponentLabel({prop_labelTitle: "Name"} as any);
         mounted.push(label);

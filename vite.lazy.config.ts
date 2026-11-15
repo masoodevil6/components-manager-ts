@@ -11,9 +11,12 @@ export default mergeConfig(baseConfig, defineConfig({
         emptyOutDir: true,
         copyPublicDir: false,
         lib: {
-            entry: generatedManifest.lazyEntry,
+            entry: {
+                index: generatedManifest.lazyEntry,
+                framework: generatedManifest.lazyFrameworkEntry,
+            },
             formats: ["es"],
-            fileName: () => "index.mjs",
+            fileName: (_format, entryName) => `${entryName}.mjs`,
         },
         rollupOptions: {
             output: {
@@ -22,4 +25,19 @@ export default mergeConfig(baseConfig, defineConfig({
             },
         },
     },
+    plugins: [{
+        name: "component-manager-lazy-metadata",
+        generateBundle() {
+            this.emitFile({
+                type: "asset",
+                fileName: "manifest.json",
+                source: readFileSync(resolve("src/generated/lazy/manifest.json"), "utf8"),
+            });
+            this.emitFile({
+                type: "asset",
+                fileName: "manifest.schema.json",
+                source: readFileSync(resolve("docs/mcp/component-manifest.schema.json"), "utf8"),
+            });
+        },
+    }],
 }));

@@ -144,6 +144,7 @@ describe("Behavioral Equivalence — Static vs Reactive", () => {
     it("Reactive path still works with observable options", () => {
         const def = UiIcons.Src.UserPhone.Definition;
         const sizeObs = new CoreObservable.App(CoreConfig.Settings.SizeName.get() as any);
+        const expectedAriaLabel = getSvgElement(UiIcons.CreateIcon(def, {}).getElement()).getAttribute("aria-label");
 
         const reactiveIcon = UiIcons.CreateIcon(def, {
             size: sizeObs,
@@ -151,6 +152,7 @@ describe("Behavioral Equivalence — Static vs Reactive", () => {
 
         const svg = getSvgElement(reactiveIcon.getElement());
         expect(svg).toBeDefined();
+        expect(svg.getAttribute("aria-label")).toBe(expectedAriaLabel);
 
         const initialWidth = svg.getAttribute("width");
         expect(initialWidth).toBeTruthy();

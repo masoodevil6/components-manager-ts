@@ -7,6 +7,8 @@ export interface IIconDefinition {
 
     title:         UtilBrands.TranslationKey;
     description?:  UtilBrands.TranslationKey;
+    /** Stable text fallback for assistive technology when a split package cannot resolve the translation key. */
+    ariaLabel?:    string;
 
     viewBoxX:      number;
     viewBoxY:      number;

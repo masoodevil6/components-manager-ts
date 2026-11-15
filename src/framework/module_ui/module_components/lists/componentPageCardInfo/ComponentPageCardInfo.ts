@@ -1,7 +1,6 @@
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
 import * as CoreConfig from "@/core_configs";
-import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import {PartAttrDefault} from "@/core_components";
@@ -10,7 +9,8 @@ import type {PropsType as StructurePropsType} from "../componentStructure/Props"
 import * as ComponentBorder from "../componentBorder/runtime";
 import * as ComponentButton from "../componentButton/runtime";
 import {ButtonAction, ButtonSemantic, ButtonVariants} from "../componentButton/Props";
-import {renderInlineIcon} from "../componentIcon/InlineElement";
+import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
 import {ComponentPageCardInfoBase} from "./ComponentPageCardInfoBase";
 import {PropsConfigType} from "./Props";
 import {Schemas} from "./Schemas";
@@ -149,8 +149,13 @@ export class ComponentPageCardInfo extends ComponentPageCardInfoBase<ReturnType<
             (value) => value != null,
             () => {
                 const boxSize = CoreObservable.App.computed((value: number) => `${value}px`, [size], this.getScope());
+                const iconSvg = CoreObservable.App.computed(
+                    (iconDefinition: IconDefinition, iconSize: number, iconColor: string, _language: any) => createInlineIconSvg(iconDefinition, {size: iconSize, primaryColor: iconColor}),
+                    [definition, size, color, CoreConfig.Settings.Language.observable()],
+                    this.getScope(),
+                );
                 const iconElement = renderInlineIcon(
-                    UiIcons.CreateIcon(definition as any, {size: size as any, primaryColor: color as any}) as any,
+                    iconSvg as any,
                     {
                         attrs: {"data-part-name": "part-component"},
                         containerStyles: CoreObservable.App.computed((box: string) => ({width: box, height: box, flex: "0 0 auto", textAlign: "center"}), [boxSize], this.getScope()),
@@ -202,11 +207,11 @@ export class ComponentPageCardInfo extends ComponentPageCardInfoBase<ReturnType<
             [hasButton],
             (visible) => !!visible,
             () => {
-                const colorizedIcon = CoreObservable.App.computed((definition: UiIcons.IIconDefinition | null, color: string) => {
+                const colorizedIcon = CoreObservable.App.computed((definition: IconDefinition | null, color: string) => {
                     if (!definition) return null;
                     return {
                         ...definition,
-                        render: (context: Parameters<UiIcons.IIconDefinition["render"]>[0]) => definition.render({...context, primaryColor: color}),
+                        render: (context: Parameters<IconDefinition["render"]>[0]) => definition.render({...context, primaryColor: color}),
                     };
                 }, [icon, iconColor], this.getScope());
                 const sizeName = CoreConfig.Settings.SizeName.observable();

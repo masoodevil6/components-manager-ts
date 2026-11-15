@@ -21,6 +21,7 @@ import {createButtonStep}                from "./Step";
 // --------------------------------
 
 type ButtonIconRuntime = typeof import("./IconRuntime");
+type ButtonInlineIconRuntime = typeof import("./InlineIconRuntime");
 
 
 /**
@@ -55,6 +56,9 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
     private _BUTTON_ICON_RUNTIME: ButtonIconRuntime | null = null;
     private _BUTTON_ICON_RUNTIME_PROMISE: Promise<ButtonIconRuntime> | null = null;
     private readonly _BUTTON_ICON_RUNTIME_READY = new CoreObservable.App(0);
+    private _BUTTON_INLINE_ICON_RUNTIME: ButtonInlineIconRuntime | null = null;
+    private _BUTTON_INLINE_ICON_RUNTIME_PROMISE: Promise<ButtonInlineIconRuntime> | null = null;
+    private readonly _BUTTON_INLINE_ICON_RUNTIME_READY = new CoreObservable.App(0);
     private _DISPOSED = false;
 
 
@@ -86,6 +90,7 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
     dispose(): void {
         this._DISPOSED = true;
         this._BUTTON_ICON_RUNTIME_PROMISE = null;
+        this._BUTTON_INLINE_ICON_RUNTIME_PROMISE = null;
         this.disposeStep();
     }
 
@@ -380,6 +385,7 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
         const bind = this._COMPONENT_PROPS_BIND;
 
         const prop_btnHeight              = data?.["prop_btnHeight"]             ?? bind.prop_btnHeight;
+        const prop_btnTitle               = data?.["prop_btnTitle"]              ?? bind.prop_btnTitle;
         const prop_btnIcon              = data?.["prop_btnIcon"]             ?? bind.prop_btnIcon;
         const prop_btnSemantic          = data?.["prop_btnSemantic"]         ?? bind.prop_btnSemantic;
         const prop_btnIconStyles        = data?.["prop_btnIconStyles"]       ?? bind.prop_btnIconStyles;
@@ -423,9 +429,40 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
         ], [prop_btnIconClass], this.getScope());
 
         return CoreObservable.App.conditionWhen(
-            [prop_btnIcon, this._BUTTON_ICON_RUNTIME_READY] ,
+            [prop_btnIcon, prop_btnTitle, this._BUTTON_ICON_RUNTIME_READY, this._BUTTON_INLINE_ICON_RUNTIME_READY] ,
             (iconSource) => iconSource != null ,
             () => {
+                const iconDefinition = prop_btnIcon.get() as UiIcons.IIconDefinition;
+                const title = prop_btnTitle.get();
+                if (iconDefinition.ariaLabel && title?.trim()) {
+                    const inlineRuntime = this._BUTTON_INLINE_ICON_RUNTIME;
+                    if (!inlineRuntime) {
+                        void this.loadButtonInlineIconRuntime().catch((error) => {
+                            if (!this._DISPOSED) console.error("ComponentButton could not load its inline icon runtime", error);
+                        });
+                        return CoreReactive.App.span({
+                            attrs: {...attrsDefault, "aria-hidden": "true"},
+                            stylesBind: iconWrapperStyles,
+                        });
+                    }
+                    return CoreReactive.App.span({
+                        attrs: {...attrsDefault, "aria-hidden": "true"},
+                        stylesBind: iconWrapperStyles,
+                        classBind: [iconClass],
+                        children: [CoreReactive.App.span({
+                            styles: iconStructureStyles,
+                            children: [CoreReactive.App.span({
+                                attrs: {title: iconDefinition.ariaLabel},
+                                styles: iconStyles,
+                                children: [inlineRuntime.CreateIcon(prop_btnIcon, {
+                                    primaryColor: this.getStyleBtnTitleColor(prop_btnSemantic, prop_btnTitleColor, prop_btnTitleColor_hover),
+                                    size: iconSize,
+                                    strokeWidth: iconStrokeWidth as any,
+                                })],
+                            })],
+                        })],
+                    });
+                }
                 const runtime = this._BUTTON_ICON_RUNTIME;
                 if (!runtime) {
                     void this.loadButtonIconRuntime().catch((error) => {
@@ -461,6 +498,23 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
             } ,
             this.getScope()
         )
+    }
+
+    private loadButtonInlineIconRuntime(): Promise<ButtonInlineIconRuntime> {
+        if (this._BUTTON_INLINE_ICON_RUNTIME) return Promise.resolve(this._BUTTON_INLINE_ICON_RUNTIME);
+        if (this._BUTTON_INLINE_ICON_RUNTIME_PROMISE) return this._BUTTON_INLINE_ICON_RUNTIME_PROMISE;
+        this._BUTTON_INLINE_ICON_RUNTIME_PROMISE = import("./InlineIconRuntime").then((runtime) => {
+            this._BUTTON_INLINE_ICON_RUNTIME_PROMISE = null;
+            if (!this._DISPOSED) {
+                this._BUTTON_INLINE_ICON_RUNTIME = runtime;
+                this._BUTTON_INLINE_ICON_RUNTIME_READY.set(this._BUTTON_INLINE_ICON_RUNTIME_READY.get() + 1);
+            }
+            return runtime;
+        }).catch((error) => {
+            this._BUTTON_INLINE_ICON_RUNTIME_PROMISE = null;
+            throw error;
+        });
+        return this._BUTTON_INLINE_ICON_RUNTIME_PROMISE;
     }
 
     private loadButtonIconRuntime(): Promise<ButtonIconRuntime> {

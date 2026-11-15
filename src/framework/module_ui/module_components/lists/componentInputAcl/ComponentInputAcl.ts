@@ -13,7 +13,9 @@ import {MethodsConfigType} from "./Methods";
 import {createInputAclStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {ComponentLabelTraitDefinition} from "../../traits/componentLabelTrait/Definition";
-import * as UiIcons from "@/ui_icons";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as FileSearchIcon} from "../../../module_icons/src/fileSearch/Definition";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
 
 type Child = {dispose?:()=>void; disposeStep?:()=>void};
 type ComponentValidateInstance = InstanceType<typeof import("../componentValidate/runtime").Component>;
@@ -172,10 +174,9 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         const disabled=data?.prop_isDisable??bind.prop_isDisable;
         const sizeName=CoreConfig.Settings.SizeName.observable();
         const controlSize=CoreObservable.App.computed((size:any)=>UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Height(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Padding(size) as any),[sizeName],this.getScope());
-        const iconSource=(data?.prop_icon??bind.prop_icon).get()??UiIcons.Src.FileSearch.Definition;
+        const iconSource=data?.prop_icon??bind.prop_icon;
         const displayValue=CoreObservable.App.computed((items:AclItem[])=>items.map(item=>item.name).join(", "),[this._STAGED],this.getScope());
-        const rtl=CoreConfig.Settings.DirectionRtl.observable();
-        const icon=this.renderControlIcon(UiIcons.CreateIcon(iconSource,{size:sizeName} as any) as any,controlSize,()=>this.ensureMenuRuntime());
+        const icon=this.renderControlIcon(iconSource,sizeName,controlSize,()=>this.ensureMenuRuntime());
         const headerInputStyles={
             backgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
             color:UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY,UtilConst.ColorGrad.GRADE_1),
@@ -233,8 +234,8 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         const disabled=data?.prop_isDisable??bind.prop_isDisable;
         const sizeName=CoreConfig.Settings.SizeName.observable();
         const controlSize=CoreObservable.App.computed((size:any)=>UtilStyle.Css_SizeCalc(UtilStyle.Css_Padding(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Height(size) as any,UtilConst.Operation.ADD,UtilStyle.Css_Padding(size) as any),[sizeName],this.getScope());
-        const iconSource=(data?.prop_icon??bind.prop_icon).get()??UiIcons.Src.FileSearch.Definition;
-        const icon=this.renderControlIcon(UiIcons.CreateIcon(iconSource,{size:sizeName} as any) as any,controlSize,()=>this._FLOAT_MENU?.setShow(true));
+        const iconSource=data?.prop_icon??bind.prop_icon;
+        const icon=this.renderControlIcon(iconSource,sizeName,controlSize,()=>this._FLOAT_MENU?.setShow(true));
         const displayValue=CoreObservable.App.computed((items:AclItem[])=>items.map(item=>item.name).join(", "),[this._STAGED],this.getScope());
         const rtl=CoreConfig.Settings.DirectionRtl.observable();
         const headerInputStyles={backgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),color:UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY,UtilConst.ColorGrad.GRADE_1),opacity:"1"};
@@ -284,11 +285,18 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
     }
 
     private renderControlIcon(
-        icon:CoreReactive.App,
+        iconSource:CoreObservable.App<any>,
+        sizeName:CoreObservable.App<any>,
         controlSize:CoreObservable.App<string>,
         onClick:()=>void,
     ):CoreReactive.App {
         const directionRtl=CoreConfig.Settings.DirectionRtl.observable();
+        const iconDefinition=CoreObservable.App.computed((definition:any)=>definition??FileSearchIcon,[iconSource],this.getScope());
+        const icon=CoreObservable.App.computed(
+            (definition:IconDefinition,size:any,_language:any)=>createInlineIconSvg(definition,{size}),
+            [iconDefinition,sizeName,CoreConfig.Settings.Language.observable()],
+            this.getScope(),
+        );
         const iconContent=CoreReactive.App.i({
             attrs:{"data-part-name":"part-icon"},
             styles:{outline:"none"},

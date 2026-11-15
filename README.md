@@ -17,6 +17,10 @@ document.body.appendChild(Button({prop_btnTitle: "Save"}).getElement());
 
 راهنمای نصب از registry، ورودی‌های عمومی و بررسی بسته در [راهنمای مصرف‌کنندگان](./docs/consumers/README.md) قرار دارد.
 
+نقشه‌راه اتمام بهینه‌سازی، API بارگذاری تنبل و آماده‌سازی مستندات برای MCP در [سند توسعه](./docs/development/framework-optimization-roadmap.md) نگهداری می‌شود؛ نتایج هر اجرا همچنان در [Performance optimization run log](./performance-optimization-run-log.md) ثبت می‌شوند.
+
+برای مصرف on-demand از [راهنمای API lazy](./docs/consumers/lazy-framework.md) استفاده کنید؛ کاتالوگ ماشین‌خوان و قرارداد MCP آینده در [مستند کشف کامپوننت](./docs/mcp/component-discovery.md) آمده است.
+
 ---
 
 ## ساختار سلسله‌مراتبی ماژول‌ها (Framework Directory Tree)

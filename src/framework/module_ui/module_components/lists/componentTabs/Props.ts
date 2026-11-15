@@ -3,7 +3,7 @@ import {DefineProp as Define_ComponentProp} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/tabs";
 import * as UtilStyle        from "@/util_styles";
 import * as UtilConst        from "@/util_consts";
-import type * as UiIcons from "@/ui_icons";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
 import type {
     ExtractPropsType,
     ExtractPropsConfigType,
@@ -19,7 +19,7 @@ export type TabsViewType = "full_width" | "float";
 export type TabType = {
     id:    string | number;
     title?: string | null;
-    icon?:  UiIcons.IIconDefinition | null;
+    icon?:  IconDefinition | null;
     body?:  any;
 };
 

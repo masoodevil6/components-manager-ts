@@ -40,6 +40,15 @@ type EventListenerRecord = {
     handler: EventListener;
 };
 
+function getNativeElement(value: any): Element | null {
+    if (typeof value?.getElement !== "function") return null;
+
+    const element = value.getElement();
+    return element && typeof element === "object" && element.nodeType === 1
+        ? element as Element
+        : null;
+}
+
 
 
 export class ClReactiveElement {
@@ -393,11 +402,6 @@ export class ClReactiveElement {
             }
 
             if (CoreObservable.App.isObservable(child)) {
-                if (!(child instanceof CoreObservable.App)) {
-                    console.log("[DEBUG _setChildren] instanceof FAILED but isObservable PASSED — module duplication!", { child, value: (child as any).get(), tagName: this.element.tagName });
-                } else {
-                    console.log("[DEBUG _setChildren] instanceof CoreObservable.App PASSED", { child, value: child.get(), tagName: this.element.tagName });
-                }
                 const start = document.createComment("obs-start");
                 const end = document.createComment("obs-end");
 
@@ -427,13 +431,14 @@ export class ClReactiveElement {
                             return;
                         }
 
-                        if (v instanceof ClReactiveElement) {
-                            attachEmbeddedWorkflowComponents(v.element);
-                            end.before(v.element);
+                        const reactiveElement = getNativeElement(v);
+                        if (reactiveElement) {
+                            attachEmbeddedWorkflowComponents(reactiveElement);
+                            end.before(reactiveElement);
                             return;
                         }
 
-                        if (typeof Element !== "undefined" && v instanceof Element) {
+                        if (v && typeof v === "object" && v.nodeType === 1) {
                             attachEmbeddedWorkflowComponents(v);
                             end.before(v);
                             return;
@@ -462,14 +467,15 @@ export class ClReactiveElement {
                 return;
             }
 
-            if (child instanceof ClReactiveElement) {
-                attachEmbeddedWorkflowComponents(child.element);
-                this._children.push(child);
-                this.element.appendChild(child.element);
+            const reactiveElement = getNativeElement(child);
+            if (reactiveElement) {
+                attachEmbeddedWorkflowComponents(reactiveElement);
+                this._children.push(reactiveElement);
+                this.element.appendChild(reactiveElement);
                 return;
             }
 
-            if (typeof Element !== "undefined" && child instanceof Element) {
+            if (child && typeof child === "object" && child.nodeType === 1) {
                 attachEmbeddedWorkflowComponents(child);
                 this._children.push(child);
                 this.element.appendChild(child);

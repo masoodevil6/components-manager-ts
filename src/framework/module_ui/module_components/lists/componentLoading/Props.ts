@@ -1,9 +1,9 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
-import * as UiIcons          from "@/ui_icons";
 import * as UtilStyle        from "@/util_styles";
 import * as UtilConst        from "@/util_consts";
 import {Keys} from "../../../module_categories/languages/keys/components/loading";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
 import type {
     ExtractPropsType,
     ExtractPropsConfigType,
@@ -37,7 +37,7 @@ export const Props = {
         description:  Keys.category.components.loading.props.type.description,
     }),
 
-    prop_icon: Define_ComponentProp<UiIcons.IIconDefinition | null>({
+    prop_icon: Define_ComponentProp<IconDefinition | null>({
         prop:         "prop_icon",
         default:      null,
         name:         Keys.category.components.loading.props.icon.name,

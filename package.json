@@ -32,11 +32,25 @@
       "import": "./dist/package/icons/*.mjs",
       "default": "./dist/package/icons/*.mjs"
     },
+    "./icons/manifest.json": "./dist/package/icons/manifest.json",
+    "./icons/manifest.schema.json": "./dist/package/icons/manifest.schema.json",
     "./lazy": {
       "types": "./dist/package/lazy/index.d.ts",
       "import": "./dist/package/lazy/index.mjs",
       "default": "./dist/package/lazy/index.mjs"
     },
+    "./lazy/icons": {
+      "types": "./dist/package/icons/lazy.d.ts",
+      "import": "./dist/package/icons/lazy.mjs",
+      "default": "./dist/package/icons/lazy.mjs"
+    },
+    "./lazy/framework": {
+      "types": "./dist/package/lazy/framework.d.ts",
+      "import": "./dist/package/lazy/framework.mjs",
+      "default": "./dist/package/lazy/framework.mjs"
+    },
+    "./lazy/manifest.json": "./dist/package/lazy/manifest.json",
+    "./lazy/manifest.schema.json": "./dist/package/lazy/manifest.schema.json",
     "./components/*": {
       "types": "./dist/package/focused/*.d.ts",
       "import": "./dist/package/focused/*.mjs",
@@ -51,13 +65,16 @@
   ],
   "scripts": {
     "dev": "node scripts/generate-focused-entries.mjs && node inside-project/dev.mjs",
-    "build": "node scripts/generate-focused-entries.mjs && vite build --config vite.package.config.ts && vite build --config vite.focused.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts && rollup --config rollup.dts.config.mjs && rollup --config rollup.components.dts.config.mjs && rollup --config rollup.lazy.dts.config.mjs && rollup --config rollup.icons.dts.config.mjs && node scripts/generate-icon-types.mjs && node scripts/check-icon-package.mjs",
+    "build:runtime": "node scripts/generate-focused-entries.mjs && node scripts/generate-lazy-icons.mjs && vite build --config vite.package.config.ts && vite build --config vite.focused.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts",
+    "preview:consumer:production": "npm run build:runtime && node scripts/preview-consumer-production.mjs",
+    "build": "node scripts/generate-focused-entries.mjs && node scripts/generate-lazy-icons.mjs && vite build --config vite.package.config.ts && vite build --config vite.focused.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts && rollup --config rollup.dts.config.mjs && rollup --config rollup.components.dts.config.mjs && rollup --config rollup.lazy.dts.config.mjs && rollup --config rollup.lazy-framework.dts.config.mjs && rollup --config rollup.icons.dts.config.mjs && rollup --config rollup.lazy-icons.dts.config.mjs && node scripts/generate-icon-types.mjs && node scripts/check-icon-package.mjs",
     "prepack": "npm run build",
     "build:app": "vite build",
     "perf:consumer": "node scripts/measure-consumer-bundles.mjs",
     "check:package-icons": "node scripts/check-icon-package.mjs",
     "smoke:packed-consumer": "node scripts/verify-packed-consumer.mjs",
-    "verify:packed-consumer": "npm run build && npm run smoke:packed-consumer",
+    "verify:packed-consumer": "npm run build && npm run check:lazy-manifest && npm run smoke:packed-consumer",
+    "check:lazy-manifest": "node scripts/check-lazy-manifest.mjs",
     "check:consumer-bundle-budget": "node scripts/measure-consumer-bundles.mjs --check-budget",
     "verify:custom-form-loading": "node scripts/measure-consumer-bundles.mjs --custom-form-loading && vitest run --config vitest.config.ts tests/perf/custom-form-performance-scenarios.test.ts --silent",
     "audit:components": "node scripts/audit-components.mjs",

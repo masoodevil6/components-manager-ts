@@ -55,8 +55,15 @@ describe("performance page controller", () => {
         expect(scenario).toBeDefined();
         const expectedProjectOptions = internalProjects.find((project) => project.id === "consumer")!.scenarios.map((item) => item.title);
         response.data.sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: scenario});
-        expect(root.querySelector("iframe")?.getAttribute("src")).toBe("/internal-projects/consumer/json-tree.html");
+        const previewFrame = root.querySelector("iframe")!;
+        const firstPreviewUrl = new URL(previewFrame.getAttribute("src")!, location.href);
+        expect(firstPreviewUrl.pathname).toBe("/internal-projects/consumer-production/json-tree.html");
+        expect(firstPreviewUrl.searchParams.has("__performance_preview")).toBe(true);
         expect([...select.options].map((option) => option.text)).toEqual(expectedProjectOptions);
+        response.data.sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: scenario});
+        const secondPreviewUrl = new URL(previewFrame.getAttribute("src")!, location.href);
+        expect(secondPreviewUrl.pathname).toBe(firstPreviewUrl.pathname);
+        expect(secondPreviewUrl.searchParams.get("__performance_preview")).not.toBe(firstPreviewUrl.searchParams.get("__performance_preview"));
         search.value = "button";
         search.dispatchEvent(new Event("input"));
         expect([...select.options].filter((option) => !option.hidden).map((option) => option.text)).toEqual(expectedProjectOptions.filter((title) => title.toLowerCase().includes("button")));
@@ -64,11 +71,28 @@ describe("performance page controller", () => {
         expect(new URLSearchParams(location.search).get("type")).toBe("project");
         expect(new URLSearchParams(location.search).get("selected")).toBe("consumer");
         const restored = performancePage().data.content.getElement();
-        expect(restored.querySelector("iframe")?.getAttribute("src")).toBe("/internal-projects/consumer/json-tree.html");
+        const restoredPreviewUrl = new URL(restored.querySelector("iframe")?.getAttribute("src")!, location.href);
+        expect(restoredPreviewUrl.pathname).toBe("/internal-projects/consumer-production/json-tree.html");
+        expect(restoredPreviewUrl.searchParams.has("__performance_preview")).toBe(true);
         expect([...(restored.querySelector('[aria-label="Page to measure"]') as HTMLSelectElement).options].map((option) => option.text)).toEqual(expectedProjectOptions);
         response.data.sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: response.data.sidebar.data.items[0].children[0]});
         expect([...select.options].map((option) => option.text)).toEqual(["Home", "Components", "Icons", "Controllers", "Workflow", "Performance"]);
         expect(search.value).toBe("");
+    });
+
+    it("switches the Consumer preview and measurement source between production and development", () => {
+        const response = performancePage();
+        const root = response.data.content.getElement();
+        const scenario = response.data.sidebar.data.items[2].children[0].children.find((item) => item.id === "project:consumer:lazy-category-table");
+        response.data.sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: scenario});
+        const frame = root.querySelector("iframe")!;
+        const source = root.querySelector('[aria-label="Build source"]') as HTMLSelectElement;
+        expect(source.value).toBe("production");
+        expect(new URL(frame.getAttribute("src")!, location.href).pathname).toBe("/internal-projects/consumer-production/lazy-category-table.html");
+        source.value = "development";
+        source.dispatchEvent(new Event("change"));
+        expect(new URL(frame.getAttribute("src")!, location.href).pathname).toBe("/internal-projects/consumer/lazy-category-table.html");
+        expect(new URLSearchParams(location.search).get("source")).toBe("development");
     });
 
     it("stores and restores the component and category selection", () => {
@@ -283,8 +307,8 @@ describe("performance page controller", () => {
             Object.defineProperty(frame, "contentWindow", {value: {
                 location: {origin: window.location.origin, pathname: "/v2/icons"},
                 performance: {getEntriesByType: (type: string) => type === "navigation"
-                    ? [{domContentLoadedEventEnd: 125, loadEventEnd: 220, transferSize: 1024}]
-                    : [{initiatorType: "script", transferSize: 2048}, {initiatorType: "script", transferSize: 1024}, {initiatorType: "link", transferSize: 0}]},
+                    ? [{name: "http://localhost/v2/icons", domContentLoadedEventEnd: 125, loadEventEnd: 220, transferSize: 1024, encodedBodySize: 900}]
+                    : [{name: "http://localhost/assets/page.js", initiatorType: "script", transferSize: 2048, encodedBodySize: 1900}, {name: "http://localhost/assets/theme.css", initiatorType: "link", transferSize: 1024, encodedBodySize: 900}, {name: "http://localhost/assets/cached.svg", initiatorType: "img", transferSize: 0, encodedBodySize: 200}]},
             }});
             const select = root.querySelector("select")!;
             select.value = "/v2/icons";
@@ -309,11 +333,10 @@ describe("performance page controller", () => {
             expect(gauges[0].querySelector("[data-gauge-assessment]")?.textContent).toBe("Fast");
             expect(gauges[2].querySelector("[data-gauge-assessment]")?.textContent).not.toContain("Tiny");
             expect(root.textContent).toContain("reported for 3 of 4 entries");
-            expect(root.textContent).toContain("2 of 3 resources");
-            const resourceProgress = root.querySelector('[role="progressbar"][aria-label="script"]');
-            expect(resourceProgress?.getAttribute("aria-valuenow")).toBe("2");
-            expect(resourceProgress?.getAttribute("aria-valuemax")).toBe("3");
-            expect(root.textContent).toContain("67%");
+            expect(root.textContent).toContain("Largest 4 of 4 transferred resources");
+            expect(root.querySelectorAll("[data-resource-breakdown-row]")).toHaveLength(4);
+            expect(root.querySelector("[data-resource-breakdown-row]")?.textContent).toContain("/assets/page.js");
+            expect(root.textContent).toContain("2.0 KiB");
             expect(root.textContent).toContain("Measurement complete");
             expect(root.textContent).toContain("Measurement complete.");
             button.click();

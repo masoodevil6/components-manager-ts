@@ -3,7 +3,8 @@ import {DefineProp as Define_ComponentProp} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/tooltip";
 import * as UtilStyle        from "@/util_styles";
 import * as UtilConst        from "@/util_consts";
-import * as UiIcons          from "@/ui_icons";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as TooltipDefaultIcon} from "../../../module_icons/src/symbolExclumationSquare/Definition";
 import type {
     ExtractPropsType,
     ExtractPropsConfigType,
@@ -30,7 +31,7 @@ export enum TooltipDirectionTypes {
  *
  * تغییرات نسبت به Legacy:
  *   - رنگ‌ها به string (خروجی Css_Color — سازگار با CSS vars)
- *   - IconsType (widget instance) → UiIcons.IIconDefinition (data-only descriptor)
+ *   - IconsType (widget instance) → IconDefinition (data-only descriptor)
  *   - prop_description default از "" به null (رندر شرطی)
  *   - نام‌گذاری prop_icon → prop_tooltipIcon و ... (پیشوند tooltip)
  */
@@ -38,9 +39,9 @@ export const Props = {
 
     /// --- Icon ---
 
-    prop_tooltipIcon: Define_ComponentProp<UiIcons.IIconDefinition | null>({
+    prop_tooltipIcon: Define_ComponentProp<IconDefinition | null>({
         prop:         "prop_tooltipIcon",
-        default:      UiIcons.Src.SymbolExclumationSquare.Definition,
+        default:      TooltipDefaultIcon,
         name:         Keys.category.components.tooltip.props.tooltipIcon.name,
         description:  Keys.category.components.tooltip.props.tooltipIcon.description,
     }),

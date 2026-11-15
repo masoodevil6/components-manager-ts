@@ -1,9 +1,9 @@
 import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/table";
-import * as UiIcons          from "@/ui_icons";
 import * as UtilConst        from "@/util_consts";
 import * as UtilStyle        from "@/util_styles";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
 import type {
     ExtractPropsType,
     ExtractPropsConfigType,
@@ -17,7 +17,7 @@ import type {
 export type TableHeaderItem = {
     id:      string;
     content?: string;
-    icon?:   UiIcons.IIconDefinition | string | ((size: number, color?: string) => string);
+    icon?:   IconDefinition | string | ((size: number, color?: string) => string);
     width?:  number;
 };
 
@@ -34,7 +34,7 @@ export type TableActionOption = {
     title: string;
     action: string;
     valueKey: string;
-    icon?: UiIcons.IIconDefinition | null;
+    icon?: IconDefinition | null;
 };
 
 export type TableRowOption = TableLegacyRowOption | TableActionOption;

@@ -20,6 +20,10 @@ interface CachedTemplate {
 const templateCache = new WeakMap<IconDefinition, Map<string, CachedTemplate>>();
 const defaultTemplateCache = new WeakMap<IconDefinition, CachedTemplate>();
 
+function resolveAriaLabel(definition: IconDefinition): string {
+    return CoreLanguage.App.translate(definition.title).get() || definition.ariaLabel || "";
+}
+
 function isDefaultOptions(options: IconOptions): boolean {
     return options.size === undefined &&
            options.primaryColor === undefined &&
@@ -48,7 +52,7 @@ function buildStaticSvg(
     strokeWidth: any,
     variant: any
 ): SVGSVGElement {
-    const ariaLabel = CoreLanguage.App.translate(definition.title).get();
+    const ariaLabel = resolveAriaLabel(definition);
     const viewBox   = `0 0 ${definition.viewBoxX} ${definition.viewBoxY}`;
     const size      = UtilStyle.Css_IconSize(sizeName);
 
@@ -236,10 +240,11 @@ function createReactiveIcon(
         attrsBind: {
             "aria-label"  :      CoreObservable.App.computed(
                 (definition)=> {
-                    return  CoreLanguage.App.translate(definition.title)
+                    return resolveAriaLabel(definition);
                 },
                 [
                     definition ,
+                    CoreConfig.App.state(CoreConfig.States.Language).observable(),
                 ] ,
                 scope
             ),

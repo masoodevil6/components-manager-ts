@@ -14,9 +14,10 @@ import {ComponentStructureTrait}  from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {MethodsConfigType}        from "./Methods";
 // --------------------------------
-import * as UiIcons       from "@/ui_icons";
 import {ComponentFloatMenu} from "../componentFloatMenu/ComponentFloatMenu";
 import {DirectionTypes as FloatMenuDirectionTypes, ShowTypes as FloatMenuShowTypes} from "../componentFloatMenu/Props";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
+import {Definition as TooltipDefaultIcon} from "../../../module_icons/src/symbolExclumationSquare/Definition";
 
 
 /**
@@ -219,7 +220,16 @@ export class ComponentTooltip extends ComponentTooltipBase<ReturnType<typeof cre
             this.getScope(),
         );
 
-        const icon = UiIcons.CreateIcon(prop_tooltipIcon ?? UiIcons.Src.SymbolExclumationSquare.Definition);
+        const iconDefinition = CoreObservable.App.computed(
+            (definition: any) => definition ?? TooltipDefaultIcon,
+            [prop_tooltipIcon],
+            this.getScope(),
+        );
+        const icon = CoreObservable.App.computed(
+            (definition: any, size: any, _language: any) => createInlineIconSvg(definition, {size}),
+            [iconDefinition, CoreConfig.Settings.SizeName.observable(), CoreConfig.Settings.Language.observable()],
+            this.getScope(),
+        );
         const iconElement = CoreReactive.App.i({
             attrs: {...attrsDefault},
             attrsBind: {title: prop_tooltipIconTitle},

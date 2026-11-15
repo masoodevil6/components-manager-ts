@@ -16,9 +16,13 @@ import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import type {ColumnItem}       from "../componentInputListSelector/Props";
 // --------------------------------
 type InputListSelectorRuntime = typeof import("../componentInputListSelector/runtime");
-import * as UiIcons     from "@/ui_icons";
 import * as UtilConst   from "@/util_consts";
 import * as UtilStyle   from "@/util_styles";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {Definition as ArrowLeftIcon} from "../../../module_icons/src/arrowLeft/Definition";
+import {Definition as ArrowRightIcon} from "../../../module_icons/src/arrowRight/Definition";
+import {Definition as InputSelectColumnIcon} from "../../../module_icons/src/inputSelectColumn/Definition";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
 
 
 /**
@@ -207,7 +211,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                         : typeof icon === "function"
                             ? icon(iconSize, iconColor)
                             : typeof icon === "object"
-                                ? UiIcons.CreateIcon(icon, {size: iconSize, primaryColor: (iconColor || undefined) as any})
+                                ? createInlineIconSvg(icon as IconDefinition, {size: iconSize, primaryColor: iconColor || undefined})
                                 : icon;
                     cells.push(CoreReactive.App.part("th", {
                         className: [
@@ -492,7 +496,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
             if ("valueKey" in opt) {
                 const value = itemBody?.[opt.valueKey];
                 const icon = opt.icon
-                    ? UiIcons.CreateIcon(opt.icon, {size, primaryColor: optionColor as any})
+                    ? createInlineIconSvg(opt.icon, {size, primaryColor: optionColor})
                     : null;
                 return CoreReactive.App.span({
                     className: ["cursor-pointer", "d-inline-flex", "align-items-center", "justify-content-center"],
@@ -540,11 +544,11 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                             className: ["align-items-center", "justify-content-center"],
                             stylesBind: arrowStyles as any,
                             children: [CoreObservable.App.computed(
-                                (rtl: boolean) => UiIcons.CreateIcon(
-                                    rtl ? UiIcons.Src.ArrowRight.Definition : UiIcons.Src.ArrowLeft.Definition,
-                                    {size, primaryColor: optionColor as any},
+                                (rtl: boolean, _language: any) => createInlineIconSvg(
+                                    rtl ? ArrowRightIcon : ArrowLeftIcon,
+                                    {size, primaryColor: optionColor},
                                 ),
-                                [directionRtl],
+                                [directionRtl, CoreConfig.Settings.Language.observable()],
                                 this.getScope(),
                             ) as any],
                         }),
@@ -636,7 +640,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                         styles: {},
                         prop_columns: columnsArr as any,
                         prop_showListSelected: false,
-                        prop_icon: UiIcons.Src.InputSelectColumn.Definition as any,
+                        prop_icon: InputSelectColumnIcon as any,
                         prop_inputBackgroundColor: null,
                         prop_backgroundColorIcon: prop_backgroundColorIconColumnSelector,
                         prop_colorIcon: prop_colorIconColumnSelector,

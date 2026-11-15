@@ -74,13 +74,14 @@ const exampleComponentBudgets: NonNullable<PerformancePageControllerParams["comp
 export const performancePage = (params: PerformancePageControllerParams = {}) => {
     let restoringSelection = false;
     let activeCategory = "";
-    const persistSelection = (type: "page" | "component" | "project", selected: string, category = "") => {
+    const persistSelection = (type: "page" | "component" | "project", selected: string, category = "", source?: "development" | "production") => {
         if (restoringSelection || typeof window === "undefined") return;
         const url = new URL(window.location.href);
         url.searchParams.set("type", type);
         if (selected) url.searchParams.set("selected", selected); else url.searchParams.delete("selected");
         if (type === "component" && category) url.searchParams.set("category", category); else url.searchParams.delete("category");
         if (type === "project" && category) url.searchParams.set("scenario", category); else url.searchParams.delete("scenario");
+        if (type === "project" && source) url.searchParams.set("source", source); else url.searchParams.delete("source");
         window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     };
     const values = {
@@ -140,13 +141,14 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     const detail = label("Run a measurement to see the resource breakdown.");
     const resourceBreakdown = CoreReactive.App.div({className: ["mt-3"]});
     const resourceBreakdownElement = resourceBreakdown.getElement() as HTMLElement;
-    let resourceProgress: Array<ReturnType<typeof UiCategory.UI.Charts.Progress.ProgressLinear>> = [];
     const feedback = CoreReactive.App.p({className: ["small", "text-muted", "mt-2", "mb-0"], children: ["Reloads the selected page for measurement."]});
     const projectScenarios = internalProjects.flatMap((project) => project.scenarios.map((scenario) => ({project, scenario, path: `${project.previewBase}${scenario.path}`})));
+    let measurementSource: "development" | "production" = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("source") === "development" ? "development" : "production";
     const mainPages = [
         ["/v2/home", "Home"], ["/v2/components", "Components"], ["/v2/icons", "Icons"],
         ["/v2/controllers", "Controllers"], ["/v2/workflow", "Workflow"], ["/v2/performance", "Performance"],
     ];
+    let previewNavigationSequence = 0;
     const pageSearch = CoreReactive.App.create("input", {
         className: ["form-control", "mt-1"],
         attrs: {type: "search", placeholder: "Search pages", "aria-label": "Search pages"},
@@ -158,6 +160,31 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     });
     const selectElement = pageSelect.getElement() as HTMLSelectElement;
     const searchElement = pageSearch.getElement() as HTMLInputElement;
+    const sourceSelect = CoreReactive.App.create("select", {
+        className: ["form-select", "mt-1", "mb-3"],
+        attrs: {"aria-label": "Build source"},
+        children: [new Option("Production build", "production"), new Option("Development server", "development")],
+    });
+    const sourceSelectElement = sourceSelect.getElement() as HTMLSelectElement;
+    sourceSelectElement.disabled = true;
+    const syncSourceControl = (path: string) => {
+        const selectedProject = projectScenarios.find((item) => item.path === path)?.project;
+        sourceSelectElement.disabled = !selectedProject?.productionPreviewBase;
+        sourceSelectElement.value = selectedProject?.productionPreviewBase ? measurementSource : "development";
+    };
+    const getProjectPath = (item: (typeof projectScenarios)[number], source = measurementSource) => source === "production" && item.project.productionPreviewBase
+        ? `${item.project.productionPreviewBase}${item.scenario.path}`
+        : item.path;
+    const navigatePreview = (path: string) => {
+        const projectScenario = projectScenarios.find((item) => item.path === path);
+        const previewPath = projectScenario ? getProjectPath(projectScenario) : path;
+        frame.removeAttribute("srcdoc");
+        if (projectScenario) {
+            const previewUrl = new URL(previewPath, window.location.href);
+            previewUrl.searchParams.set("__performance_preview", `${Date.now()}-${++previewNavigationSequence}`);
+            frame.src = `${previewUrl.pathname}${previewUrl.search}`;
+        } else frame.src = path;
+    };
     const setPageScope = (path: string) => {
         const selectedProject = projectScenarios.find((item) => item.path === path)?.project;
         const options = selectedProject
@@ -165,6 +192,7 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
             : mainPages;
         searchElement.value = "";
         selectElement.replaceChildren(...options.map(([value, title]) => new Option(title, value)));
+        syncSourceControl(path);
     };
     searchElement.addEventListener("input", () => {
         const query = searchElement.value.trim().toLocaleLowerCase();
@@ -178,18 +206,83 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         transferComparable.set(false);
         statusElement.textContent = "No measurement yet";
         detailElement.textContent = "Run a measurement to see the resource breakdown.";
-        resourceProgress.forEach((item) => item.dispose());
-        resourceProgress = [];
         resourceBreakdownElement.replaceChildren();
         progressVisible.set(false);
     };
+    const renderResourceBreakdown = (navigation: PerformanceNavigationTiming, resources: PerformanceResourceTiming[]) => {
+        const entries = [
+            {entry: navigation, kind: "document"},
+            ...resources.map((entry) => ({entry, kind: entry.initiatorType || "other"})),
+        ].sort((a, b) => b.entry.transferSize - a.entry.transferSize || a.entry.name.localeCompare(b.entry.name));
+        const visibleEntries = entries.slice(0, 10);
+        const table = document.createElement("table");
+        table.className = "table table-sm table-striped align-middle mb-0";
+        const head = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        for (const title of ["Resource", "Transferred", "Encoded body", "Initiator"]) {
+            const cell = document.createElement("th");
+            cell.scope = "col";
+            cell.textContent = title;
+            headerRow.appendChild(cell);
+        }
+        head.appendChild(headerRow);
+        table.appendChild(head);
+        const body = document.createElement("tbody");
+        const formatBytes = (bytes: number) => Number.isFinite(bytes) && bytes > 0 ? `${(bytes / 1024).toFixed(1)} KiB` : "0 B";
+        for (const {entry, kind} of visibleEntries) {
+            const row = document.createElement("tr");
+            row.dataset.resourceBreakdownRow = "true";
+            const resource = document.createElement("th");
+            resource.scope = "row";
+            try { resource.textContent = new URL(entry.name, window.location.href).pathname; }
+            catch { resource.textContent = entry.name; }
+            resource.title = entry.name;
+            row.appendChild(resource);
+            for (const value of [formatBytes(entry.transferSize), formatBytes(entry.encodedBodySize)]) {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            }
+            const initiator = document.createElement("td");
+            initiator.textContent = kind;
+            row.appendChild(initiator);
+            body.appendChild(row);
+        }
+        table.appendChild(body);
+        const wrapper = document.createElement("div");
+        wrapper.className = "table-responsive";
+        wrapper.appendChild(table);
+        resourceBreakdownElement.replaceChildren(wrapper);
+        detailElement.textContent = `Largest ${visibleEntries.length} of ${entries.length} transferred resources, including the document. A zero transfer can mean cached or unavailable timing data.`;
+    };
     selectElement.addEventListener("change", () => {
         resetResults();
-        frame.src = selectElement.value;
         const project = projectScenarios.find((item) => item.path === selectElement.value);
-        feedbackElement.textContent = project ? `Ensure the ${project.project.title} server is running before measuring this scenario.` : "Reloads the selected page for measurement.";
-        if (project) persistSelection("project", project.project.id, project.scenario.id);
+        syncSourceControl(selectElement.value);
+        if (project) {
+            navigatePreview(selectElement.value);
+        } else {
+            frame.removeAttribute("srcdoc");
+            frame.src = selectElement.value;
+        }
+        feedbackElement.textContent = project
+            ? measurementSource === "production" && project.project.productionPreviewBase
+                ? "Previewing the production build. Start it with npm run preview:consumer:production if it is unavailable."
+                : `Previewing the ${project.project.title} development server.`
+            : "Reloads the selected page for measurement.";
+        if (project) persistSelection("project", project.project.id, project.scenario.id, project.project.productionPreviewBase ? measurementSource : undefined);
         else persistSelection("page", selectElement.value.replace(/^\/v2\//, ""));
+    });
+    sourceSelectElement.addEventListener("change", () => {
+        const project = projectScenarios.find((item) => item.path === selectElement.value);
+        if (!project?.project.productionPreviewBase) return;
+        measurementSource = sourceSelectElement.value as "development" | "production";
+        resetResults();
+        navigatePreview(selectElement.value);
+        feedbackElement.textContent = measurementSource === "production"
+            ? "Previewing the production build. Start it with npm run preview:consumer:production if it is unavailable."
+            : `Previewing the ${project.project.title} development server.`;
+        persistSelection("project", project.project.id, project.scenario.id, measurementSource);
     });
     const run = CoreReactive.App.create("button", {
         attrs: {type: "button"},
@@ -201,12 +294,13 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     let detachObserver: MutationObserver | null = null;
     let measurementSequence = 0;
     runElement.addEventListener("click", () => {
+        const selectedProject = projectScenarios.find((item) => item.path === selectElement.value);
+        const measuredSource = sourceSelectElement.value as "development" | "production";
+        const measurementPath = selectedProject ? getProjectPath(selectedProject, measuredSource) : selectElement.value;
         if (!detachObserver && content.getElement().isConnected && typeof MutationObserver !== "undefined") {
             detachObserver = new MutationObserver(() => {
                 if (content.getElement().isConnected) return;
                 activeCleanup?.();
-                resourceProgress.forEach((item) => item.dispose());
-                resourceProgress = [];
                 gauges.forEach((gauge) => gauge.dispose());
                 metricScope.dispose();
                 progress.dispose();
@@ -219,6 +313,7 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         resetResults();
         runElement.disabled = true;
         selectElement.disabled = true;
+        sourceSelectElement.disabled = true;
         statusElement.textContent = "Loading…";
         progressStatus.set("running");
         progressMessage.set("Loading the selected page…");
@@ -236,6 +331,7 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
             activeCleanup = null;
             runElement.disabled = false;
             selectElement.disabled = false;
+            syncSourceControl(selectElement.value);
             if (message) {
                 statusElement.textContent = "Unavailable";
                 feedbackElement.textContent = message;
@@ -245,65 +341,63 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         };
         activeCleanup = () => finish();
         const onLoad = () => {
-            progressMessage.set("Collecting timing data…");
-            // loadEventEnd is populated after the load handler returns.
-            readTimer = setTimeout(() => {
+            progressMessage.set(selectedProject ? "Waiting for the Consumer app to be ready…" : "Collecting timing data…");
+            const waitForApplication = () => {
                 if (finished) return;
                 try {
                     const frameWindow = frame.contentWindow;
                     if (!frameWindow || frameWindow.location.origin !== window.location.origin) throw new Error("The page is not accessible.");
-                    if (frameWindow.location.pathname !== new URL(selectElement.value, window.location.href).pathname) return;
-                    const selectedProject = projectScenarios.find((item) => item.path === selectElement.value);
+                    if (frameWindow.location.pathname !== new URL(measurementPath, window.location.href).pathname) return;
                     if (selectedProject && frameWindow.document.querySelector('meta[name="internal-project"]')?.getAttribute("content") !== `${selectedProject.project.id}:${selectedProject.scenario.id}`) throw new Error("Internal project is unavailable.");
-                    if (selectedProject && frameWindow.document.querySelector('meta[name="internal-project-ready"]')?.getAttribute("content") !== "ready") throw new Error("Internal project failed to initialize.");
-                    const timing = frameWindow.performance;
-                    const navigation = timing.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-                    const resources = timing.getEntriesByType("resource") as PerformanceResourceTiming[];
-                    if (!navigation) throw new Error("Navigation timing is not available for this page.");
-                    const duration = (value: number) => Number.isFinite(value) && value > 0 ? value : null;
-                    values.ready.set(duration(navigation.domContentLoadedEventEnd));
-                    values.load.set(duration(navigation.loadEventEnd));
-                    const transfer = [navigation, ...resources].reduce((sum, entry) => sum + (entry.transferSize || 0), 0);
-                    const transferEntries = [navigation, ...resources];
-                    const reportedCount = transferEntries.filter((entry) => Number.isFinite(entry.transferSize) && entry.transferSize > 0).length;
-                    values.transfer.set(reportedCount ? transfer / 1024 : null);
-                    transferComparable.set(reportedCount === transferEntries.length);
-                    values.requests.set(resources.length);
-                    const counts = resources.reduce<Record<string, number>>((groups, entry) => {
-                        const type = entry.initiatorType || "other";
-                        groups[type] = (groups[type] || 0) + 1;
-                        return groups;
-                    }, {});
-                    const groups = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-                    detailElement.textContent = groups.length
-                        ? `Share of ${resources.length} recorded resources, grouped by initiator type.`
-                        : "No resource entries recorded.";
-                    resourceProgress = groups.map(([type, count]) => UiCategory.UI.Charts.Progress.ProgressLinear({
-                        prop_title: type,
-                        prop_statusText: `${count} of ${resources.length} resources`,
-                        prop_value: count,
-                        prop_min: 0,
-                        prop_max: resources.length,
-                    }));
-                    resourceBreakdownElement.replaceChildren(...resourceProgress.map((item) => {
-                        const wrapper = document.createElement("div");
-                        wrapper.className = "mb-3";
-                        wrapper.appendChild(item.getElement());
-                        return wrapper;
-                    }));
-                    statusElement.textContent = "Measurement complete";
-                    progressStatus.set("success");
-                    progressMessage.set("Measurement complete.");
-                    feedbackElement.textContent = `Transfer sizes reported for ${reportedCount} of ${transferEntries.length} entries; cached or cross-origin resources may report zero. SPA route changes are not measured.`;
-                    finish();
+                    if (selectedProject && frameWindow.document.querySelector('meta[name="internal-project-ready"]')?.getAttribute("content") !== "ready") {
+                        readTimer = setTimeout(waitForApplication, 25);
+                        return;
+                    }
+                    progressMessage.set("Collecting timing and resource data…");
+                    // Wait until loadEventEnd and the Consumer ready marker have both settled.
+                    readTimer = setTimeout(() => {
+                        if (finished) return;
+                        try {
+                            const currentWindow = frame.contentWindow;
+                            if (!currentWindow || currentWindow.location.origin !== window.location.origin || currentWindow.location.pathname !== new URL(measurementPath, window.location.href).pathname) return;
+                            const timing = currentWindow.performance;
+                            const navigation = timing.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+                            const resources = timing.getEntriesByType("resource") as PerformanceResourceTiming[];
+                            if (!navigation) throw new Error("Navigation timing is not available for this page.");
+                            const duration = (value: number) => Number.isFinite(value) && value > 0 ? value : null;
+                            values.ready.set(duration(navigation.domContentLoadedEventEnd));
+                            values.load.set(duration(navigation.loadEventEnd));
+                            const transferEntries = [navigation, ...resources];
+                            const transfer = transferEntries.reduce((sum, entry) => sum + (entry.transferSize || 0), 0);
+                            const reportedCount = transferEntries.filter((entry) => Number.isFinite(entry.transferSize) && entry.transferSize > 0).length;
+                            values.transfer.set(reportedCount ? transfer / 1024 : null);
+                            transferComparable.set(reportedCount === transferEntries.length);
+                            values.requests.set(resources.length);
+                            renderResourceBreakdown(navigation, resources);
+                            statusElement.textContent = "Measurement complete";
+                            progressStatus.set("success");
+                            progressMessage.set("Measurement complete.");
+                            feedbackElement.textContent = `${selectedProject ? measuredSource === "production" ? "Production build" : "Development server" : "Selected page"}: transfer sizes reported for ${reportedCount} of ${transferEntries.length} entries; cached or unavailable timing entries may report zero. Page timings end at the browser load event; internal projects are sampled after their ready marker.`;
+                            finish();
+                        } catch {
+                            finish(selectedProject?.project.productionPreviewBase && measuredSource === "production"
+                                ? "Production Consumer preview is unavailable or failed to initialize. Start npm run preview:consumer:production, then retry."
+                                : selectedProject ? "The internal project failed to initialize. Ensure its selected server is running and try again."
+                                    : "Could not read this page's timing data. Select a page from this project and try again.");
+                        }
+                    }, 0);
                 } catch {
-                    finish(projectScenarios.some((item) => item.path === selectElement.value) ? "Could not load the internal project. Ensure its server is running and try again." : "Could not read this page's timing data. Select a page from this project and try again.");
+                    finish(selectedProject?.project.productionPreviewBase && measuredSource === "production"
+                        ? "Production Consumer preview is unavailable. Start npm run preview:consumer:production, then retry."
+                        : selectedProject ? "Could not load the internal project. Ensure its selected server is running and try again."
+                            : "Could not read this page's timing data. Select a page from this project and try again.");
                 }
-            }, 0);
+            };
+            waitForApplication();
         };
         frame.addEventListener("load", onLoad);
         timeout = setTimeout(() => finish("Page loading timed out. Please try again."), 30000);
-        const measurementUrl = new URL(selectElement.value, window.location.href);
+        const measurementUrl = new URL(measurementPath, window.location.href);
         measurementUrl.searchParams.set("__performance_run", `${Date.now()}-${++measurementSequence}`);
         frame.src = `${measurementUrl.pathname}${measurementUrl.search}${measurementUrl.hash}`;
     });
@@ -330,9 +424,9 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     ]});
     const pagePanel = CoreReactive.App.section({children: [
         CoreReactive.App.p({className: ["small", "text-muted", "mb-4"], children: ["Measure a page loaded inside the preview."]}),
-        label("PAGE"), pageSearch, pageSelect, label("TEST TYPE"),
+        label("PAGE"), pageSearch, pageSelect, label("BUILD SOURCE"), sourceSelect, label("TEST TYPE"),
         CoreReactive.App.div({className: ["fw-semibold", "mt-1", "mb-3"], children: ["Page load"]}), run, feedback,
-        CoreReactive.App.p({className: ["small", "text-muted", "mt-2"], children: ["Each measurement requests a fresh page. Internal project responses use no-store through the same-origin proxy. Browser, service worker and other resource caches may still affect results; use DevTools Disable cache for a cold-cache measurement."]}),
+            CoreReactive.App.p({className: ["small", "text-muted", "mt-2"], children: ["Production build measures the Consumer Vite production output through a no-store same-origin preview. Development server mode includes Vite-transformed modules and is for diagnostics; its transfer size is not comparable to production budgets. Resource rows show transfer and encoded body sizes; zero transfer can indicate browser cache or unavailable timing data."]}),
     ]});
     const panel = UiCategory.UI.Contents.Border({
         prop_width: "100%",

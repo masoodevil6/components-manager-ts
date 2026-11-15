@@ -43,7 +43,7 @@ export function createInlineIconSvg(definition: IconDefinition, options: InlineI
     svgElement.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     svgElement.setAttribute("role", "img");
     svgElement.setAttribute("fill", "none");
-    svgElement.setAttribute("aria-label", CoreLanguage.App.translate(definition.title).get());
+    svgElement.setAttribute("aria-label", CoreLanguage.App.translate(definition.title).get() || definition.ariaLabel || "");
     svgElement.setAttribute("viewBox", `0 0 ${definition.viewBoxX} ${definition.viewBoxY}`);
     svgElement.setAttribute("width", UtilStyle.Css_IconSize(sizeName));
     svgElement.setAttribute("height", UtilStyle.Css_IconSize(sizeName));

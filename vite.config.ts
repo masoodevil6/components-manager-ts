@@ -18,6 +18,14 @@ const internalProjectProxyPort = (project: (typeof internalProjects)[number]) =>
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`${envName} must be a valid port number.`);
   return port;
 };
+const internalProjectProductionPreviewPort = (project: (typeof internalProjects)[number]) => {
+  const envName = `INTERNAL_PROJECT_${project.id.replace(/[^a-z0-9]/gi, '_').toUpperCase()}_PRODUCTION_PROXY_PORT`;
+  const configuredPort = process.env[envName];
+  if (configuredPort === undefined) return project.productionPort!;
+  const port = Number(configuredPort);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`${envName} must be a valid port number.`);
+  return port;
+};
 const disableInternalProjectCache: NonNullable<ProxyOptions['configure']> = (proxy) => {
   proxy.on('proxyReq', (request) => {
     request.removeHeader('if-none-match');
@@ -33,7 +41,10 @@ const disableInternalProjectCache: NonNullable<ProxyOptions['configure']> = (pro
 };
 
 export default defineConfig({
-  server: {proxy: Object.fromEntries(internalProjects.map((project) => [project.previewBase, {target: `http://127.0.0.1:${internalProjectProxyPort(project)}`, ws: true, configure: disableInternalProjectCache}]))},
+  server: {host: '127.0.0.1', proxy: Object.fromEntries(internalProjects.flatMap((project) => [
+    [project.previewBase, {target: `http://127.0.0.1:${internalProjectProxyPort(project)}`, ws: true, configure: disableInternalProjectCache}],
+    ...(project.productionPreviewBase ? [[project.productionPreviewBase, {target: `http://127.0.0.1:${internalProjectProductionPreviewPort(project)}`, configure: disableInternalProjectCache}]] : []),
+  ]))},
   resolve: {
     alias: [
       // ─── CORE ───────────────────────────────────────────────

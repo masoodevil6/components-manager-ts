@@ -5,7 +5,6 @@ import * as CoreComponents  from "@/core_components";
 import * as CoreConfig      from "@/core_configs";
 import * as UtilConst        from "@/util_consts";
 import * as UtilStyle        from "@/util_styles";
-import * as UiIcons          from "@/ui_icons";
 // --------------------------------
 import {ComponentTabsBase}      from "./ComponentTabsBase";
 import {Schemas}                 from "./Schemas";
@@ -14,6 +13,8 @@ import {createTabsStep}         from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PartAttrDefault}        from "@/core_components";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
+import type {IconDefinition} from "../../../module_icons/basic/interface";
+import {createInlineIconSvg} from "../componentIcon/InlineElement";
 // --------------------------------
 import type {MethodsConfigType}  from "./Methods";
 // --------------------------------
@@ -390,6 +391,12 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
             return this.renderEmptyContent(attrsDefault);
         }
 
+        const iconSvg = CoreObservable.App.computed(
+            (size:any,_language:any) => createInlineIconSvg(itemTab.icon as IconDefinition,{size}),
+            [CoreConfig.Settings.SizeName.observable(),CoreConfig.Settings.Language.observable()],
+            this.getScope(),
+        );
+
         return CoreReactive.App.section({
             attrs: { ...attrsDefault },
             className: ["text-center", "col-5", "px-0"],
@@ -407,7 +414,7 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
                             mouseenter: (event: Event) => event.preventDefault(),
                             mouseleave: (event: Event) => event.preventDefault(),
                         },
-                        children: [UiIcons.CreateIcon(itemTab.icon as any)],
+                        children: [iconSvg],
                     })],
                 })],
             })],
