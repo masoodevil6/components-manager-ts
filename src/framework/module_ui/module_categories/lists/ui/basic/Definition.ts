@@ -1,5 +1,6 @@
 ﻿import * as UICategories                from "@/ui_categories"
-import * as UIComponents               from "@/ui_components"
+import {ComponentStructure} from "../../../../module_components/lists/componentStructure/ComponentStructure";
+import {Definition as ComponentStructureDefinition} from "../../../../module_components/lists/componentStructure/Definition";
 import {Keys}                          from "../../../languages"
 import {Layout}                        from "./layout"
 import {ElementCreator}                from "./elementCreator"
@@ -26,10 +27,10 @@ const ComponentStructureCallable = (
         emit?:   any;
         events?: Record<string, any>;
     },
-): UIComponents.Lists.ComponentStructure.Component => {
+): ComponentStructure => {
     const { content, ...props } = config ?? {};
 
-    const instance = new UIComponents.Lists.ComponentStructure.Component(
+    const instance = new ComponentStructure(
         "structure",
         null,
         identity as any,
@@ -49,7 +50,7 @@ const ComponentStructureCallable = (
 
 export const ComponentStructureTotality = Object.assign(
     ComponentStructureCallable,
-    { info: UIComponents.Lists.ComponentStructure.Definition }
+    { info: ComponentStructureDefinition }
 );
 
 

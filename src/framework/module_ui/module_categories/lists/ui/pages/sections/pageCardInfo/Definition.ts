@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import {ComponentPageCardInfo} from "../../../../../../module_components/lists/componentPageCardInfo/ComponentPageCardInfo";
+import {Definition} from "../../../../../../module_components/lists/componentPageCardInfo/Definition";
+import type {PropsType as ComponentPageCardInfoProps} from "../../../../../../module_components/lists/componentPageCardInfo/Props";
+import type {MethodsConfigType as ComponentPageCardInfoMethods} from "../../../../../../module_components/lists/componentPageCardInfo/Methods";
+import type {PropsType as ComponentStructureProps} from "../../../../../../module_components/lists/componentStructure/Props";
 
 export const PageCardInfo = CreateCategoryComponent<
-    UIComponents.Lists.ComponentPageCardInfo.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentPageCardInfo.PropsType,
-    UIComponents.Lists.ComponentPageCardInfo.MethodsConfigType<UIComponents.Lists.ComponentPageCardInfo.Component>
->(UIComponents.Lists.ComponentPageCardInfo.Definition, UIComponents.Lists.ComponentPageCardInfo.Component);
+    ComponentPageCardInfo,
+    ComponentStructureProps & ComponentPageCardInfoProps,
+    ComponentPageCardInfoMethods<ComponentPageCardInfo>
+>(Definition, ComponentPageCardInfo);

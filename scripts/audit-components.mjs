@@ -8,7 +8,7 @@ import {rollup} from "rollup";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRoot = resolve(root, "src");
 const registryFile = resolve(sourceRoot, "framework/module_ui/module_components/lists/index.ts");
-const focusedFactoryFile = resolve(sourceRoot, "framework/module_ui/module_categories/basic/methods/MtCreateFocusedComponent.ts");
+const componentFactoryFile = resolve(sourceRoot, "framework/module_ui/module_categories/basic/methods/MtCreateComponentFactory.ts");
 const tsconfig = ts.readConfigFile(resolve(root, "tsconfig.json"), ts.sys.readFile);
 if (tsconfig.error) throw new Error(ts.flattenDiagnosticMessageText(tsconfig.error.messageText, "\n"));
 const parsedConfig = ts.parseJsonConfigFileContent(tsconfig.config, ts.sys, root);
@@ -92,18 +92,18 @@ function resolveProjectSource(specifier, importer) {
     return statSync(resolvedFile, {throwIfNoEntry: false})?.isFile() ? resolvedFile : null;
 }
 
-function focusedEntryPlugin(entries) {
+function isolatedComponentEntryPlugin(entries) {
     const virtualSources = new Map(entries.map((entry) => {
         const virtualId = `${virtualPrefix}${entry.slug}`;
         const localClassName = entry.className === "default" ? "ComponentAuditClass" : entry.className;
         const factoryName = entry.publicName.replace(/^Component/, "");
         const source = [
-            `import {MtCreateFocusedComponent} from ${JSON.stringify(toProjectImport(focusedFactoryFile))};`,
+            `import {MtCreateComponentFactory} from ${JSON.stringify(toProjectImport(componentFactoryFile))};`,
             entry.className === "default"
                 ? `import ${localClassName} from ${JSON.stringify(toProjectImport(entry.classFile))};`
                 : `import {${entry.className}} from ${JSON.stringify(toProjectImport(entry.classFile))};`,
             `import {Definition} from ${JSON.stringify(toProjectImport(entry.definitionFile))};`,
-            `export const ${factoryName} = MtCreateFocusedComponent(Definition, ${localClassName});`,
+            `export const ${factoryName} = MtCreateComponentFactory(Definition, ${localClassName});`,
             "",
         ].join("\n");
         return [virtualId, source];
@@ -158,7 +158,7 @@ function normalizePath(path) {
 async function measureBundle(entries) {
     const bundle = await rollup({
         input: Object.fromEntries(entries.map((entry) => [entry.slug, `component-audit:${entry.slug}`])),
-        plugins: [focusedEntryPlugin(entries)],
+        plugins: [isolatedComponentEntryPlugin(entries)],
         treeshake: true,
         onwarn(warning, warn) {
             if (warning.code === "CIRCULAR_DEPENDENCY" || warning.code === "THIS_IS_UNDEFINED") return;
@@ -348,8 +348,8 @@ const exampleLeaks = ranked.filter((item) => item.exampleCount > 0);
 const registryLeaks = ranked.filter((item) => item.registryCount > 0);
 lines.push(
     "",
-    `Focused entries whose initial JS chunks contain example code: ${exampleLeaks.length}/${ranked.length}.`,
-    `Focused entries whose initial JS chunks contain the full component registry: ${registryLeaks.length}/${ranked.length}.`,
+    `Isolated component entries whose initial JS chunks contain example code: ${exampleLeaks.length}/${ranked.length}.`,
+    `Isolated component entries whose initial JS chunks contain the full component registry: ${registryLeaks.length}/${ranked.length}.`,
 );
 const registryChunkNames = [...new Set(registryLeaks.flatMap((item) => item.registryChunks))];
 if (registryChunkNames.length) lines.push(`Initial chunk(s) containing registry code: ${registryChunkNames.join(", ")}.`);
@@ -405,7 +405,7 @@ if (showShared) {
         [...sharedModules].sort((a, b) => b.entryCount - a.entryCount || b.averageRenderedBytes - a.averageRenderedBytes),
     );
     printSharedModules(
-        "Largest average source contribution shared by focused entries",
+        "Largest average source contribution shared by isolated component entries",
         [...sharedModules].sort((a, b) => b.averageRenderedBytes - a.averageRenderedBytes || b.entryCount - a.entryCount),
     );
 }

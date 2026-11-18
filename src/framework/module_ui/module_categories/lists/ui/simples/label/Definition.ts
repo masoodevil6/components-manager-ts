@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import ComponentLabel from "../../../../../module_components/lists/componentLabel/ComponentLabel";
+import {Definition as ComponentLabelDefinition} from "../../../../../module_components/lists/componentLabel/Definition";
+import type {PropsType as ComponentLabelPropsType} from "../../../../../module_components/lists/componentLabel/Props";
+import type {MethodsConfigType as ComponentLabelMethodsConfigType} from "../../../../../module_components/lists/componentLabel/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Simples.Label.info  // → ComponentDefinition
  */
 export const Label = CreateCategoryComponent<
-    UIComponents.Lists.ComponentLabel.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentLabel.PropsType,
-    UIComponents.Lists.ComponentLabel.MethodsConfigType<any>
+    ComponentLabel,
+    ComponentStructurePropsType &
+    ComponentLabelPropsType,
+    ComponentLabelMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentLabel.Definition,
-    UIComponents.Lists.ComponentLabel.Component,
+    ComponentLabelDefinition,
+    ComponentLabel,
 );

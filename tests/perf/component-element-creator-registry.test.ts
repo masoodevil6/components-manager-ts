@@ -1,9 +1,35 @@
 import {describe, expect, it, vi} from "vitest";
 import "./setup";
+import * as CoreLanguage from "@/core_languages";
 import * as ComponentElementCreator from "@/ui_components/lists/componentElementCreator/runtime";
 import {ElementCreatorMode} from "@/ui_components/lists/componentElementCreator/Props";
 
 describe("ComponentElementCreator registry loading", () => {
+    it("generates category paths from the registry group definitions", async () => {
+        const {COMPONENT_REGISTRY_CATALOG} = await import("@/ui_components/lists/componentElementCreator/ComponentRegistryMetadata");
+        const cards = COMPONENT_REGISTRY_CATALOG.filter(({categoryPath}) => categoryPath === "contents/cards");
+
+        expect(cards.map(({componentId}) => componentId).sort()).toEqual([
+            "component_card_row_info",
+            "component_card_view_clicable",
+            "component_card_view_info",
+        ]);
+        expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_progress_linear")?.categoryPath)
+            .toBe("charts/progress");
+    });
+
+    it("shows the category id when its translated label is empty", () => {
+        const creator = new ComponentElementCreator.Component({prop_mode: ElementCreatorMode.SETTING_CREATE} as any);
+        const translate = vi.spyOn(CoreLanguage.App, "translate").mockReturnValue({get: () => ""} as any);
+
+        try {
+            expect((creator as any).resolveSettingsLabel(Symbol("charts"), "charts")).toBe("charts");
+        } finally {
+            translate.mockRestore();
+            creator.dispose();
+        }
+    });
+
     it("does not build the component tab or load its registry when hidden in edit mode", async () => {
         const ComponentFixture = () => ({_COMPONENT_PATTERN: {}});
         const creator = new ComponentElementCreator.Component({
@@ -37,13 +63,13 @@ describe("ComponentElementCreator registry loading", () => {
             prop_mode: ElementCreatorMode.SETTING_CREATE,
             prop_components: [AllowedOne, AllowedTwo],
         } as any);
-        const loadUiCategories = vi.spyOn(creator as any, "loadUiCategories");
+        const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog");
 
         try {
             await (creator as any).loadSettingsComponents();
             (creator as any).prepareSettingsPageSetting();
 
-            expect(loadUiCategories).not.toHaveBeenCalled();
+            expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
             expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: {componentId: string}) => componentId))
                 .toEqual(["allowed_one", "allowed_two"]);
             expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_options")).toEqual([
@@ -57,7 +83,7 @@ describe("ComponentElementCreator registry loading", () => {
 
             (creator as any)._COMPONENT_PROPS_BIND.prop_components.set([AllowedTwo]);
 
-            expect(loadUiCategories).not.toHaveBeenCalled();
+            expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
             expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([
                 {id: "__allowed__::allowed_two", name: "Allowed two"},
             ]);
@@ -66,7 +92,7 @@ describe("ComponentElementCreator registry loading", () => {
         }
     });
 
-    it("loads the global component registry only after the first selector interaction", async () => {
+    it("loads metadata for the global component catalog only after the first selector interaction", async () => {
         const CurrentComponent = Object.assign(() => null, {
             info: {id: "current-component", name: "Current component"},
         });
@@ -74,7 +100,7 @@ describe("ComponentElementCreator registry loading", () => {
             prop_mode: ElementCreatorMode.SETTING_EDIT,
             prop_component: CurrentComponent,
         } as any);
-        const loadUiCategories = vi.spyOn(creator as any, "loadUiCategories");
+        const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog");
         const previousCancelAnimationFrame = (globalThis as any).cancelAnimationFrame;
         (globalThis as any).cancelAnimationFrame = (handle: number) => clearTimeout(handle);
 
@@ -83,33 +109,34 @@ describe("ComponentElementCreator registry loading", () => {
             (creator as any).prepareSettingsPageSetting();
 
             expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS).toHaveLength(0);
-            expect(loadUiCategories).not.toHaveBeenCalled();
+            expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
             expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([
                 {id: "__current__", name: "Current component"},
             ]);
 
             const categoryElement = (creator as any)._SETTINGS_CATEGORY_SELECT.getElement();
             categoryElement.dispatchEvent(new Event("focusin", {bubbles: true}));
-            expect(loadUiCategories).not.toHaveBeenCalled();
+            expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
             (creator as any)._SETTINGS_COMPONENT_SELECT.getElement()
                 .dispatchEvent(new Event("pointerdown", {bubbles: true}));
 
-            expect(loadUiCategories).toHaveBeenCalledTimes(1);
+            expect(loadSettingsComponentCatalog).toHaveBeenCalledTimes(1);
 
             const deadline = Date.now() + 15_000;
-            while ((creator as any)._SETTINGS_REGISTERED_COMPONENTS.length === 0 && Date.now() < deadline) {
+            while (!(creator as any)._SETTINGS_COMPONENT_CATALOG_LOADED && Date.now() < deadline) {
                 await new Promise((resolve) => setTimeout(resolve, 10));
             }
 
+            expect((creator as any)._SETTINGS_COMPONENT_CATALOG_LOADED).toBe(true);
             expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.length).toBeGreaterThan(0);
             expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options").length).toBeGreaterThan(0);
-            const selectedLoaderEntries = (creator as any)._SETTINGS_REGISTERED_COMPONENTS
-                .map(({key, name, componentId}: {key: string; name: string; componentId: string}) => ({key, name, componentId}));
+            const sortEntries = (entries: Array<{name: string; componentId: string}>) => entries
+                .map(({name, componentId}) => `${componentId}\u0000${name}`)
+                .sort();
+            const selectedLoaderEntries = sortEntries((creator as any)._SETTINGS_REGISTERED_COMPONENTS);
             const fullUiCategories = await import("@/ui_categories");
             (creator as any).readRegisteredComponents((fullUiCategories as any).UI);
-            expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS
-                .map(({key, name, componentId}: {key: string; name: string; componentId: string}) => ({key, name, componentId})))
-                .toEqual(selectedLoaderEntries);
+            expect(sortEntries((creator as any)._SETTINGS_REGISTERED_COMPONENTS)).toEqual(selectedLoaderEntries);
         } finally {
             creator.dispose();
             if (previousCancelAnimationFrame === undefined) delete (globalThis as any).cancelAnimationFrame;
@@ -124,12 +151,21 @@ describe("ComponentElementCreator registry loading", () => {
         const creator = new ComponentElementCreator.Component({
             prop_mode: ElementCreatorMode.SETTING_CREATE,
         } as any);
-        const loadUiCategories = vi.spyOn(creator as any, "loadUiCategories").mockResolvedValue([{
-            Definition: {id: "charts", name: "Charts", components: [ChartComponent]},
-        }] as any);
-        const loadUiCategory = vi.spyOn(creator as any, "loadUiCategory").mockResolvedValue({
-            Definition: {id: "charts", name: "Charts", components: [ChartComponent]},
+        const catalogEntries = [{
+            key: "__all__::UI/Charts/RegisteredChart::registered_chart",
+            categoryKey: "__all__",
+            categoryPath: "charts",
+            name: "Registered chart",
+            component: ChartComponent,
+            componentId: "registered_chart",
+        }];
+        const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog").mockResolvedValue(catalogEntries);
+        const loadUiCategoryRoot = vi.spyOn(creator as any, "loadUiCategoryRoot").mockResolvedValue({
+            Definition: {id: "charts", name: "Charts", components: [], children: []},
+            loadDefinition: vi.fn(),
         });
+        const loadUiCategory = vi.spyOn(creator as any, "loadUiCategory");
+        const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
         try {
             await (creator as any).loadSettingsComponents();
@@ -137,7 +173,8 @@ describe("ComponentElementCreator registry loading", () => {
 
             expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_options").map(({id}: {id: string}) => id))
                 .toContain("charts");
-            expect(loadUiCategories).not.toHaveBeenCalled();
+            expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
+            expect(loadUiCategoryRoot).not.toHaveBeenCalled();
             expect(loadUiCategory).not.toHaveBeenCalled();
 
             (creator as any).handleSettingsCategoryChange("charts");
@@ -146,23 +183,176 @@ describe("ComponentElementCreator registry loading", () => {
                 await new Promise((resolve) => setTimeout(resolve, 10));
             }
 
-            expect(loadUiCategories).not.toHaveBeenCalled();
-            expect(loadUiCategory).toHaveBeenCalledOnce();
+            expect(loadSettingsComponentCatalog).toHaveBeenCalledOnce();
+            expect(loadUiCategoryRoot).toHaveBeenCalledOnce();
+            expect(loadUiCategory).not.toHaveBeenCalled();
             expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: {componentId: string}) => componentId))
                 .toEqual(["registered_chart"]);
             expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([
                 {id: "charts::registered_chart", name: "Registered chart"},
             ]);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(consoleErrorSpy.mock.calls.filter(([message, error]) =>
+                String(message).includes("could not load the selected category") ||
+                String((error as Error | undefined)?.message).includes("This workflow is already attached to another parent.")
+            )).toEqual([]);
 
             (creator as any).handleSettingsCategoryChange("__all__");
             const deadline = Date.now() + 15_000;
-            while (!(creator as any)._SETTINGS_ALL_CATEGORIES_LOADED && Date.now() < deadline) {
+            while (!(creator as any)._SETTINGS_COMPONENT_CATALOG_LOADED && Date.now() < deadline) {
                 await new Promise((resolve) => setTimeout(resolve, 10));
             }
 
-            expect(loadUiCategories).toHaveBeenCalledOnce();
-            expect((creator as any)._SETTINGS_ALL_CATEGORIES_LOADED).toBe(true);
+            expect(loadSettingsComponentCatalog).toHaveBeenCalledTimes(2);
+            expect((creator as any)._SETTINGS_COMPONENT_CATALOG_LOADED).toBe(true);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(consoleErrorSpy.mock.calls.filter(([message, error]) =>
+                String(message).includes("could not load the selected category") ||
+                String((error as Error | undefined)?.message).includes("This workflow is already attached to another parent.")
+            )).toEqual([]);
         } finally {
+            consoleErrorSpy.mockRestore();
+            creator.dispose();
+        }
+    });
+
+    it("uses category metadata for registry branches and waits to load a component until it is chosen", async () => {
+        const component = Object.assign(() => null, {
+            info: {id: "component_card_view_info", name: "componentCardViewInfo"},
+        });
+        const loadComponent = vi.fn().mockResolvedValue(component);
+        const catalogEntries = [{
+            key: "__all__::UI/Contents/CardViewInfo::component_card_view_info",
+            categoryKey: "__all__",
+            categoryPath: "contents/cards",
+            name: "componentCardViewInfo",
+            componentId: "component_card_view_info",
+            component: Object.assign(() => null, {info: component.info, loadComponent}),
+            loadComponent,
+        }];
+        const creator = new ComponentElementCreator.Component({
+            prop_mode: ElementCreatorMode.SETTING_CREATE,
+        } as any);
+        const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog")
+            .mockResolvedValue(catalogEntries);
+        const loadUiCategoryRoot = vi.spyOn(creator as any, "loadUiCategoryRoot").mockResolvedValue({
+            Definition: {
+                id: "contents",
+                name: "Contents",
+                components: [],
+                children: [{id: "cards", name: "Cards", components: []}],
+            },
+            loadDefinition: vi.fn(),
+        });
+        const loadUiCategory = vi.spyOn(creator as any, "loadUiCategory");
+
+        try {
+            await (creator as any).loadSettingsComponents();
+            (creator as any).prepareSettingsPageSetting();
+
+            (creator as any).handleSettingsCategoryChange("contents");
+            await vi.waitFor(() => expect((creator as any)._SETTINGS_LOADED_CATEGORY_ROOTS.has("contents")).toBe(true));
+            expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_options").map(({id}: {id: string}) => id))
+                .toContain("contents/cards");
+
+            (creator as any).handleSettingsCategoryChange("contents/cards");
+            await vi.waitFor(() => expect((creator as any)._SETTINGS_LOADED_CATEGORY_ROOTS.has("contents/cards")).toBe(true));
+
+            expect(loadSettingsComponentCatalog).toHaveBeenCalled();
+            expect(loadUiCategory).not.toHaveBeenCalled();
+            expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([
+                {id: "contents/cards::component_card_view_info", name: "componentCardViewInfo"},
+            ]);
+            expect(loadComponent).not.toHaveBeenCalled();
+
+            (creator as any).handleSettingsComponentChange("contents/cards::component_card_view_info");
+            expect(loadComponent).toHaveBeenCalledOnce();
+            expect(loadUiCategoryRoot).toHaveBeenCalledWith("contents");
+        } finally {
+            creator.dispose();
+        }
+    });
+
+    it("waits for the lightweight catalog before applying a category filter", async () => {
+        const ChartComponent = Object.assign(() => null, {
+            info: {id: "registered_chart", name: "Registered chart"},
+        });
+        const creator = new ComponentElementCreator.Component({
+            prop_mode: ElementCreatorMode.SETTING_CREATE,
+        } as any);
+        let resolveCatalog!: (value: any) => void;
+        const catalogPromise = new Promise<any>((resolve) => { resolveCatalog = resolve; });
+        const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog").mockReturnValue(catalogPromise);
+        vi.spyOn(creator as any, "loadUiCategoryRoot").mockResolvedValue({
+            Definition: {id: "charts", name: "Charts", components: [ChartComponent]},
+            loadDefinition: vi.fn(),
+        });
+        const loadUiCategory = vi.spyOn(creator as any, "loadUiCategory").mockResolvedValue({
+            Definition: {id: "charts", name: "Charts", components: [ChartComponent]},
+        } as any);
+
+        try {
+            await (creator as any).loadSettingsComponents();
+            (creator as any).prepareSettingsPageSetting();
+
+            (creator as any).loadRegisteredComponents();
+            expect((creator as any)._SETTINGS_REGISTRY_LOAD_STARTED).toBe(true);
+            (creator as any).handleSettingsCategoryChange("charts");
+
+            expect((creator as any)._SETTINGS_SELECTED_CATEGORY).toBe("charts");
+            expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_placeholder")).toContain("Loading");
+            expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([]);
+
+            resolveCatalog([]);
+
+            await vi.waitFor(() => {
+                expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([
+                    {id: "charts::registered_chart", name: "Registered chart"},
+                ]);
+            });
+
+            expect(loadSettingsComponentCatalog).toHaveBeenCalledTimes(2);
+            expect(loadUiCategory).toHaveBeenCalledOnce();
+            expect((creator as any)._SETTINGS_SELECTED_CATEGORY).toBe("charts");
+            expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_itemSelected")).toBe("charts");
+        } finally {
+            creator.dispose();
+        }
+    });
+
+    it("keeps edit tabs and their workflow attached when the selected component is filtered out", async () => {
+        const CurrentComponent = Object.assign(() => null, {
+            info: {id: "current_component", name: "Current component"},
+        });
+        const creator = new ComponentElementCreator.Component({
+            prop_mode: ElementCreatorMode.SETTING_EDIT,
+            prop_component: CurrentComponent,
+        } as any);
+        vi.spyOn(creator as any, "loadUiCategory").mockResolvedValue({
+            Definition: {id: "charts", name: "Charts", components: []},
+        } as any);
+        const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        try {
+            await (creator as any).loadSettingsComponents();
+            (creator as any).prepareSettingsPageSetting();
+            const tabsBefore = (creator as any)._SETTINGS_TABS.get("prop_tabs");
+            const componentBodyBefore = tabsBefore.find(({id}: {id: string}) => id === "component")?.body;
+            const propsBodyBefore = tabsBefore.find(({id}: {id: string}) => id === "props")?.body;
+
+            (creator as any).handleSettingsCategoryChange("charts");
+            await vi.waitFor(() => expect((creator as any)._SETTINGS_SELECTED_COMPONENT).toBeNull());
+
+            const currentTabs = (creator as any)._SETTINGS_TABS.get("prop_tabs");
+            expect(currentTabs.map(({id}: {id: string}) => id)).toEqual(["component", "props"]);
+            expect(currentTabs.find(({id}: {id: string}) => id === "component")?.body).toBe(componentBodyBefore);
+            expect(currentTabs.find(({id}: {id: string}) => id === "props")?.body).toBe(propsBodyBefore);
+            expect(consoleErrorSpy.mock.calls.filter(([message, error]) =>
+                String(message).includes("could not load") ||
+                String((error as Error | undefined)?.message).includes("This workflow is already attached to another parent."),
+            )).toEqual([]);
+        } finally {
+            consoleErrorSpy.mockRestore();
             creator.dispose();
         }
     });
@@ -173,14 +363,15 @@ describe("ComponentElementCreator registry loading", () => {
         const creator = new ComponentElementCreator.Component({
             prop_mode: ElementCreatorMode.SETTING_CREATE,
         } as any);
-        const loadUiCategories = vi.spyOn(creator as any, "loadUiCategories").mockResolvedValue([{
-            Definition: {id: "contents", name: "Contents", components: [], children: [{id: "cards", name: "Cards", components: []}]},
-        }] as any);
+        const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog");
         const loadUiCategory = vi.spyOn(creator as any, "loadUiCategory").mockImplementation(async (_rootKey: string, categoryKey: string) => ({
             Definition: categoryKey === "contents"
                 ? {id: "contents", name: "Contents", components: [DirectComponent], children: [{id: "cards", name: "Cards", components: []}]}
                 : {id: "contents", name: "Contents", components: [], children: [{id: "cards", name: "Cards", components: [NestedComponent]}]},
         } as any));
+        vi.spyOn(creator as any, "loadUiCategoryRoot").mockResolvedValue({
+            Definition: {id: "contents", name: "Contents", components: [DirectComponent], children: []},
+        });
 
         try {
             await (creator as any).loadSettingsComponents();
@@ -190,13 +381,17 @@ describe("ComponentElementCreator registry loading", () => {
             await vi.waitFor(() => expect(loadUiCategory).toHaveBeenCalledWith("contents", "contents"));
             await vi.waitFor(() => expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: any) => componentId))
                 .toEqual(["contents_direct"]));
+            expect((creator as any)._SETTINGS_CATEGORIES.map(({key}: {key: string}) => key))
+                .toContain("contents/cards");
+            await vi.waitFor(() => expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_options")
+                .map(({id}: {id: string}) => id)).toContain("contents/cards"));
 
             (creator as any).handleSettingsCategoryChange("contents/cards");
             await vi.waitFor(() => expect(loadUiCategory).toHaveBeenCalledWith("contents", "contents/cards"));
             await vi.waitFor(() => expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: any) => componentId))
                 .toEqual(["contents_direct", "contents_nested"]));
 
-            expect(loadUiCategories).not.toHaveBeenCalled();
+            expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
         } finally {
             creator.dispose();
         }
@@ -208,8 +403,8 @@ describe("ComponentElementCreator registry loading", () => {
             const implementation = Object.assign(() => null, {info: {id: componentId, name: componentId}});
             const loadComponent = vi.fn(() => new Promise<Function>((resolve) => pendingLoads.set(componentId, resolve)));
             return {
-                key: `fetch/inputs/v1::${componentId}`,
-                categoryKey: "fetch/inputs/v1",
+                key: `__all__::UI/Fetch/Inputs/V1/${componentId}::${componentId}`,
+                categoryKey: "__all__",
                 name: componentId,
                 component: Object.assign(() => null, {info: implementation.info, loadComponent}),
                 componentId,
@@ -223,7 +418,8 @@ describe("ComponentElementCreator registry loading", () => {
             prop_mode: ElementCreatorMode.SETTING_CREATE,
         } as any);
         (creator as any)._SETTINGS_REGISTERED_COMPONENTS = [first, second];
-        (creator as any)._SETTINGS_SELECTED_CATEGORY = "fetch/inputs/v1";
+        (creator as any)._SETTINGS_SELECTED_CATEGORY = "__all__";
+        (creator as any)._SETTINGS_COMPONENT_CATALOG_LOADED = true;
         (creator as any)._SETTINGS_COMPONENT_SELECT = {set: vi.fn()};
         vi.spyOn(creator as any, "refreshSettingsTabs").mockImplementation(() => {});
 

@@ -10,6 +10,12 @@ export const Keys = {category: {components: {charts: {
                 monitor: {
                     name: CreateTranslationKey(),
                     description: CreateTranslationKey(),
+                    chartStatus: {
+                        name: CreateTranslationKey(), description: CreateTranslationKey(),
+                        status: CreateTranslationKey(), value: CreateTranslationKey(),
+                        root: CreateTranslationKey(), empty: CreateTranslationKey(), example: CreateTranslationKey(),
+                        goodExample: CreateTranslationKey(), veryGoodExample: CreateTranslationKey(), excellentExample: CreateTranslationKey(), emptyExample: CreateTranslationKey(), reactiveExample: CreateTranslationKey(),
+                    },
                     gauge: {
                         name: CreateTranslationKey(), description: CreateTranslationKey(),
                         value: CreateTranslationKey(), title: CreateTranslationKey(), unit: CreateTranslationKey(),
@@ -20,6 +26,15 @@ export const Keys = {category: {components: {charts: {
                         invalid: CreateTranslationKey(), outside: CreateTranslationKey(), legendStatus: CreateTranslationKey(), legendRange: CreateTranslationKey(),
                         root: CreateTranslationKey(), chart: CreateTranslationKey(), example: CreateTranslationKey(),
                     },
+                },
+                chartsCategory: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                chartLiner: {
+                    name: CreateTranslationKey(), description: CreateTranslationKey(), axis: CreateTranslationKey(),
+                    xTitle: CreateTranslationKey(), yTitle: CreateTranslationKey(), direction: CreateTranslationKey(),
+                    animation: CreateTranslationKey(), value: CreateTranslationKey(), root: CreateTranslationKey(),
+                    empty: CreateTranslationKey(), emptyAxis: CreateTranslationKey(), derivedAxisTitle: CreateTranslationKey(), allSeries: CreateTranslationKey(), tabsShow: CreateTranslationKey(), example: CreateTranslationKey(),
+                    horizontal: CreateTranslationKey(), animationDraw: CreateTranslationKey(), filter: CreateTranslationKey(),
+                    defaultExample: CreateTranslationKey(), horizontalExample: CreateTranslationKey(), animationExample: CreateTranslationKey(), filterExample: CreateTranslationKey(),
                 },
                 progressLinear: {
                     name: CreateTranslationKey(),

@@ -1,5 +1,6 @@
 import type {TStepDefinition} from "../types/TStepDefinition";
 import type {TStepInstance}   from "../types/TStepInstance";
+import type {ClEventDispatcher} from "./ClEventDispatcher";
 ///------------------------------
 
 /**
@@ -23,6 +24,7 @@ export class ClStep {
     /** parent reference — برای قطع اتصال در disposal */
     private _parent: ClStep | null = null;
     private _parentKey: string | null = null;
+    private _eventDispatcher: ClEventDispatcher | null = null;
 
     constructor(unique: string) {
 
@@ -70,6 +72,16 @@ export class ClStep {
     /** کلید این step در parent — برای قطع اتصال */
     getParentKey(): string | null {
         return this._parentKey;
+    }
+
+    /** Dispatcher that owns this step tree; used to keep consumer workflows isolated. */
+    getEventDispatcher(): ClEventDispatcher | null {
+        return this._eventDispatcher;
+    }
+
+    /** Set or clear the dispatcher ownership while registering or disposing this step. */
+    setEventDispatcher(dispatcher: ClEventDispatcher | null): void {
+        this._eventDispatcher = dispatcher;
     }
 
     /* ---------------------------------------------

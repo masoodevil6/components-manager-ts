@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputOtp} from "../../../../../module_components/lists/componentInputOtp/ComponentInputOtp";
+import {Definition as ComponentInputOtpDefinition} from "../../../../../module_components/lists/componentInputOtp/Definition";
+import type {PropsType as ComponentInputOtpPropsType} from "../../../../../module_components/lists/componentInputOtp/Props";
+import type {MethodsConfigType as ComponentInputOtpMethodsConfigType} from "../../../../../module_components/lists/componentInputOtp/Methods";
 
 export const InputOtp = CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputOtp.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputOtp.PropsType,
-    UIComponents.Lists.ComponentInputOtp.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputOtp.Definition, UIComponents.Lists.ComponentInputOtp.Component);
+    ComponentInputOtp,
+    ComponentStructurePropsType & ComponentInputOtpPropsType,
+    ComponentInputOtpMethodsConfigType<any>
+>(ComponentInputOtpDefinition, ComponentInputOtp);

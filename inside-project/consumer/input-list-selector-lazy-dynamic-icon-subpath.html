@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="internal-project" content="consumer:input-list-selector-lazy-dynamic-icon-subpath">
+    <meta name="internal-project-ready" content="pending">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>InputListSelector | direct dynamic icon subpath</title>
+    <script>
+        if (new URLSearchParams(location.search).has("__capture_performance")) {
+            const capture = () => {
+                const navigation = performance.getEntriesByType("navigation")[0];
+                if (!navigation || navigation.loadEventEnd === 0) return;
+                const resources = performance.getEntriesByType("resource");
+                document.documentElement.dataset.performanceMetrics = JSON.stringify({
+                    domReadyMs: navigation.domContentLoadedEventEnd - navigation.startTime,
+                    pageLoadMs: navigation.loadEventEnd - navigation.startTime,
+                    transferBytes: navigation.transferSize + resources.reduce((total, entry) => total + entry.transferSize, 0),
+                    resources: resources.length,
+                });
+            };
+            const ready = document.querySelector('meta[name="internal-project-ready"]');
+            let quietTimer = 0;
+            const captureWhenReady = () => {
+                if (ready.content !== "ready" || document.readyState !== "complete") return;
+                clearTimeout(quietTimer);
+                const resourceCount = performance.getEntriesByType("resource").length;
+                quietTimer = setTimeout(() => {
+                    if (performance.getEntriesByType("resource").length !== resourceCount) {
+                        captureWhenReady();
+                        return;
+                    }
+                    capture();
+                }, 500);
+            };
+            new MutationObserver(captureWhenReady).observe(ready, {attributes: true, attributeFilter: ["content"]});
+            addEventListener("load", captureWhenReady, {once: true});
+        }
+    </script>
+</head>
+<body>
+    <main>
+        <h1>InputListSelector | direct dynamic icon subpath</h1>
+        <button id="load-icon" type="button">Load InputSelectColumn icon</button>
+        <output id="icon-status" aria-live="polite">Icon not loaded</output>
+        <div id="app"></div>
+    </main>
+    <script type="module" src="./src/input-list-selector-lazy-dynamic-icon-subpath.ts"></script>
+</body>
+</html>

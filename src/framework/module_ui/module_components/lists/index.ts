@@ -9,6 +9,26 @@ CoreComponents.ComponentManager.register({
     examples: ChartMetricGauge.Examples,
     constructor: ChartMetricGauge.Component as any,
 });
+import * as ChartStatus from "./componentChartStatus";
+export * as ComponentChartStatus from "./componentChartStatus";
+CoreComponents.ComponentManager.register({
+    definition: ChartStatus.Definition,
+    props: ChartStatus.Props,
+    schemas: ChartStatus.Schemas,
+    methods: ChartStatus.Methods,
+    examples: ChartStatus.Examples,
+    constructor: ChartStatus.Component as any,
+});
+import * as ChartLiner from "./componentChartLiner";
+export * as ComponentChartLiner from "./componentChartLiner";
+CoreComponents.ComponentManager.register({
+    definition: ChartLiner.Definition,
+    props: ChartLiner.Props,
+    schemas: ChartLiner.Schemas,
+    methods: ChartLiner.Methods,
+    examples: ChartLiner.Examples,
+    constructor: ChartLiner.Component as any,
+});
 import * as ProgressLinear from "./componentProgressLinear";
 export * as ComponentProgressLinear from "./componentProgressLinear";
 CoreComponents.ComponentManager.register({

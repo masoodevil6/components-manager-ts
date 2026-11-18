@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentTimerDown} from "../../../../../module_components/lists/componentTimerDown/ComponentTimerDown";
+import {Definition as ComponentTimerDownDefinition} from "../../../../../module_components/lists/componentTimerDown/Definition";
+import type {PropsType as ComponentTimerDownPropsType} from "../../../../../module_components/lists/componentTimerDown/Props";
+import type {MethodsConfigType as ComponentTimerDownMethodsConfigType} from "../../../../../module_components/lists/componentTimerDown/Methods";
 
 export const TimerDown = CreateCategoryComponent<
-    UIComponents.Lists.ComponentTimerDown.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentTimerDown.PropsType,
-    UIComponents.Lists.ComponentTimerDown.MethodsConfigType<any>
->(UIComponents.Lists.ComponentTimerDown.Definition, UIComponents.Lists.ComponentTimerDown.Component);
+    ComponentTimerDown,
+    ComponentStructurePropsType & ComponentTimerDownPropsType,
+    ComponentTimerDownMethodsConfigType<any>
+>(ComponentTimerDownDefinition, ComponentTimerDown);

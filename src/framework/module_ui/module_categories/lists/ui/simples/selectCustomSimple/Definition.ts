@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentSelectCustomSimple} from "../../../../../module_components/lists/componentSelectCustomSimple/ComponentSelectCustomSimple";
+import {Definition as ComponentSelectCustomSimpleDefinition} from "../../../../../module_components/lists/componentSelectCustomSimple/Definition";
+import type {PropsType as ComponentSelectCustomSimplePropsType} from "../../../../../module_components/lists/componentSelectCustomSimple/Props";
+import type {MethodsConfigType as ComponentSelectCustomSimpleMethodsConfigType} from "../../../../../module_components/lists/componentSelectCustomSimple/Methods";
 
 export const SelectCustomSimple = CreateCategoryComponent<
-    UIComponents.Lists.ComponentSelectCustomSimple.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentSelectCustomSimple.PropsType,
-    UIComponents.Lists.ComponentSelectCustomSimple.MethodsConfigType<any>
->(UIComponents.Lists.ComponentSelectCustomSimple.Definition, UIComponents.Lists.ComponentSelectCustomSimple.Component);
+    ComponentSelectCustomSimple,
+    ComponentStructurePropsType & ComponentSelectCustomSimplePropsType,
+    ComponentSelectCustomSimpleMethodsConfigType<any>
+>(ComponentSelectCustomSimpleDefinition, ComponentSelectCustomSimple);

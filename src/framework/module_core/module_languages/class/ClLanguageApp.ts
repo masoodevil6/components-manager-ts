@@ -2,6 +2,7 @@ import * as Core from "@/core";
 import * as CoreConfig from "@/core_configs";
 import * as CoreObservable from "@/core_observable";
 import * as UtilBrands  from "@/util_brands";
+import {getClLanguageRuntime, notifyClLanguageRuntime} from "./ClLanguageRuntime";
 import type {
     TTranslationKeyDefinitions,
     TDefinedTranslationKeys,
@@ -32,27 +33,34 @@ const MAX_TRANSLATION_CATEGORY_DEPTH = 32;
 
 export class ClLanguageApp {
 
+    private static _runtime = getClLanguageRuntime();
+
     private static _directory:
         TLanguageDirectory = {};
 
     private static _fallback:
         TLanguageDefinition;
 
-    private static _locales = new Map<string, TLanguageDefinition>();
+    private static _locales = this._runtime.locales;
 
-    private static _knownKeys = new Set<UtilBrands.TranslationKey>();
+    private static _knownKeys = this._runtime.knownKeys;
 
-    private static _customKeys = new Map<string, UtilBrands.TranslationKey>();
+    private static _customKeys = this._runtime.customKeys;
 
-    private static _keyMetadata = new Map<UtilBrands.TranslationKey, TTranslationKeyMetadata>();
+    private static _keyMetadata = this._runtime.keyMetadata;
 
-    private static _registeredPackIds = new Set<string>();
+    private static _registeredPackIds = this._runtime.registeredPackIds;
 
-    private static _packKeys = new Map<string, Set<UtilBrands.TranslationKey>>();
+    private static _packKeys = this._runtime.packKeys;
 
-    private static _catalogs = new Map<string, TRegisteredTranslationCatalog>();
+    private static _catalogs = this._runtime.catalogs;
 
     private static _directoryRevision = new CoreObservable.App(0);
+
+    static {
+        this._runtime.listeners.add(() => this._syncSharedRuntime());
+        this._syncSharedRuntime();
+    }
 
 
     static initialize(
@@ -73,6 +81,9 @@ export class ClLanguageApp {
             fallback;
 
         this.registerLocale(fallback);
+        if (!this._runtime.activeLocaleCode) {
+            this._runtime.activeLocaleCode = fallback.code;
+        }
         this._touchDirectory();
     }
 
@@ -208,7 +219,9 @@ export class ClLanguageApp {
 
                     const override = entry.override === true;
                     for (const translation of translations) {
-                        const exists = this._directory[translation.locale.code]?.has(translationKey) ?? false;
+                        const exists = this._directory[translation.locale.code]?.has(translationKey)
+                            || this._runtime.translations.get(translation.locale.code)?.has(translationKey)
+                            || false;
                         if (exists && !override) {
                             fail(
                                 `${entryPath}.translations`,
@@ -277,8 +290,12 @@ export class ClLanguageApp {
 
             for (const translation of entry.translations) {
                 const code = translation.locale.code;
-                if (!this._directory[code]) this._directory[code] = new Map();
-                this._directory[code].set(entry.key, translation.value);
+                let dictionary = this._runtime.translations.get(code);
+                if (!dictionary) {
+                    dictionary = new Map();
+                    this._runtime.translations.set(code, dictionary);
+                }
+                dictionary.set(entry.key, translation.value);
             }
         }
 
@@ -346,7 +363,11 @@ export class ClLanguageApp {
 
 
     static listKeyDefinitions(): TTranslationKeyDefinition[] {
-        return Array.from(this._keyMetadata.entries()).map(([key, metadata]) => ({key, ...metadata}));
+        const definitions = new Map<string, TTranslationKeyDefinition>();
+        for (const [key, metadata] of this._keyMetadata) {
+            if (!definitions.has(metadata.id)) definitions.set(metadata.id, {key, ...metadata});
+        }
+        return Array.from(definitions.values());
     }
 
 
@@ -430,7 +451,9 @@ export class ClLanguageApp {
                 packKeys.add(translationKey);
 
                 const previouslyStaged = localeEntries.get(translationKey);
-                const existsInDirectory = this._directory[locale.code]?.has(translationKey) ?? false;
+                const existsInDirectory = this._directory[locale.code]?.has(translationKey)
+                    || this._runtime.translations.get(locale.code)?.has(translationKey)
+                    || false;
                 if ((previouslyStaged || existsInDirectory) && !pack.override) {
                     throw new Error(`[Framework.Lang] A translation already exists for this key in '${locale.code}'. Set override: true to replace it.`);
                 }
@@ -441,9 +464,13 @@ export class ClLanguageApp {
         }
 
         for (const [code, entries] of staged) {
-            if (!this._directory[code]) this._directory[code] = new Map();
+            let dictionary = this._runtime.translations.get(code);
+            if (!dictionary) {
+                dictionary = new Map();
+                this._runtime.translations.set(code, dictionary);
+            }
             for (const [key, entry] of entries) {
-                this._directory[code].set(key, entry.value);
+                dictionary.set(key, entry.value);
             }
         }
 
@@ -473,7 +500,7 @@ export class ClLanguageApp {
             if (id === normalizedNamespace || id.startsWith(prefix)) this._customKeys.delete(id);
             if (removedKeys.has(key)) this._customKeys.delete(id);
         }
-        for (const dictionary of Object.values(this._directory)) {
+        for (const dictionary of this._runtime.translations.values()) {
             for (const key of removedKeys) dictionary.delete(key);
         }
         for (const [id, catalog] of this._catalogs) {
@@ -504,7 +531,11 @@ export class ClLanguageApp {
     ): Array<readonly [UtilBrands.TranslationKey, string]> {
 
         const resolved = this._resolveRegisteredLocale(locale);
-        return Array.from(this._directory[resolved.code]?.entries() ?? []);
+        const entries = new Map(this._directory[resolved.code] ?? []);
+        for (const [key, value] of this._runtime.translations.get(resolved.code) ?? []) {
+            entries.set(key, value);
+        }
+        return Array.from(entries.entries());
     }
 
 
@@ -514,7 +545,7 @@ export class ClLanguageApp {
 
         const translations: Record<string, string> = {};
         for (const locale of this._locales.values()) {
-            const value = this._directory[locale.code]?.get(key);
+            const value = this._getTranslation(locale.code, key);
             if (value != null) translations[locale.code] = value;
         }
         return translations;
@@ -558,18 +589,8 @@ export class ClLanguageApp {
         const language = typeof locale === "string"
             ? this._resolveRegisteredLocale(locale)
             : this.registerLocale(locale);
-
-        CoreConfig.App
-            .state(
-                CoreConfig.States.Language
-            )
-            .set(language);
-
-        CoreConfig.App
-            .state(
-                CoreConfig.States.DirectionRtl
-            )
-            .set(language.directionRtl);
+        this._runtime.activeLocaleCode = language.code;
+        this._touchDirectory();
     }
 
 
@@ -580,23 +601,9 @@ export class ClLanguageApp {
 
         return CoreObservable.App.computed(
                 (lang: TLanguageDefinition) => {
-
-                    const dictionary =
-                        this._directory[
-                            lang?.code
-                            ];
-
-                    const fallback =
-                        this._directory[
-                            this._fallback?.code
-                            ];
-
-                    const text =
-                        dictionary?.get(key)
-                        ??
-                        fallback?.get(key)
-                        ??
-                        "";
+                    const text = this._getTranslation(lang?.code, key)
+                        ?? this._getTranslation(this._fallback?.code, key)
+                        ?? "";
 
                     return this._template(
                         text,
@@ -693,8 +700,35 @@ export class ClLanguageApp {
     }
 
 
+    private static _getTranslation(
+        localeCode: string | undefined,
+        key: UtilBrands.TranslationKey
+    ): string | undefined {
+
+        if (!localeCode) return undefined;
+        return this._runtime.translations.get(localeCode)?.get(key)
+            ?? this._directory[localeCode]?.get(key);
+    }
+
+
+    private static _syncSharedRuntime(): void {
+
+        const localeCode = this._runtime.activeLocaleCode;
+        const language = localeCode ? this._locales.get(localeCode) : undefined;
+        if (language) {
+            CoreConfig.App
+                .state(CoreConfig.States.Language)
+                .set(language);
+            CoreConfig.App
+                .state(CoreConfig.States.DirectionRtl)
+                .set(language.directionRtl);
+        }
+        this._directoryRevision.set(this._runtime.revision);
+    }
+
+
     private static _touchDirectory(): void {
-        this._directoryRevision.set(this._directoryRevision.get() + 1);
+        notifyClLanguageRuntime(this._runtime);
     }
 
 

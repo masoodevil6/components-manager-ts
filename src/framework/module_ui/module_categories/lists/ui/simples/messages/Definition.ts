@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import ComponentMessages from "../../../../../module_components/lists/componentMessages/ComponentMessages";
+import {Definition as ComponentMessagesDefinition} from "../../../../../module_components/lists/componentMessages/Definition";
+import type {PropsType as ComponentMessagesPropsType} from "../../../../../module_components/lists/componentMessages/Props";
+import type {MethodsConfigType as ComponentMessagesMethodsConfigType} from "../../../../../module_components/lists/componentMessages/Methods";
 // --------------------------------
 
 
@@ -17,11 +21,11 @@ import * as UIComponents    from "@/ui_components"
  *   methods — MethodsConfigType (autocomplete دارد برای CLOSE_MESSAGE + event/dataArgs/componentArgs)
  */
 export const Messages = CreateCategoryComponent<
-    UIComponents.Lists.ComponentMessages.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentMessages.PropsType,
-    UIComponents.Lists.ComponentMessages.MethodsConfigType<any>
+    ComponentMessages,
+    ComponentStructurePropsType &
+    ComponentMessagesPropsType,
+    ComponentMessagesMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentMessages.Definition,
-    UIComponents.Lists.ComponentMessages.Component,
+    ComponentMessagesDefinition,
+    ComponentMessages,
 );

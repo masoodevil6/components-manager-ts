@@ -240,11 +240,18 @@ function resolveSource(source: ConsumerPageSlotSource, context: ConsumerPageCont
     return normalizeBinding(value, path);
 }
 
-async function createStandardLayout(page: ConsumerPageRegistryEntry, context: ConsumerPageContext, slots: ConsumerPageSlots): Promise<ConsumerPageLayoutInstance> {
-    const [{Component: ComponentPage}, {Component: ComponentPageHeader}] = await Promise.all([
+async function createStandardLayout(
+    page: ConsumerPageRegistryEntry,
+    context: ConsumerPageContext,
+    slots: ConsumerPageSlots,
+    withEventRuntime: <T>(callback: () => T) => T,
+): Promise<ConsumerPageLayoutInstance> {
+    const modules = await Promise.all([
         import("../../module_components/lists/componentPage"),
         import("../../module_components/lists/componentPageHeader"),
     ]);
+    return withEventRuntime(() => {
+    const [{Component: ComponentPage}, {Component: ComponentPageHeader}] = modules;
     const makeDefaultHeader = (nextContext: ConsumerPageContext) => {
         const title = nextContext.titleKey ? CoreLanguage.App.translate(nextContext.titleKey) : new CoreObservable.App("");
         const header = new ComponentPageHeader({
@@ -302,6 +309,7 @@ async function createStandardLayout(page: ConsumerPageRegistryEntry, context: Co
             component.dispose?.();
         },
     } as ConsumerPageLayoutInstance;
+    });
 }
 
 type PageRuntime = {instance: ConsumerPageLayoutInstance; rendererId: string};
@@ -311,6 +319,7 @@ function createPageRoute(
     runtimeKeyPrefix: string,
     runtimes: Map<string, PageRuntime>,
     runVersions: Map<string, number>,
+    withEventRuntime: <T>(callback: () => T) => T,
 ): ControllerRouteData {
     const chain = layoutChain(page.layout, `pages.${page.id}.layout`);
     const sources = resolveSlotSources(page, chain);
@@ -323,7 +332,7 @@ function createPageRoute(
         ...chain.flatMap((layout) => [...(layout.requiredSlots ?? [])]),
     ]);
 
-    const run = (pathname?: string, search?: string): RequestState | Promise<RequestState> => {
+    const run = (pathname?: string, search?: string): RequestState | Promise<RequestState> => withEventRuntime(() => {
         const runVersion = (runVersions.get(runtimeKey) ?? 0) + 1;
         runVersions.set(runtimeKey, runVersion);
         const actualPath = pathname ?? (typeof location !== "undefined" ? location.pathname : page.path);
@@ -344,7 +353,7 @@ function createPageRoute(
         const controllerResults = values.map(([name, binding]) => binding === null
             ? {name, result: null}
             : {name, result: ControllerManager.create(binding.id, resolveParams(binding, context))});
-        const finish = (responses: Array<{name: string; response: RequestState | null}>): RequestState | Promise<RequestState> => {
+        const finish = (responses: Array<{name: string; response: RequestState | null}>): RequestState | Promise<RequestState> => withEventRuntime(() => {
             if (runVersions.get(runtimeKey) !== runVersion) {
                 return createPageResponse(page, runtimes.get(runtimeKey)?.instance.component ?? null, context, {});
             }
@@ -387,21 +396,21 @@ function createPageRoute(
                     fail(`layouts.${customRenderer.id}.render`, "a reused layout must return an update function");
                 }
             } else {
-                return createStandardLayout(page, context, slots).then((created) => {
+                return createStandardLayout(page, context, slots, withEventRuntime).then((created) => {
                     runtimes.set(runtimeKey, {instance: created, rendererId});
                     return createPageResponse(page, created.component, context, slots);
                 });
             }
             runtimes.set(runtimeKey, {instance, rendererId});
             return createPageResponse(page, instance.component, context, slots);
-        };
+        });
 
         if (controllerResults.some(({result}) => isPromise(result as any))) {
             return Promise.all(controllerResults.map(async ({name, result}) => ({name, response: result === null ? null : await result})))
                 .then((responses) => finish(responses));
         }
         return finish(controllerResults.map(({name, result}) => ({name, response: result as RequestState | null})));
-    };
+    });
 
     const route: ControllerRouteData = {
         controller: () => run(),
@@ -452,11 +461,14 @@ function createPageResponse(page: ConsumerPageRegistryEntry, component: unknown,
     }).get();
 }
 
-function createLegacyPageRoute(page: ConsumerPageRegistryEntry): ControllerRouteData {
+function createLegacyPageRoute(
+    page: ConsumerPageRegistryEntry,
+    withEventRuntime: <T>(callback: () => T) => T,
+): ControllerRouteData {
     const contentBinding = normalizeBinding(page.controllers!.content, `pages.${page.id}.controllers.content`);
     const sidebarBinding = page.controllers!.sidebar ? normalizeBinding(page.controllers!.sidebar, `pages.${page.id}.controllers.sidebar`) : null;
     return {
-        controller: () => {
+        controller: () => withEventRuntime(() => {
             const context = createContext(page, typeof location !== "undefined" ? location.pathname : page.path, typeof location !== "undefined" ? location.search : "");
             const contentResult = ControllerManager.create(contentBinding.id, resolveParams(contentBinding, context));
             const makePage = (contentResponse: RequestState): RequestState => {
@@ -485,7 +497,7 @@ function createLegacyPageRoute(page: ConsumerPageRegistryEntry): ControllerRoute
                 }).get();
             };
             return isPromise(contentResult) ? contentResult.then(makePage) : makePage(contentResult);
-        },
+        }),
         widgetProps: {
             prop_widgetWidth: "100%",
             prop_widgetStyles: {minHeight: "0"},
@@ -603,13 +615,18 @@ export const PageManager = {
     },
 
     /** Builds routes and can restrict the map to pages owned by a consumer namespace. */
-    createRoutes(baseRoutes: TRouter = {}, options: {namespace?: string; scopeId?: string} = {}): TRouter {
+    createRoutes(baseRoutes: TRouter = {}, options: {
+        namespace?: string;
+        scopeId?: string;
+        withEventRuntime?: <T>(callback: () => T) => T;
+    } = {}): TRouter {
         if (!baseRoutes || typeof baseRoutes !== "object" || Array.isArray(baseRoutes)) fail("baseRoutes", "expected a route map");
         const routes: TRouter = {...baseRoutes};
         const routeSignatures = new Set(Object.keys(routes).map(pathSignature));
         const runtimes = new Map<string, PageRuntime>();
         const runVersions = new Map<string, number>();
         const scopeId = options.scopeId ?? `page-runtime-${++routeMapCounter}`;
+        const withEventRuntime = options.withEventRuntime ?? (<T>(callback: () => T) => callback());
         const namespacePrefix = options.namespace ? `${options.namespace}.` : null;
         const pages = [...pageEntries.values()].filter((page) => !namespacePrefix || page.id.startsWith(namespacePrefix));
         for (const page of pages) {
@@ -617,8 +634,8 @@ export const PageManager = {
             if (routeSignatures.has(signature)) fail(`routes.${page.path}`, "route already exists in the base route map");
             const legacyPageFormat = !!page.controllers && page.layout === STANDARD_PAGE_LAYOUT && !Object.keys(page.slots).some((slot) => slot !== "content" && slot !== "sidebar");
             routes[page.path] = legacyPageFormat
-                ? createLegacyPageRoute(page)
-                : createPageRoute(page, scopeId, runtimes, runVersions);
+                ? createLegacyPageRoute(page, withEventRuntime)
+                : createPageRoute(page, scopeId, runtimes, runVersions, withEventRuntime);
             routeSignatures.add(signature);
         }
         return routes;

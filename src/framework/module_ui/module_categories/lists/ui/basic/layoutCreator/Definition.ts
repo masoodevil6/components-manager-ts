@@ -1,11 +1,14 @@
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentLayoutCreator} from "../../../../../module_components/lists/componentLayoutCreator/ComponentLayoutCreator";
+import {Definition as ComponentLayoutCreatorDefinition} from "../../../../../module_components/lists/componentLayoutCreator/Definition";
+import type {PropsConfigType as ComponentLayoutCreatorPropsConfigType} from "../../../../../module_components/lists/componentLayoutCreator/Props";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 
 export const LayoutCreator = CreateCategoryComponent<
-    UIComponents.Lists.ComponentLayoutCreator.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentLayoutCreator.PropsConfigType,
+    ComponentLayoutCreator,
+    ComponentStructurePropsType & ComponentLayoutCreatorPropsConfigType,
     Record<string, any>
 >(
-    UIComponents.Lists.ComponentLayoutCreator.Definition,
-    UIComponents.Lists.ComponentLayoutCreator.Component,
+    ComponentLayoutCreatorDefinition,
+    ComponentLayoutCreator,
 );

@@ -1,0 +1,123 @@
+# Input Agreement Check Box (`componentInputAgreementCheckBox`)
+
+فهرستی از checkboxها برای تأیید چند شرط می‌سازد و می‌تواند گزینهٔ «انتخاب همه» و مرتب‌سازی آیتم‌ها را فعال کند.
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| Component ID | `component_input_agreement_check_box` |
+| نام | `componentInputAgreementCheckBox` |
+| نسخهٔ تعریف | `v1.0.0` |
+| Slug | `input-agreement-check-box` |
+| ورودی lazy | `component-manager/lazy/framework` |
+| مسیر فعلی در facade | `Framework.UI.Category.UI.Fetch.Inputs.V1.InputAgreementCheckBox` |
+| روش بارگذاری | `load()` |
+
+```json
+{
+  "componentId": "component_input_agreement_check_box",
+  "name": "componentInputAgreementCheckBox",
+  "version": "v1.0.0",
+  "slug": "input-agreement-check-box",
+  "consumerEntryPoint": "component-manager/lazy/framework",
+  "consumerAccessPath": "Framework.UI.Category.UI.Fetch.Inputs.V1.InputAgreementCheckBox",
+  "loadMethod": "load",
+  "methods": ["CLICK_ALL", "CLICK_ITEM"]
+}
+```
+
+## دسته‌بندی
+
+**Fetch Components → Inputs → V1** (`fetch → inputs → v1`).
+
+## استفادهٔ پایه با lazy loading
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountAgreements() {
+  const createAgreement = await Framework.UI.Category.UI.Fetch.Inputs.V1.InputAgreementCheckBox.load();
+  const agreement = createAgreement({
+    prop_name: "agreements",
+    prop_labelTitle: "Review and accept",
+    prop_checkBoxAllTitle: "Accept all",
+    prop_checkBoxList: [
+      {id: "terms", title: "Terms of service"},
+      {id: "privacy", title: "Privacy policy", isPin: true},
+      {id: "updates", title: "Product updates"}
+    ],
+    prop_value: ["terms"],
+    prop_checkBoxOrderStatus: true
+  }, {
+    CLICK_ALL: (_event, _dataArgs, args) => console.log("All toggled", args?.VALUE),
+    CLICK_ITEM: (_event, _dataArgs, args) => console.log("Agreement selection", args?.VALUE)
+  });
+
+  document.querySelector<HTMLElement>("#app")!.append(agreement.getElement());
+}
+
+void mountAgreements();
+```
+
+## رویدادها
+
+| Method | زمان اجرا | اطلاعات callback |
+|---|---|---|
+| `CLICK_ALL` | کلیک روی گزینهٔ انتخاب همه | `componentArgs.VALUE`, `LIST` و `IS_DISABLE`. |
+| `CLICK_ITEM` | کلیک روی یک شرط | `componentArgs.VALUE`, `LIST` و `IS_DISABLE`. |
+
+## Propهای اصلی
+
+| Prop | نوع | پیش‌فرض | رفتار |
+|---|---|---:|---|
+| `prop_name` | `string` | نام خالی | نام ورودی گروه. |
+| `prop_checkBoxList` | `{id: string \| number; title: string; isPin?: boolean}[]` | `[]` | گزینه‌های قابل‌تأیید. |
+| `prop_value` | `(string \| number)[]` | `[]` | شناسه‌های انتخاب‌شده. |
+| `prop_checkBoxAllTitle` | `string \| null` | `null` | عنوان کنترل انتخاب همه. |
+| `prop_checkBoxOrderStatus` | `boolean` | `true` | مرتب‌سازی آیتم‌ها را فعال می‌کند. |
+| `prop_checkBoxOrder` | `(string \| number)[]` | `[]` | ترتیب موردنظر آیتم‌ها. |
+| `prop_maxHeightItems` | `string \| null` | `200px` | بیشینهٔ ارتفاع بخش آیتم‌ها. |
+| `prop_labelTitle` | `string` | `""` | عنوان label گروه. |
+| `prop_labelTooltipDescription` | `string \| null` | `null` | توضیح tooltip مربوط به label. |
+
+## مثال ثبت‌شده
+
+### Default (`input_agreement_check_box_default`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountAgreementDefault() {
+  const createAgreement = await Framework.UI.Category.UI.Fetch.Inputs.V1.InputAgreementCheckBox.load();
+  const agreement = createAgreement({
+    prop_labelTitle: "Input Agreement CheckBox",
+    prop_labelTooltipDescription: "this is for [Input Agreement checkBox]",
+    prop_checkBoxAllTitle: null,
+    prop_name: "agreement-checkbox",
+    prop_checkBoxOrderStatus: true,
+    prop_checkBoxList: [
+      {id: 1, title: "item A"},
+      {id: 2, title: "item B", isPin: true},
+      {id: 3, title: "item C"},
+      {id: 4, title: "item D"}
+    ],
+    prop_value: [1, 2, 3, 4],
+    prop_checkBoxOrder: [3]
+  }, {
+    CLICK_ALL: (_event, dataArgs, args) => console.log("checkbox All", dataArgs, args),
+    CLICK_ITEM: (_event, dataArgs, args) => console.log("checkbox Item", dataArgs, args)
+  });
+
+  document.querySelector<HTMLElement>("#app")!.append(agreement.getElement());
+}
+
+void mountAgreementDefault();
+```
+
+## منابع
+
+- [Lazy framework](../../../../README.md#lazy-loading)
+- [Component discovery برای MCP](../../../../../mcp/component-discovery.md)

@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentCollapse} from "../../../../../module_components/lists/componentCollapse/ComponentCollapse";
+import {Definition as ComponentCollapseDefinition} from "../../../../../module_components/lists/componentCollapse/Definition";
+import type {PropsType as ComponentCollapsePropsType} from "../../../../../module_components/lists/componentCollapse/Props";
+import type {MethodsConfigType as ComponentCollapseMethodsConfigType} from "../../../../../module_components/lists/componentCollapse/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Collapse.info  // → ComponentDefinition
  */
 export const Collapse = CreateCategoryComponent<
-    UIComponents.Lists.ComponentCollapse.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentCollapse.PropsType,
-    UIComponents.Lists.ComponentCollapse.MethodsConfigType<any>
+    ComponentCollapse,
+    ComponentStructurePropsType &
+    ComponentCollapsePropsType,
+    ComponentCollapseMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentCollapse.Definition,
-    UIComponents.Lists.ComponentCollapse.Component,
+    ComponentCollapseDefinition,
+    ComponentCollapse,
 );

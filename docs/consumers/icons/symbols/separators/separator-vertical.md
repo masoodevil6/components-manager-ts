@@ -1,0 +1,58 @@
+# Vertical separator (`SeparatorVertical`)
+
+از آیکون `SeparatorVertical` برای نمایش مفهوم **Vertical separator** در رابط کاربری استفاده کنید. شرح ثبت‌شده در تعریف کتابخانه: Icon showing a vertical divider between two sections
+
+**دسته‌بندی:** Symbols → Separators  
+**مسیر مستند:** `icons/symbols/separators/separator-vertical.md`
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| شناسهٔ lazy | `separatorVertical` |
+| نام عمومی | `SeparatorVertical` |
+| دسته‌بندی | `Symbols/Separators` |
+| slug | `separatorVertical` |
+| مسیر مستقیم package | `component-manager/icons/separatorVertical` |
+| ورودی lazy | `component-manager/lazy/icons` |
+| مسیر lazy در facade | `Framework.Icons.SeparatorVertical.load()` |
+| ViewBox | 24 × 24 |
+
+```json
+{
+  "id": "separatorVertical",
+  "name": "SeparatorVertical",
+  "documentationCategory": "Symbols/Separators",
+  "slug": "separatorVertical",
+  "exportPath": "component-manager/icons/separatorVertical",
+  "consumerEntryPoint": "component-manager/lazy/icons",
+  "consumerAccessPath": "Framework.Icons.SeparatorVertical.load()"
+}
+```
+
+## بارگذاری آیکون
+
+```ts
+import {Framework} from "component-manager/lazy/icons";
+
+async function loadSeparatorVerticalIcon() {
+  const iconEntry = Framework.Icons.SeparatorVertical;
+  const icon = await iconEntry.load();
+
+  console.log({
+    id: iconEntry.info.id,
+    viewBox: [icon.viewBoxX, icon.viewBoxY],
+    ariaLabel: icon.ariaLabel
+  });
+
+  return icon;
+}
+
+void loadSeparatorVerticalIcon();
+```
+
+`load()` یک تعریف آیکون را به‌صورت lazy بارگذاری می‌کند؛ این فراخوانی به‌تنهایی رفتار دکمه، انتخاب، جست‌وجو یا وضعیت رابط را اجرا نمی‌کند. عنوان و توضیح از تعریف آیکون می‌آیند و facade در صورت نبودن `ariaLabel`، برچسب دسترس‌پذیر را از نام عمومی آیکون می‌سازد.
+
+## منابع
+
+- [راهنمای Lazy Icons](../../../README.md#lazy-loading) — ورودی lazy، metadata و بارگذاری آیکون.

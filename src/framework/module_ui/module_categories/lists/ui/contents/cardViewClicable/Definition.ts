@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentCardViewClicable} from "../../../../../module_components/lists/componentCardViewClicable/ComponentCardViewClicable";
+import {Definition as ComponentCardViewClicableDefinition} from "../../../../../module_components/lists/componentCardViewClicable/Definition";
+import type {PropsType as ComponentCardViewClicablePropsType} from "../../../../../module_components/lists/componentCardViewClicable/Props";
+import type {MethodsConfigType as ComponentCardViewClicableMethodsConfigType} from "../../../../../module_components/lists/componentCardViewClicable/Methods";
 
 export const CardViewClicable = CreateCategoryComponent<
-    UIComponents.Lists.ComponentCardViewClicable.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentCardViewClicable.PropsType,
-    UIComponents.Lists.ComponentCardViewClicable.MethodsConfigType<UIComponents.Lists.ComponentCardViewClicable.Component>
->(UIComponents.Lists.ComponentCardViewClicable.Definition, UIComponents.Lists.ComponentCardViewClicable.Component);
+    ComponentCardViewClicable,
+    ComponentStructurePropsType & ComponentCardViewClicablePropsType,
+    ComponentCardViewClicableMethodsConfigType<ComponentCardViewClicable>
+>(ComponentCardViewClicableDefinition, ComponentCardViewClicable);

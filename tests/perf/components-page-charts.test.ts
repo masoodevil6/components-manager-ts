@@ -14,9 +14,14 @@ describe("components page categories", () => {
         expect(progress?.action).toBe("charts/progress");
         const monitor = charts.children.find((item: {id: string}) => item.id === "category:charts/monitor");
         expect(monitor?.action).toBe("charts/monitor");
+        const chartCategory = charts.children.find((item: {id: string}) => item.id === "category:charts/charts");
+        expect(chartCategory?.action).toBe("charts/charts");
         expect(response.data.content.getElement().textContent).toContain("componentProgressLinear");
         sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: monitor});
         expect(response.data.content.getElement().textContent).toContain("componentChartMetricGauge");
+        expect(response.data.content.getElement().textContent).toContain("componentChartStatus");
+        sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: chartCategory});
+        expect(response.data.content.getElement().textContent).toContain("componentChartLiner");
         sidebar.data.methods.SELECT_ITEM(new Event("click"), {ITEM: progress});
         expect(response.data.content.getElement().textContent).toContain("componentProgressLinear");
         expect(response.data.content.getElement().textContent).not.toContain("componentIframe");

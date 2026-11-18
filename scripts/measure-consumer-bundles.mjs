@@ -13,24 +13,26 @@ const manifest = JSON.parse(readFileSync(join(projectRoot, "inside-project.json"
 const bundleBudget = JSON.parse(readFileSync(join(projectRoot, "bundle-budget.json"), "utf8"));
 const checkBudget = process.argv.includes("--check-budget");
 const allPairs = [
-    ["Button", "button-root", "button"],
     ["Button via lazy subpath", "button-root", "button-lazy"],
     ["Lazy category facade · shell only", "baseline", "lazy-category-shell"],
     ["Table via lazy category API", "table-root", "lazy-category-table"],
     ["Lazy FileApplication icon", "baseline", "lazy-icons-on-demand"],
+    ["Lazy FileApplication icon via unified Framework", "baseline", "lazy-framework-icons-on-demand"],
     ["Mixed consumer: Button + lazy ElementCreator", "button-root", "consumer-mixed-loading"],
-    ["ElementCreator", "element-creator-root", "element-creator-focused"],
+    ["ElementCreator", "element-creator-root", "element-creator-loaded-lazy"],
     ["ElementCreator lazy", "element-creator-root", "element-creator-lazy"],
-    ["ProgressLinear", "progress-linear-root", "progress-linear-focused"],
-    ["JsonTree", "json-tree-root", "json-tree-focused"],
-    ["Table", "table-root", "table-focused"],
-    ["TableResponsible", "table-responsible-root", "table-responsible-focused"],
-    ["InputListSelector", "input-list-selector-root", "input-list-selector-focused"],
-    ["InputListSelector + Framework icon", "input-list-selector-root", "input-list-selector-focused-icon"],
-    ["InputListSelector + icon subpath", "input-list-selector-root", "input-list-selector-focused-icon-entry"],
-    ["InputListSelector focused baseline vs icon subpath", "input-list-selector-focused", "input-list-selector-focused-icon-entry"],
-    ["CustomForm", "custom-form-root", "custom-form-focused"],
-    ["CustomForm RUN", "custom-form-run-root", "custom-form-run-focused"],
+    ["ProgressLinear", "progress-linear-root", "progress-linear-lazy"],
+    ["JsonTree", "json-tree-root", "json-tree-lazy"],
+    ["Table", "table-root", "table-lazy"],
+    ["TableResponsible", "table-responsible-root", "table-responsible-lazy"],
+    ["InputListSelector", "input-list-selector-root", "input-list-selector-lazy"],
+    ["InputListSelector + icon subpath", "input-list-selector-root", "input-list-selector-lazy-icon-entry"],
+    ["InputListSelector + lazy Framework icon", "input-list-selector-root", "input-list-selector-lazy-icon"],
+    ["InputListSelector + lazy icon-only facade", "input-list-selector-lazy", "input-list-selector-lazy-icons-only"],
+    ["InputListSelector + direct dynamic icon subpath", "input-list-selector-lazy", "input-list-selector-lazy-dynamic-icon-subpath"],
+    ["InputListSelector lazy baseline vs icon subpath", "input-list-selector-lazy", "input-list-selector-lazy-icon-entry"],
+    ["CustomForm", "custom-form-root", "custom-form-lazy"],
+    ["CustomForm RUN", "custom-form-run-root", "custom-form-run-lazy"],
 ];
 const pairs = process.argv.includes("--custom-form-loading")
     ? allPairs.filter(([name]) => name === "CustomForm" || name === "CustomForm RUN")
@@ -40,11 +42,13 @@ const pairs = process.argv.includes("--custom-form-loading")
         ? allPairs.filter(([name]) => name === "TableResponsible")
     : process.argv.includes("--table-group")
         ? allPairs.filter(([name]) => name === "Table" || name === "TableResponsible")
+    : process.argv.includes("--json-tree")
+        ? allPairs.filter(([name]) => name === "JsonTree")
     : process.argv.includes("--icons")
         ? allPairs.filter(([name]) => name.includes("InputListSelector"))
         : allPairs;
 const uiRegistryCategoryKeys = ["basic", "contents", "pages", "tools", "fetch", "charts"];
-const scenariosToBuild = [...new Set(pairs.flatMap(([, rootId, focusedId]) => [rootId, focusedId]))]
+const scenariosToBuild = [...new Set(pairs.flatMap(([, rootId, lazyId]) => [rootId, lazyId]))]
     .map((id) => manifest.scenarios.find((scenario) => scenario.id === id))
     .filter(Boolean);
 
@@ -102,10 +106,10 @@ function getInitialAssets(scenario) {
     return [...visited];
 }
 
-function getDeferredAssets(scenario, importMatcher = "", matchImportedContent = false) {
+function getDeferredAssets(scenario, importMatcher = "", matchImportedContent = false, sourceFiles = getInitialAssets(scenario), alreadyRequestedFiles = []) {
     const entry = getEntryAsset(scenario);
     if (!entry) return [];
-    const initialFiles = new Set(getInitialAssets(scenario).map((file) => resolve(file)));
+    const initialFiles = new Set([...getInitialAssets(scenario), ...alreadyRequestedFiles].map((file) => resolve(file)));
     const deferredFiles = new Set();
     const visitDeferred = (file) => {
         file = resolve(file);
@@ -122,16 +126,20 @@ function getDeferredAssets(scenario, importMatcher = "", matchImportedContent = 
         }
     };
 
-    for (const file of initialFiles) {
+    for (const file of sourceFiles) {
         const code = readFileSync(file, "utf8");
         for (const match of code.matchAll(/\bimport\s*\(\s*["']([^"']+\.js(?:\?[^"']*)?)["']\s*\)/g)) {
             const specifier = match[1].split("?", 1)[0];
             const dependency = specifier.startsWith("/")
                 ? getAssetPath(specifier, entry.htmlFile, entry.outputDir)
                 : resolve(dirname(file), specifier);
+            const beforeImport = code.slice(Math.max(0, match.index - 220), match.index);
+            const quotedKey = `(?:"${importMatcher}"|'${importMatcher}'|${importMatcher})`;
+            const belongsToNamedLoader = Boolean(importMatcher) && new RegExp(`(?:^|[,\\{])\\s*${quotedKey}\\s*:\\s*[^,{}]*$`, "s").test(beforeImport);
             if (
                 importMatcher &&
                 !specifier.toLowerCase().includes(importMatcher.toLowerCase()) &&
+                !belongsToNamedLoader &&
                 !(matchImportedContent && statSync(dependency, {throwIfNoEntry: false})?.isFile() &&
                     readFileSync(dependency, "utf8").toLowerCase().includes(importMatcher.toLowerCase()))
             ) continue;
@@ -139,6 +147,22 @@ function getDeferredAssets(scenario, importMatcher = "", matchImportedContent = 
         }
     }
     return [...deferredFiles];
+}
+
+function getNamedDynamicImport(scenario, key) {
+    const entry = getEntryAsset(scenario);
+    if (!entry) return null;
+    const quotedKey = `(?:"${key}"|'${key}'|${key})`;
+    const expression = new RegExp(`(?:^|[,\\{])\\s*${quotedKey}\\s*:\\s*[^,{}]*?import\\(\\s*["']([^"']+\\.js(?:\\?[^"']*)?)["']\\s*\\)`, "s");
+    for (const file of getInitialAssets(scenario)) {
+        const match = expression.exec(readFileSync(file, "utf8"));
+        if (!match) continue;
+        const specifier = match[1].split("?", 1)[0];
+        return resolve(specifier.startsWith("/")
+            ? getAssetPath(specifier, entry.htmlFile, entry.outputDir)
+            : resolve(dirname(file), specifier));
+    }
+    return null;
 }
 
 function getDeferredAssetsFromFiles(scenario, sourceFiles, importMatcher, alreadyRequestedFiles = [], matchImportedContent = false) {
@@ -234,16 +258,16 @@ function getDeferredAssetsFromRuntimeChunk(scenario, sourceFiles, importedChunkM
     return [...graph].filter((file) => !alreadyRequested.has(resolve(file)));
 }
 
-function getDynamicImportSpecifier(scenario, marker) {
-    const initialText = getInitialAssets(scenario).map((file) => readFileSync(file, "utf8")).join("\n");
+function getDynamicImportSpecifier(scenario, marker, sourceFiles = getInitialAssets(scenario)) {
+    const initialText = sourceFiles.map((file) => readFileSync(file, "utf8")).join("\n");
     const importMatch = [...initialText.matchAll(/\bimport\s*\(\s*["']([^"']+\.js(?:\?[^"']*)?)["']\s*\)/g)]
         .find((match) => match[1].includes(marker));
     assert.ok(importMatch, `Could not find a dynamic import matching ${marker} in ${scenario.id}.`);
     return importMatch[1];
 }
 
-function getCategoryLoaderImportSpecifier(scenario, categoryKey) {
-    const initialText = getInitialAssets(scenario).map((file) => readFileSync(file, "utf8")).join("\n");
+function getCategoryLoaderImportSpecifier(scenario, categoryKey, sourceFiles = getInitialAssets(scenario)) {
+    const initialText = sourceFiles.map((file) => readFileSync(file, "utf8")).join("\n");
     const escapedCategoryKey = categoryKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const pattern = new RegExp(`${escapedCategoryKey}:\\(\\)=>\\w+\\(\\(\\)=>import\\(["']([^"']+\\.js)["']\\)`);
     const importMatch = initialText.match(pattern);
@@ -251,8 +275,8 @@ function getCategoryLoaderImportSpecifier(scenario, categoryKey) {
     return importMatch[1];
 }
 
-function getFieldLoaderImportSpecifier(scenario, runtimeKey) {
-    const initialText = getInitialAssets(scenario).map((file) => readFileSync(file, "utf8")).join("\n");
+function getFieldLoaderImportSpecifier(scenario, runtimeKey, sourceFiles = getInitialAssets(scenario)) {
+    const initialText = sourceFiles.map((file) => readFileSync(file, "utf8")).join("\n");
     const keyIndex = initialText.indexOf(`key:"${runtimeKey}",load:`);
     assert.notEqual(keyIndex, -1, `Could not find the ${runtimeKey} field runtime loader in ${scenario.id}.`);
     const loaderText = initialText.slice(keyIndex, keyIndex + 1200);
@@ -319,30 +343,32 @@ const results = new Map(scenariosToBuild.map((scenario) => [scenario.id, measure
 const measuredGzipKiB = new Map([...results].map(([id, result]) => [`initial:${id}`, result.gzipBytes / 1024]));
 const format = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 console.log("Consumer production initial JavaScript graph (each page built in isolation; HTML/CSS excluded)");
-for (const [name, rootId, focusedId] of pairs) {
+for (const [name, rootId, lazyId] of pairs) {
     const baseline = results.get(rootId);
-    const focused = results.get(focusedId);
-    if (!baseline || !focused) throw new Error(`Missing comparison pages for ${name}: ${rootId}, ${focusedId}`);
-    const rawReduction = (1 - focused.rawBytes / baseline.rawBytes) * 100;
-    const gzipReduction = (1 - focused.gzipBytes / baseline.gzipBytes) * 100;
-    console.log(`${name.padEnd(20)} Framework ${format(baseline.rawBytes)} / ${format(baseline.gzipBytes)} gzip  ->  focused ${format(focused.rawBytes)} / ${format(focused.gzipBytes)} gzip  (${rawReduction.toFixed(1)}% raw, ${gzipReduction.toFixed(1)}% gzip less)`);
+    const lazy = results.get(lazyId);
+    if (!baseline || !lazy) throw new Error(`Missing comparison pages for ${name}: ${rootId}, ${lazyId}`);
+    const rawReduction = (1 - lazy.rawBytes / baseline.rawBytes) * 100;
+    const gzipReduction = (1 - lazy.gzipBytes / baseline.gzipBytes) * 100;
+    console.log(`${name.padEnd(20)} Framework ${format(baseline.rawBytes)} / ${format(baseline.gzipBytes)} gzip  ->  lazy ${format(lazy.rawBytes)} / ${format(lazy.gzipBytes)} gzip  (${rawReduction.toFixed(1)}% raw, ${gzipReduction.toFixed(1)}% gzip less)`);
     if (name === "ElementCreator") {
-        const elementCreatorScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
-        const initialFiles = getInitialAssets(elementCreatorScenario);
+        const elementCreatorScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const pageInitialFiles = getInitialAssets(elementCreatorScenario);
+        const elementCreatorFiles = getLazyComponentAssets(elementCreatorScenario, "element-creator");
+        const initialFiles = [...pageInitialFiles, ...elementCreatorFiles];
         assert.ok(
-            !initialFiles.some((file) => basename(file).startsWith("ComponentInput-")),
+            !elementCreatorFiles.some((file) => basename(file).startsWith("ComponentInput-")),
             "ElementCreator must keep its default ComponentInput implementation out of the initial JS graph.",
         );
-        const deferredInputFiles = getDeferredAssets(elementCreatorScenario, "componentInput", true);
+        const deferredInputFiles = getDeferredAssets(elementCreatorScenario, "componentInput", true, elementCreatorFiles, elementCreatorFiles);
         assert.ok(deferredInputFiles.length > 0, "ElementCreator default ComponentInput must be available in a deferred graph.");
-        const deferredFiles = getDeferredAssets(elementCreatorScenario);
+        const deferredFiles = getDeferredAssets(elementCreatorScenario, "", false, elementCreatorFiles, elementCreatorFiles);
         const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
         const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:element-creator-focused:settings", deferredGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:settings", deferredGzipBytes / 1024);
         console.log(`  ElementCreator settings deferred chunks: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
         const readActionRuntime = (marker, expectedModule) => {
-            const importSpecifier = getDynamicImportSpecifier(elementCreatorScenario, marker);
-            const files = getDeferredAssets(elementCreatorScenario, basename(importSpecifier), false);
+            const importSpecifier = getDynamicImportSpecifier(elementCreatorScenario, marker, elementCreatorFiles);
+            const files = getDeferredAssets(elementCreatorScenario, basename(importSpecifier), false, elementCreatorFiles, elementCreatorFiles);
             assert.ok(
                 files.some((file) => readFileSync(file, "utf8").includes(expectedModule)),
                 `ElementCreator must defer ${expectedModule} through ${marker}.`,
@@ -357,15 +383,15 @@ for (const [name, rootId, focusedId] of pairs) {
             return {rawBytes, gzipBytes};
         };
         const categoryRequestFiles = new Map(uiRegistryCategoryKeys.map((categoryKey) => {
-            const categorySpecifier = getCategoryLoaderImportSpecifier(elementCreatorScenario, categoryKey);
+            const categorySpecifier = getCategoryLoaderImportSpecifier(elementCreatorScenario, categoryKey, elementCreatorFiles);
             return [categoryKey, {
                 specifier: categorySpecifier,
-                files: getDeferredAssetsFromFiles(elementCreatorScenario, initialFiles, basename(categorySpecifier)),
+                files: getDeferredAssetsFromFiles(elementCreatorScenario, elementCreatorFiles, basename(categorySpecifier), elementCreatorFiles),
                 afterSettingsFiles: getDeferredAssetsFromFiles(
                     elementCreatorScenario,
-                    initialFiles,
+                    elementCreatorFiles,
                     basename(categorySpecifier),
-                    baseSettingsFiles,
+                    [...elementCreatorFiles, ...baseSettingsFiles],
                 ),
             }];
         }));
@@ -380,10 +406,23 @@ for (const [name, rootId, focusedId] of pairs) {
         }
         const registryGraph = measureRegistryGraph(registryFiles);
         const registryAfterSettingsGraph = measureRegistryGraph(registryAfterSettingsFiles);
-        measuredGzipKiB.set("deferred:element-creator-focused:component-registry", registryGraph.gzipBytes / 1024);
-        measuredGzipKiB.set("deferred:element-creator-focused:component-registry-after-settings", registryAfterSettingsGraph.gzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:component-registry", registryGraph.gzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:component-registry-after-settings", registryAfterSettingsGraph.gzipBytes / 1024);
         console.log(`  All UI category request graphs: ${registryFiles.length} files, ${format(registryGraph.rawBytes)} raw / ${format(registryGraph.gzipBytes)} gzip`);
         console.log(`  Additional UI category graphs after settings modal is loaded: ${registryAfterSettingsFiles.length} files, ${format(registryAfterSettingsGraph.rawBytes)} raw / ${format(registryAfterSettingsGraph.gzipBytes)} gzip`);
+        const catalogSpecifier = getDynamicImportSpecifier(elementCreatorScenario, "ComponentRegistryMetadata", elementCreatorFiles);
+        const catalogFiles = getDeferredAssets(
+            elementCreatorScenario,
+            basename(catalogSpecifier),
+            false,
+            elementCreatorFiles,
+            [...elementCreatorFiles, ...baseSettingsFiles],
+        );
+        assert.ok(catalogFiles.some((file) => basename(file) === basename(catalogSpecifier)), "Opening the All selector must reach the metadata-only ComponentRegistryMetadata chunk.");
+        const catalogGraph = measureRegistryGraph(catalogFiles);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:component-registry-catalog-after-settings", catalogGraph.gzipBytes / 1024);
+        assert.ok(catalogGraph.gzipBytes / 1024 < 20, "The All selector metadata graph must remain below 20 KiB gzip.");
+        console.log(`  All selector metadata graph: ${catalogFiles.length} files, ${format(catalogGraph.rawBytes)} raw / ${format(catalogGraph.gzipBytes)} gzip; component loader chunks stay deferred until selection`);
         for (const categoryKey of ["charts", "contents", "tools", "fetch"]) {
             const {specifier: categorySpecifier, files: categoryFiles, afterSettingsFiles: categoryAfterSettingsFiles} = categoryRequestFiles.get(categoryKey);
             assert.ok(
@@ -392,8 +431,8 @@ for (const [name, rootId, focusedId] of pairs) {
             );
             const categoryGraph = measureRegistryGraph(categoryFiles);
             const categoryAfterSettingsGraph = measureRegistryGraph(categoryAfterSettingsFiles);
-            measuredGzipKiB.set(`deferred:element-creator-focused:category-${categoryKey}`, categoryGraph.gzipBytes / 1024);
-            measuredGzipKiB.set(`deferred:element-creator-focused:category-${categoryKey}-after-settings`, categoryAfterSettingsGraph.gzipBytes / 1024);
+            measuredGzipKiB.set(`deferred:element-creator-loaded-lazy:category-${categoryKey}`, categoryGraph.gzipBytes / 1024);
+            measuredGzipKiB.set(`deferred:element-creator-loaded-lazy:category-${categoryKey}-after-settings`, categoryAfterSettingsGraph.gzipBytes / 1024);
             console.log(`  ${categoryKey} category loader entry graph: ${categoryFiles.length} files, ${format(categoryGraph.rawBytes)} raw / ${format(categoryGraph.gzipBytes)} gzip; after settings modal: ${format(categoryAfterSettingsGraph.gzipBytes)} gzip`);
         }
         const previousCategoryFiles = new Set([...initialFiles, ...baseSettingsFiles].map((file) => resolve(file)));
@@ -418,6 +457,7 @@ for (const [name, rootId, focusedId] of pairs) {
             getViteMappedImportAssets(elementCreatorScenario, contentsLoaderFile, contentsDirectComponentSelectors),
         );
         const categoryBranches = {
+            charts: ["progress", "monitor", "charts"],
             contents: ["cards", "collapse", "windows", "table", "messages", "breadcrumb"],
             tools: ["code", "dataType", "draggable", "effects"],
             fetch: ["form", "loading"],
@@ -429,11 +469,14 @@ for (const [name, rootId, focusedId] of pairs) {
             );
             assert.ok(loaderFile, `Could not locate the deferred ${categoryKey} RegistryLoader chunk.`);
             for (const branch of branches) {
-                logCategoryInteractionGraph(
+                const branchGraph = logCategoryInteractionGraph(
                     `${categoryKey}/${branch}`,
                     category.afterSettingsFiles,
                     getViteMappedImportAssets(elementCreatorScenario, loaderFile, [{type: "branch", key: branch}]),
                 );
+                if (categoryKey === "charts") {
+                    measuredGzipKiB.set(`deferred:element-creator-loaded-lazy:category-charts-${branch}-after-settings`, branchGraph.gzipBytes / 1024);
+                }
             }
         }
         const fetchCategory = categoryRequestFiles.get("fetch");
@@ -468,19 +511,19 @@ for (const [name, rootId, focusedId] of pairs) {
             if (graph.gzipBytes > largestV1InputComponentGraph.gzipBytes) largestV1InputComponentGraph = graph;
         }
         const v1MetadataGraph = measureRegistryGraph(fetchCategory.afterSettingsFiles);
-        measuredGzipKiB.set("deferred:element-creator-focused:category-fetch-inputs-v1-after-settings", v1MetadataGraph.gzipBytes / 1024);
-        measuredGzipKiB.set("deferred:element-creator-focused:category-fetch-inputs-v1-max-component-after-settings", largestV1InputComponentGraph.gzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:category-fetch-inputs-v1-after-settings", v1MetadataGraph.gzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:category-fetch-inputs-v1-max-component-after-settings", largestV1InputComponentGraph.gzipBytes / 1024);
         const jsonComponentFiles = [
             ...fetchCategory.afterSettingsFiles,
             ...getViteMappedImportAssets(elementCreatorScenario, fetchLoaderFile, [{type: "direct", key: "component_input_json"}]),
         ].filter((file) => !previousCategoryFiles.has(resolve(file)));
         const jsonComponentGraph = measureRegistryGraph([...new Set(jsonComponentFiles)]);
-        measuredGzipKiB.set("deferred:element-creator-focused:category-fetch-input-json-after-settings", jsonComponentGraph.gzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:category-fetch-input-json-after-settings", jsonComponentGraph.gzipBytes / 1024);
         const pageSettingFiles = readActionRuntime("PageSettingRuntime", "ComponentPageSetting");
         const cssSettingsFiles = readActionRuntime("CssSettingsRuntime", "ComponentStyles");
         const deleteConfirmFiles = readActionRuntime("DeleteConfirmRuntime", "ComponentWindowConfirm");
         const settingsPropertyFiles = readActionRuntime("SettingsPropertyComponents", "ComponentInput");
-        const initialNames = getInitialAssets(elementCreatorScenario).map((file) => basename(file));
+        const initialNames = initialFiles.map((file) => basename(file));
         for (const moduleName of ["ComponentPageSetting", "ComponentStyles", "ComponentWindowConfirm"]) {
             assert.ok(
                 !initialNames.some((file) => file.startsWith(`${moduleName}-`)),
@@ -489,12 +532,15 @@ for (const [name, rootId, focusedId] of pairs) {
         }
         const settingsModalFiles = [...new Set([...baseSettingsFiles, ...settingsWindowFiles])];
         const settingsPageFiles = [...new Set([...baseSettingsFiles, ...pageSettingFiles])];
+        const isComponentWindowAsset = (file) => basename(file).startsWith("window-") ||
+            basename(file).startsWith("ComponentWindow-") ||
+            readFileSync(file, "utf8").includes("ComponentWindow");
         assert.ok(
-            settingsModalFiles.some((file) => basename(file).startsWith("ComponentWindow-")),
+            settingsModalFiles.some(isComponentWindowAsset),
             "ElementCreator popup settings must include the deferred ComponentWindow runtime.",
         );
         assert.ok(
-            !settingsPageFiles.some((file) => basename(file).startsWith("ComponentWindow-")),
+            !settingsPageFiles.some(isComponentWindowAsset),
             "ElementCreator page settings must keep the popup ComponentWindow runtime out of their request graph.",
         );
         assert.ok(
@@ -517,33 +563,34 @@ for (const [name, rootId, focusedId] of pairs) {
         for (const [action, files] of deferredActionGraphs) {
             const rawBytes = files.reduce((total, file) => total + statSync(file).size, 0);
             const gzipBytes = files.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-            measuredGzipKiB.set(`deferred:element-creator-focused:${action}`, gzipBytes / 1024);
+            measuredGzipKiB.set(`deferred:element-creator-loaded-lazy:${action}`, gzipBytes / 1024);
             console.log(`  ElementCreator ${action} request graph: ${files.length} files, ${format(rawBytes)} raw / ${format(gzipBytes)} gzip`);
         }
         const colorFiles = getDeferredAssetsFromFiles(
             elementCreatorScenario,
             settingsPropertyFiles,
             "componentInputColor",
-            settingsPropertyFiles,
+            [...elementCreatorFiles, ...settingsPropertyFiles],
             true,
         );
-        const checkboxFiles = getDeferredAssetsFromRuntimeChunk(
+        const checkboxFiles = getDeferredAssets(
             elementCreatorScenario,
-            initialFiles,
             "ComponentInputCheckBox",
-            [...settingsPropertyFiles, ...colorFiles],
+            true,
+            elementCreatorFiles,
+            [...elementCreatorFiles, ...settingsPropertyFiles, ...colorFiles],
         );
         const colorRawBytes = colorFiles.reduce((total, file) => total + statSync(file).size, 0);
         const colorGzipBytes = colorFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:element-creator-focused:settings-color", colorGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:settings-color", colorGzipBytes / 1024);
         console.log(`  ElementCreator settings-color request graph: ${colorFiles.length} files, ${format(colorRawBytes)} raw / ${format(colorGzipBytes)} gzip`);
         const checkboxRawBytes = checkboxFiles.reduce((total, file) => total + statSync(file).size, 0);
         const checkboxGzipBytes = checkboxFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:element-creator-focused:settings-checkbox", checkboxGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:settings-checkbox", checkboxGzipBytes / 1024);
         console.log(`  ElementCreator settings-checkbox request graph after base and Color: ${checkboxFiles.length} files, ${format(checkboxRawBytes)} raw / ${format(checkboxGzipBytes)} gzip`);
-        const editRuntimeImport = getDynamicImportSpecifier(elementCreatorScenario, "EditRuntime");
-        const editRuntimeFiles = getDeferredAssets(elementCreatorScenario, basename(editRuntimeImport), false);
-        const optionsFiles = getDeferredAssetsFromFiles(elementCreatorScenario, editRuntimeFiles, "OptionsRuntime", editRuntimeFiles);
+        const editRuntimeImport = getDynamicImportSpecifier(elementCreatorScenario, "EditRuntime", elementCreatorFiles);
+        const editRuntimeFiles = getDeferredAssets(elementCreatorScenario, basename(editRuntimeImport), false, elementCreatorFiles, elementCreatorFiles);
+        const optionsFiles = getDeferredAssetsFromFiles(elementCreatorScenario, editRuntimeFiles, "OptionsRuntime", [...elementCreatorFiles, ...editRuntimeFiles]);
         assert.ok(
             optionsFiles.some((file) => readFileSync(file, "utf8").includes("ComponentMenuMore")),
             "ElementCreator must load the floating action menu through its deferred options runtime.",
@@ -554,11 +601,11 @@ for (const [name, rootId, focusedId] of pairs) {
         );
         const optionsRawBytes = optionsFiles.reduce((total, file) => total + statSync(file).size, 0);
         const optionsGzipBytes = optionsFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:element-creator-focused:options-menu", optionsGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:element-creator-loaded-lazy:options-menu", optionsGzipBytes / 1024);
         console.log(`  ElementCreator hover/focus menu chunks: ${optionsFiles.length} files, ${format(optionsRawBytes)} raw / ${format(optionsGzipBytes)} gzip`);
     }
     if (name === "Button via lazy subpath") {
-        const lazyScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const lazyScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
         const deferredFiles = getLazyComponentAssets(lazyScenario, "button");
         const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
         const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
@@ -566,7 +613,7 @@ for (const [name, rootId, focusedId] of pairs) {
         console.log(`  Lazy-subpath Button chunk graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
     }
     if (name === "ElementCreator lazy") {
-        const lazyScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const lazyScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
         const deferredFiles = getDeferredAssets(lazyScenario, "element-creator");
         const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
         const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
@@ -574,7 +621,7 @@ for (const [name, rootId, focusedId] of pairs) {
         console.log(`  ElementCreator on-demand chunks: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
     }
     if (name === "Mixed consumer: Button + lazy ElementCreator") {
-        const mixedScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const mixedScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
         const initialFiles = getInitialAssets(mixedScenario);
         const deferredFiles = getLazyComponentAssets(mixedScenario, "element-creator");
         const hasElementCreatorImplementation = (file) =>
@@ -594,8 +641,11 @@ for (const [name, rootId, focusedId] of pairs) {
         console.log(`  ElementCreator requested chunk graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
     }
     if (name === "TableResponsible") {
-        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
-        const initialFiles = getInitialAssets(tableScenario);
+        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const initialFiles = [
+            ...getInitialAssets(tableScenario),
+            ...getLazyComponentAssets(tableScenario, "table-responsible"),
+        ];
         const initialNames = initialFiles.map((file) => basename(file));
         assert.ok(
             !initialNames.some((file) => file.startsWith("CardsRuntime-")),
@@ -605,44 +655,57 @@ for (const [name, rootId, focusedId] of pairs) {
             !initialFiles.some((file) => readFileSync(file, "utf8").includes("componentInputListSelector")),
             "TableResponsible with the column selector disabled must keep selector code out of the initial JS graph.",
         );
-        const cardFiles = getDeferredAssets(tableScenario, "CardsRuntime");
+        const cardFiles = getDeferredAssets(tableScenario, "CardsRuntime", false, initialFiles, initialFiles);
         assert.ok(
             cardFiles.some((file) => basename(file).startsWith("CardsRuntime-")),
             "Switching TableResponsible to cards must load its deferred card runtime.",
         );
         const cardRawBytes = cardFiles.reduce((total, file) => total + statSync(file).size, 0);
         const cardGzipBytes = cardFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:table-responsible-focused:cards", cardGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:table-responsible-lazy:cards", cardGzipBytes / 1024);
         console.log(`  Cards on-demand graph: ${cardFiles.length} files, ${format(cardRawBytes)} raw / ${format(cardGzipBytes)} gzip`);
         console.log("  TableResponsible build-graph check passed: card support stays out of table mode and loads on demand.");
     }
     if (name === "Table") {
-        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
-        const initialFiles = getInitialAssets(tableScenario);
+        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const initialFiles = [
+            ...getInitialAssets(tableScenario),
+            ...getLazyComponentAssets(tableScenario, "table"),
+        ];
         const initialNames = initialFiles.map((file) => basename(file));
         assert.ok(
             !initialFiles.some((file) => readFileSync(file, "utf8").includes("componentInputListSelector")),
             "Table must keep column selector support out of its initial JS graph.",
         );
-        const selectorFiles = getDeferredAssets(tableScenario, "ComponentInputListSelector", true);
+        const selectorFiles = getDeferredAssets(tableScenario, "ComponentInputListSelector", true, initialFiles, initialFiles);
         assert.ok(
             selectorFiles.some((file) => readFileSync(file, "utf8").includes("componentInputListSelector")),
             "Enabling the Table column selector must load its deferred runtime.",
         );
         const selectorRawBytes = selectorFiles.reduce((total, file) => total + statSync(file).size, 0);
         const selectorGzipBytes = selectorFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:table-focused:column-selector", selectorGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:table-lazy:column-selector", selectorGzipBytes / 1024);
         console.log(`  Column selector on-demand graph: ${selectorFiles.length} files, ${format(selectorRawBytes)} raw / ${format(selectorGzipBytes)} gzip`);
         console.log("  Table build-graph check passed: column selector stays out of initial JS and is available when enabled.");
     }
     if (name === "Table via lazy category API") {
-        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const tableScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
         const initialFiles = getInitialAssets(tableScenario);
         assert.ok(
             !initialFiles.some((file) => basename(file).startsWith("ComponentTable-")),
             "The lazy category facade must keep the Table implementation out of the initial JS graph.",
         );
-        const deferredFiles = getDeferredAssets(tableScenario, "table", false);
+        const tableEntry = getNamedDynamicImport(tableScenario, "table");
+        assert.ok(tableEntry, "The lazy category facade must expose an exact Table loader.");
+        const entry = getEntryAsset(tableScenario);
+        const tableGraph = new Set();
+        visitStaticDependencies(tableEntry, entry.htmlFile, entry.outputDir, tableGraph);
+        const initialFileSet = new Set(initialFiles.map((file) => resolve(file)));
+        const deferredFiles = [...tableGraph].filter((file) => !initialFileSet.has(resolve(file)));
+        assert.ok(
+            !deferredFiles.some((file) => basename(file).toLowerCase().includes("table-responsible")),
+            "The Table budget must not count the sibling TableResponsible loader unless it is a static Table dependency.",
+        );
         assert.ok(deferredFiles.length > 0, "Calling the lazy category Table loader must reach a deferred Table graph.");
         const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
         const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
@@ -650,8 +713,8 @@ for (const [name, rootId, focusedId] of pairs) {
         console.log(`  Lazy category Table deferred graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
         console.log("  Lazy category build-graph check passed: the facade has no static category/component imports and Table is deferred.");
     }
-    if (name === "Lazy FileApplication icon") {
-        const iconScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+    if (name.startsWith("Lazy FileApplication icon")) {
+        const iconScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
         const initialFiles = getInitialAssets(iconScenario);
         assert.ok(
             !initialFiles.some((file) => basename(file).startsWith("fileApplication-")),
@@ -659,23 +722,85 @@ for (const [name, rootId, focusedId] of pairs) {
         );
         const deferredFiles = getDeferredAssets(iconScenario, "fileApplication", false);
         assert.ok(deferredFiles.length > 0, "Loading FileApplication from the lazy icon facade must reach a deferred graph.");
-        assert.ok(
-            deferredFiles.some((file) => basename(file).startsWith("fileApplication-")),
-            "The FileApplication request must include its own icon definition chunk.",
-        );
-        assert.ok(
-            !deferredFiles.some((file) => basename(file).startsWith("fileReload-")),
-            "The FileApplication request must not include the unrelated FileReload icon definition.",
-        );
+        const fileApplicationEntry = getNamedDynamicImport(iconScenario, "fileApplication");
+        const fileReloadEntry = getNamedDynamicImport(iconScenario, "fileReload");
+        assert.ok(fileApplicationEntry && deferredFiles.includes(fileApplicationEntry), "The FileApplication request must include its own icon definition entry.");
+        assert.ok(fileReloadEntry && !deferredFiles.includes(fileReloadEntry), "The FileApplication request must not include the unrelated FileReload icon definition entry.");
         const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
         const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:lazy-icons-on-demand:file-application", deferredGzipBytes / 1024);
+        measuredGzipKiB.set(`deferred:${lazyId}:file-application`, deferredGzipBytes / 1024);
         console.log("  FileApplication icon request graph: " + deferredFiles.length + " files, " + format(deferredRawBytes) + " raw / " + format(deferredGzipBytes) + " gzip");
         console.log("  Lazy icon consumer build-graph check passed: its definition is deferred and unrelated FileReload stays unloaded.");
     }
+    if (name === "InputListSelector + lazy Framework icon") {
+        const selectorScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const initialFiles = getInitialAssets(selectorScenario);
+        const iconEntry = getNamedDynamicImport(selectorScenario, "inputSelectColumn");
+        const unrelatedIconEntry = getNamedDynamicImport(selectorScenario, "fileApplication");
+        assert.ok(iconEntry, "The unified lazy Framework must expose the InputSelectColumn definition as a named request.");
+        assert.ok(!initialFiles.includes(iconEntry), "InputSelectColumn must remain outside the initial consumer graph.");
+        const deferredFiles = getDeferredAssets(selectorScenario, "inputSelectColumn", false);
+        assert.ok(deferredFiles.includes(iconEntry), "Loading InputSelectColumn must request its own icon definition.");
+        assert.ok(!unrelatedIconEntry || !deferredFiles.includes(unrelatedIconEntry), "Loading InputSelectColumn must not request the unrelated FileApplication icon.");
+        const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
+        const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
+        measuredGzipKiB.set("deferred:input-list-selector-lazy-icon:input-select-column", deferredGzipBytes / 1024);
+        console.log(`  InputSelectColumn request graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
+        console.log("  InputListSelector lazy icon check passed: the definition stays deferred and unrelated icons stay unloaded.");
+    }
+    if (name === "InputListSelector + lazy icon-only facade") {
+        const selectorScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const initialFiles = getInitialAssets(selectorScenario);
+        const iconEntry = getNamedDynamicImport(selectorScenario, "inputSelectColumn");
+        const unrelatedIconEntry = getNamedDynamicImport(selectorScenario, "fileApplication");
+        assert.ok(iconEntry, "The lazy icon-only facade must expose InputSelectColumn as a named request.");
+        assert.ok(!initialFiles.includes(iconEntry), "InputSelectColumn must remain outside the icon-only initial graph.");
+        assert.ok(!initialFiles.some((file) => /lazy\/framework|lazy-framework/i.test(file)), "The UI + Icons unified Framework facade must not enter the icon-only graph.");
+        const deferredFiles = getDeferredAssets(selectorScenario, "inputSelectColumn", false);
+        assert.ok(deferredFiles.includes(iconEntry), "Loading InputSelectColumn must request its own icon definition.");
+        assert.ok(!unrelatedIconEntry || !deferredFiles.includes(unrelatedIconEntry), "Loading InputSelectColumn must not request the unrelated FileApplication icon.");
+        const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
+        const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
+        measuredGzipKiB.set(`deferred:${lazyId}:input-select-column`, deferredGzipBytes / 1024);
+        console.log(`  InputSelectColumn icon-only request graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip`);
+        console.log("  InputListSelector icon-only lazy check passed: the request stays deferred and does not include UI facade or unrelated icons.");
+    }
+    if (name === "InputListSelector + direct dynamic icon subpath") {
+        const selectorScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const initialFiles = getInitialAssets(selectorScenario);
+        const initialNames = initialFiles.map((file) => basename(file));
+        assert.ok(
+            !initialNames.some((file) => file.startsWith("inputSelectColumn-")),
+            "The direct InputSelectColumn definition must stay outside the initial graph.",
+        );
+        const initialText = initialFiles.map((file) => readFileSync(file, "utf8")).join("\n");
+        assert.ok(!initialText.includes("loadLazyIcon"), "The direct icon subpath must not pull in the lazy icon facade.");
+        const importSpecifier = getDynamicImportSpecifier(selectorScenario, "inputSelectColumn");
+        const deferredFiles = getDeferredAssets(selectorScenario, basename(importSpecifier), false);
+        const entry = getEntryAsset(selectorScenario);
+        const normalizedSpecifier = importSpecifier.split("?", 1)[0];
+        const iconEntry = normalizedSpecifier.startsWith("/")
+            ? getAssetPath(normalizedSpecifier, entry.htmlFile, entry.outputDir)
+            : resolve(dirname(entry.entryFile), normalizedSpecifier);
+        assert.ok(deferredFiles.includes(iconEntry), "Clicking the icon action must reach the direct public subpath entry.");
+        assert.ok(
+            !deferredFiles.some((file) => basename(file).startsWith("fileApplication-")),
+            "The direct InputSelectColumn request must not include the unrelated FileApplication icon.",
+        );
+        const deferredRawBytes = deferredFiles.reduce((total, file) => total + statSync(file).size, 0);
+        const deferredGzipBytes = deferredFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
+        measuredGzipKiB.set(`deferred:${lazyId}:input-select-column`, deferredGzipBytes / 1024);
+        const facadeGzipBytes = measuredGzipKiB.get("deferred:input-list-selector-lazy-icons-only:input-select-column") * 1024;
+        assert.ok(deferredGzipBytes < facadeGzipBytes, "The direct icon subpath should defer a smaller request graph than the lazy icon-only facade.");
+        console.log(`  Direct InputSelectColumn request graph: ${deferredFiles.length} files, ${format(deferredRawBytes)} raw / ${format(deferredGzipBytes)} gzip (vs ${format(facadeGzipBytes)} facade graph)`);
+        console.log("  InputListSelector direct icon check passed: the facade and selected icon stay out of initial JS; only the requested subpath is deferred.");
+    }
     if (name === "JsonTree") {
-        const treeScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
-        const initialFiles = getInitialAssets(treeScenario);
+        const treeScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const initialFiles = [
+            ...getInitialAssets(treeScenario),
+            ...getLazyComponentAssets(treeScenario, "json-tree"),
+        ];
         const initialText = initialFiles.map((file) => readFileSync(file, "utf8")).join("\n");
         assert.ok(
             !/\bInputSimpleTypes\s*:/.test(initialText),
@@ -685,8 +810,8 @@ for (const [name, rootId, focusedId] of pairs) {
             !/\bMenuMoreOrientation\s*:/.test(initialText),
             "JsonTree must keep the optional toolbar menu out of its initial JS graph.",
         );
-        const searchFiles = getDeferredAssets(treeScenario, "InputSimpleTypes", true);
-        const menuFiles = getDeferredAssets(treeScenario, "MenuMoreOrientation", true);
+        const searchFiles = getDeferredAssets(treeScenario, "InputSimpleTypes", true, initialFiles, initialFiles);
+        const menuFiles = getDeferredAssets(treeScenario, "MenuMoreOrientation", true, initialFiles, initialFiles);
         assert.ok(searchFiles.length > 0, "JsonTree toolbar loading must include the deferred search control.");
         assert.ok(menuFiles.length > 0, "JsonTree toolbar loading must include the deferred menu control.");
         assert.ok(
@@ -700,58 +825,60 @@ for (const [name, rootId, focusedId] of pairs) {
         const toolbarFiles = [...new Set([...searchFiles, ...menuFiles])];
         const toolbarRawBytes = toolbarFiles.reduce((total, file) => total + statSync(file).size, 0);
         const toolbarGzipBytes = toolbarFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:json-tree-focused:toolbar", toolbarGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:json-tree-lazy:toolbar", toolbarGzipBytes / 1024);
         console.log(`  JsonTree toolbar on-demand graph: ${toolbarFiles.length} files, ${format(toolbarRawBytes)} raw / ${format(toolbarGzipBytes)} gzip`);
         console.log("  JsonTree build-graph check passed: optional toolbar controls stay out of initial JS and load on demand.");
     }
     if (name === "InputListSelector") {
-        const selectorScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
+        const selectorScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
         const initialNames = getInitialAssets(selectorScenario).map((file) => basename(file));
         assert.ok(
             !initialNames.some((file) => file.startsWith("OptionsRuntime-")),
             "InputListSelector must keep its checkbox option runtime outside the initial JS graph.",
         );
-        const optionFiles = getDeferredAssets(selectorScenario, "OptionsRuntime");
+        const selectorFiles = getLazyComponentAssets(selectorScenario, "input-list-selector");
+        const optionFiles = getDeferredAssetsFromFiles(selectorScenario, selectorFiles, "OptionsRuntime", selectorFiles);
         assert.ok(
             optionFiles.some((file) => basename(file).startsWith("OptionsRuntime-")),
             "Opening InputListSelector must load its deferred checkbox option runtime.",
         );
         const optionRawBytes = optionFiles.reduce((total, file) => total + statSync(file).size, 0);
         const optionGzipBytes = optionFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:input-list-selector-focused:options", optionGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:input-list-selector-lazy:options", optionGzipBytes / 1024);
         console.log(`  Checkbox options on-demand graph: ${optionFiles.length} files, ${format(optionRawBytes)} raw / ${format(optionGzipBytes)} gzip`);
-        const labelFiles = getDeferredAssets(selectorScenario, "componentLabel", true);
+        const labelFiles = getDeferredAssetsFromFiles(selectorScenario, selectorFiles, "componentLabel", selectorFiles, true);
         assert.ok(labelFiles.length > 0, "InputListSelector label support must have a deferred runtime graph.");
         const labelRawBytes = labelFiles.reduce((total, file) => total + statSync(file).size, 0);
         const labelGzipBytes = labelFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:input-list-selector-focused:label", labelGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:input-list-selector-lazy:label", labelGzipBytes / 1024);
         console.log(`  Label on-demand graph: ${labelFiles.length} files, ${format(labelRawBytes)} raw / ${format(labelGzipBytes)} gzip`);
         console.log("  InputListSelector build-graph check passed: checkbox options stay out of initial JS and load on demand.");
     }
     if (name === "CustomForm") {
-        const editScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
-        const allReachableFiles = getDeferredAssets(editScenario);
+        const editScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const customFormFiles = getLazyComponentAssets(editScenario, "custom-form");
+        const allReachableFiles = getDeferredAssets(editScenario, "", false, customFormFiles, customFormFiles);
         const allReachableRawBytes = allReachableFiles.reduce((total, file) => total + statSync(file).size, 0);
         const allReachableGzipBytes = allReachableFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
         console.log(`  CustomForm all-mode reachable chunks: ${allReachableFiles.length} files, ${format(allReachableRawBytes)} raw / ${format(allReachableGzipBytes)} gzip (capability inventory across interactions, not one request).`);
-        const editorImport = getDynamicImportSpecifier(editScenario, "EditRuntime");
-        const editorFiles = getDeferredAssets(editScenario, basename(editorImport), false);
+        const editorImport = getDynamicImportSpecifier(editScenario, "EditRuntime", customFormFiles);
+        const editorFiles = getDeferredAssets(editScenario, basename(editorImport), false, customFormFiles, customFormFiles);
         const layoutCreatorEditFiles = getDeferredAssetsFromFiles(
             editScenario,
             editorFiles,
             "ElementCreator settings components have not been loaded.",
-            editorFiles,
+            [...customFormFiles, ...editorFiles],
             true,
         );
         const editorRequestFiles = [...new Set([...editorFiles, ...layoutCreatorEditFiles])];
         const editorRawBytes = editorRequestFiles.reduce((total, file) => total + statSync(file).size, 0);
         const editorGzipBytes = editorRequestFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:custom-form-focused:layout-creator", editorGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:custom-form-lazy:layout-creator", editorGzipBytes / 1024);
         assert.ok(
             layoutCreatorEditFiles.length > 0,
             "CustomForm EDIT must include the deferred ElementCreator edit runtime when measuring its active editor graph.",
         );
-        const editInitialFiles = new Set(getInitialAssets(editScenario).map((file) => resolve(file)));
+        const editInitialFiles = new Set([...getInitialAssets(editScenario), ...customFormFiles].map((file) => resolve(file)));
         const editInitialNames = [...editInitialFiles].map((file) => basename(file));
         for (const moduleName of ["ComponentForm", "ComponentCollapseLine", "ComponentInput", "ComponentInputSelectOption", "ComponentSelectCustomSimple", "ComponentButton", "ComponentLabel"]) {
             assert.ok(
@@ -766,21 +893,24 @@ for (const [name, rootId, focusedId] of pairs) {
         console.log("  CustomForm EDIT build-graph check passed: LayoutCreator implementation stays outside the initial JS graph.");
     }
     if (name === "CustomForm RUN") {
-        const runScenario = manifest.scenarios.find((scenario) => scenario.id === focusedId);
-        const initialFiles = getInitialAssets(runScenario);
-        const initialNames = initialFiles.map((file) => basename(file));
+        const runScenario = manifest.scenarios.find((scenario) => scenario.id === lazyId);
+        const customFormFiles = [
+            ...getInitialAssets(runScenario),
+            ...getLazyComponentAssets(runScenario, "custom-form"),
+        ];
+        const initialNames = customFormFiles.map((file) => basename(file));
         for (const moduleName of ["ComponentLayoutCreator", "ComponentForm", "ComponentCollapseLine", "ComponentInput", "ComponentInputSelectOption", "ComponentSelectCustomSimple", "ComponentButton", "ComponentLabel", "ComponentInputDescription", "ComponentInputCheckBox", "ComponentInputRadioBox", "ComponentInputListSelector"]) {
             assert.ok(
                 !initialNames.some((file) => file.startsWith(`${moduleName}-`)),
                 `CustomForm RUN must not include optional ${moduleName} code in its initial JS graph.`,
             );
         }
-        const runEntry = readFileSync(join(projectRoot, "src/custom-form-run-focused.ts"), "utf8");
+        const runEntry = readFileSync(join(projectRoot, "src/custom-form-run-lazy.ts"), "utf8");
         const configuredTypes = [...runEntry.matchAll(/\btype:\s*["'](INPUT|TEXTAREA|CHECKBOX|RADIO|SELECT)["']/g)]
             .map((match) => match[1]);
         assert.ok(configuredTypes.length > 0, "CustomForm RUN consumer fixture must declare at least one field type.");
-        const runImport = getDynamicImportSpecifier(runScenario, "RunRuntime");
-        const deferredFiles = new Set(getDeferredAssets(runScenario, basename(runImport), false));
+        const runImport = getDynamicImportSpecifier(runScenario, "RunRuntime", customFormFiles);
+        const deferredFiles = new Set(getDeferredAssets(runScenario, basename(runImport), false, customFormFiles, customFormFiles));
         const optionalFieldModules = {
             TEXTAREA: "ComponentInputDescription",
             CHECKBOX: "ComponentInputCheckBox",
@@ -790,8 +920,14 @@ for (const [name, rootId, focusedId] of pairs) {
         for (const fieldType of new Set(configuredTypes)) {
             const runtimeKey = optionalFieldModules[fieldType];
             if (!runtimeKey) continue;
-            const importSpecifier = getFieldLoaderImportSpecifier(runScenario, runtimeKey);
-            const requestedFiles = getDeferredAssets(runScenario, basename(importSpecifier), false);
+            const importSpecifier = getFieldLoaderImportSpecifier(runScenario, runtimeKey, customFormFiles);
+            const requestedFiles = getDeferredAssets(
+                runScenario,
+                basename(importSpecifier),
+                false,
+                customFormFiles,
+                [...customFormFiles, ...deferredFiles],
+            );
             assert.ok(requestedFiles.length > 0, `CustomForm RUN must have a deferred graph for configured ${fieldType} fields.`);
             requestedFiles.forEach((file) => deferredFiles.add(file));
         }
@@ -799,17 +935,18 @@ for (const [name, rootId, focusedId] of pairs) {
         assert.ok(fieldFiles.length > 0, "CustomForm RUN must have a deferred base runtime graph.");
         const fieldRawBytes = fieldFiles.reduce((total, file) => total + statSync(file).size, 0);
         const fieldGzipBytes = fieldFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
-        measuredGzipKiB.set("deferred:custom-form-run-focused:field-controls", fieldGzipBytes / 1024);
+        measuredGzipKiB.set("deferred:custom-form-run-lazy:field-controls", fieldGzipBytes / 1024);
         console.log(`  RUN requested graph for configured [${[...new Set(configuredTypes)].join(", ")}]: ${fieldFiles.length} files, ${format(fieldRawBytes)} raw / ${format(fieldGzipBytes)} gzip.`);
         console.log("  CustomForm RUN build-graph check passed: only the base runtime and configured field controls are included in the requested graph; LayoutCreator stays out of initial JS.");
     }
 }
 
 if (checkBudget) {
+    const isTargetedRun = pairs.length < allPairs.length;
     const entries = [
         ...Object.entries(bundleBudget.initialGzipKiB).map(([id, limit]) => [`initial:${id}`, limit]),
         ...Object.entries(bundleBudget.deferredGzipKiB).map(([id, limit]) => [`deferred:${id}`, limit]),
-    ];
+    ].filter(([key]) => !isTargetedRun || measuredGzipKiB.has(key));
     const failures = [];
     for (const [key, limit] of entries) {
         const measured = measuredGzipKiB.get(key);

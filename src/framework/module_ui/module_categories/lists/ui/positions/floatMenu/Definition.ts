@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentFloatMenu} from "../../../../../module_components/lists/componentFloatMenu/ComponentFloatMenu";
+import {Definition as ComponentFloatMenuDefinition} from "../../../../../module_components/lists/componentFloatMenu/Definition";
+import type {PropsType as ComponentFloatMenuPropsType} from "../../../../../module_components/lists/componentFloatMenu/Props";
+import type {MethodsConfigType as ComponentFloatMenuMethodsConfigType} from "../../../../../module_components/lists/componentFloatMenu/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Positions.FloatMenu.info  // → ComponentDefinition
  */
 export const FloatMenu = CreateCategoryComponent<
-    UIComponents.Lists.ComponentFloatMenu.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentFloatMenu.PropsType,
-    UIComponents.Lists.ComponentFloatMenu.MethodsConfigType<any>
+    ComponentFloatMenu,
+    ComponentStructurePropsType &
+    ComponentFloatMenuPropsType,
+    ComponentFloatMenuMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentFloatMenu.Definition,
-    UIComponents.Lists.ComponentFloatMenu.Component,
+    ComponentFloatMenuDefinition,
+    ComponentFloatMenu,
 );

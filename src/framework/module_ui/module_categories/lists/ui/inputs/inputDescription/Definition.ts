@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputDescription} from "../../../../../module_components/lists/componentInputDescription/ComponentInputDescription";
+import {Definition as ComponentInputDescriptionDefinition} from "../../../../../module_components/lists/componentInputDescription/Definition";
+import type {PropsType as ComponentInputDescriptionPropsType} from "../../../../../module_components/lists/componentInputDescription/Props";
+import type {MethodsConfigType as ComponentInputDescriptionMethodsConfigType} from "../../../../../module_components/lists/componentInputDescription/Methods";
 
 export const InputDescription = CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputDescription.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputDescription.PropsType,
-    UIComponents.Lists.ComponentInputDescription.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputDescription.Definition, UIComponents.Lists.ComponentInputDescription.Component);
+    ComponentInputDescription,
+    ComponentStructurePropsType & ComponentInputDescriptionPropsType,
+    ComponentInputDescriptionMethodsConfigType<any>
+>(ComponentInputDescriptionDefinition, ComponentInputDescription);

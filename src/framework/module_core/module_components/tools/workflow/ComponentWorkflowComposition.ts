@@ -33,7 +33,10 @@ export function With_ComponentWorkflowComposition<T>(
     const initialLength = workflowCompositionStack.length;
     workflowCompositionStack.push(...frames);
     try {
-        return render();
+        const ownerWorkflow = [...frames].reverse().find((frame) => frame.workflow)?.workflow;
+        return ownerWorkflow
+            ? CoreEvent.withDispatcher(CoreEvent.getDispatcherFor(ownerWorkflow), render)
+            : render();
     } finally {
         workflowCompositionStack.length = initialLength;
     }
@@ -193,7 +196,7 @@ function getComponentChildrenBranch(parent: TStepRef, create: boolean): TStepRef
     }
     if (!create) return null;
 
-    const branch = CoreEvent.Step({});
+    const branch = CoreEvent.withDispatcher(CoreEvent.getDispatcherFor(parent), () => CoreEvent.Step({}));
     Set_ComponentWorkflowMetadata(branch, {kind: "children"});
     CoreEvent.SubEvent(parent, COMPONENT_WORKFLOW_CHILDREN_KEY, branch);
     return branch;

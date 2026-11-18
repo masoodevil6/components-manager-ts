@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentRecyclerView} from "../../../../../module_components/lists/componentRecyclerView/ComponentRecyclerView";
+import {Definition as ComponentRecyclerViewDefinition} from "../../../../../module_components/lists/componentRecyclerView/Definition";
+import type {PropsType as ComponentRecyclerViewPropsType} from "../../../../../module_components/lists/componentRecyclerView/Props";
+import type {MethodsConfigType as ComponentRecyclerViewMethodsConfigType} from "../../../../../module_components/lists/componentRecyclerView/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.RecyclerView.info  // → ComponentDefinition
  */
 export const RecyclerView = CreateCategoryComponent<
-    UIComponents.Lists.ComponentRecyclerView.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentRecyclerView.PropsType,
-    UIComponents.Lists.ComponentRecyclerView.MethodsConfigType<any>
+    ComponentRecyclerView,
+    ComponentStructurePropsType &
+    ComponentRecyclerViewPropsType,
+    ComponentRecyclerViewMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentRecyclerView.Definition,
-    UIComponents.Lists.ComponentRecyclerView.Component,
+    ComponentRecyclerViewDefinition,
+    ComponentRecyclerView,
 );

@@ -1,0 +1,243 @@
+# Label (`componentLabel`)
+
+برچسب قابل‌تنظیم برای فیلدهای فرم، با اتصال اختیاری به عنصر HTML از طریق `prop_labelFor`، tooltip و منوی گروه‌های قابل انتخاب.
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| Component ID | `component_label` |
+| نام | `componentLabel` |
+| نسخهٔ تعریف | `v1.0.0` |
+| Slug | `label` |
+| ورودی lazy | `component-manager/lazy/framework` |
+| مسیر فعلی در facade | `Framework.UI.Category.UI.Simples.Label` |
+| روش بارگذاری | `load()` |
+
+```json
+{
+  "componentId": "component_label",
+  "name": "componentLabel",
+  "version": "v1.0.0",
+  "slug": "label",
+  "consumerEntryPoint": "component-manager/lazy/framework",
+  "consumerAccessPath": "Framework.UI.Category.UI.Simples.Label",
+  "loadMethod": "load",
+  "methods": ["CLICK", "CHANGE_GROUP", "SELECT_MENU_ITEM"]
+}
+```
+
+## دسته‌بندی
+
+**کامپوننت‌های دریافت داده → ورودی‌ها → ساده**  
+`fetch → inputs → simple`
+
+شناسه‌های دسته‌بندی: `fetch → inputs → simple`. مسیر facade در lazy API جداست و در خلاصه آمده است.
+
+## استفادهٔ پایه با lazy loading
+
+برای اتصال label به فیلد فرم، مقدار `prop_labelFor` را با `id` عنصر هدف برابر کنید:
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountEmailLabel() {
+  const createLabel = await Framework.UI.Category.UI.Simples.Label.load();
+  const root = document.createElement("div");
+  const input = document.createElement("input");
+  input.id = "email-field";
+  input.className = "form-control";
+
+  const label = createLabel({
+    prop_labelTitle: "Email",
+    prop_labelFor: input.id
+  });
+
+  root.append(label.getElement(), input);
+  document.querySelector<HTMLElement>("#app")!.append(root);
+}
+
+void mountEmailLabel();
+```
+
+## رویدادها
+
+| Method | زمان اجرا | اطلاعات callback |
+|---|---|---|
+| `CLICK` | کلیک روی label | `componentArgs.FOR`: مقدار `prop_labelFor`؛ `dataArgs.IS_DISABLE`: مقدار boolean فعلی callback، در حال حاضر `false`. |
+| `CHANGE_GROUP` | انتخاب گروه دیگری از منو | `componentArgs.VALUE`: شناسهٔ گروه انتخاب‌شده؛ `dataArgs.GROUP`: شیء گروه انتخاب‌شده. |
+| `SELECT_MENU_ITEM` | انتخاب آیتم منو | `componentArgs.VALUE`: گروه انتخاب‌شده؛ `dataArgs.ITEM`: گروه انتخاب‌شده؛ `dataArgs.PARENT`: والد منو یا `null`. |
+
+برای این callbackها، آرگومان‌ها در پارامتر سوم (`componentArgs`) و پارامتر دوم (`dataArgs`) callback قابل‌دسترسی هستند:
+
+```ts
+const label = await Framework.UI.Category.UI.Simples.Label.load(
+  {prop_labelTitle: "Profile"},
+  {
+    CHANGE_GROUP: (_event, dataArgs, componentArgs) => {
+      console.log("Group changed", componentArgs?.VALUE, dataArgs?.GROUP);
+    },
+    SELECT_MENU_ITEM: (_event, dataArgs, componentArgs) => {
+      console.log("Menu item selected", componentArgs?.VALUE, dataArgs?.ITEM, dataArgs?.PARENT);
+    }
+  }
+);
+```
+
+## Propها
+
+### محتوا و گروه‌ها
+
+| Prop | نوع مصرف‌کننده | پیش‌فرض | کاربرد |
+|---|---|---:|---|
+| `prop_labelShow` | `boolean` | `true` | نمایش یا پنهان‌کردن محتوای label. |
+| `prop_labelTitle` | `string \| null` | `null` | عنوان label. |
+| `prop_labelFor` | `string \| null` | `null` | شناسهٔ عنصر HTML مرتبط؛ باید با `id` همان عنصر برابر باشد. |
+| `prop_labelGroups` | `LabelGroup[] \| null` | `null` | گروه‌های قابل انتخاب در منوی header؛ هر گروه `{id, title, action?}` دارد. |
+| `prop_labelGroupSelected` | `string \| null` | `null` | شناسهٔ گروه انتخاب‌شده. اگر groups موجود باشد و مقدار خالی بماند، اولین گروه انتخاب می‌شود. |
+
+### ظاهر label
+
+| Prop | نوع مصرف‌کننده | پیش‌فرض | کاربرد |
+|---|---|---:|---|
+| `prop_labelBackground` | `string \| null` | رنگ primary درجهٔ 1 | رنگ پس‌زمینهٔ label. |
+| `prop_labelColor` | `string \| null` | رنگ shan درجهٔ 1 | رنگ متن label. |
+| `prop_labelRadius` | `UtilConst.Sizes \| null` | `Medium` | اندازهٔ شعاع گوشه‌های label. |
+| `prop_labelMinWidth` | `string \| null` | `null` | حداقل عرض label. |
+| `prop_labelClass` | `string[]` | `[]` | کلاس‌های بخش label. |
+| `prop_labelStyle` | `Record<string, string>` | `{}` | styleهای inline بخش label. |
+| `prop_labelBorderTopLeftRadiusHas` | `boolean` | `true` | فعال‌بودن شعاع گوشهٔ بالا-چپ. |
+| `prop_labelBorderTopRightRadiusHas` | `boolean` | `true` | فعال‌بودن شعاع گوشهٔ بالا-راست. |
+| `prop_labelBorderBottomLeftRadiusHas` | `boolean` | `true` | فعال‌بودن شعاع گوشهٔ پایین-چپ. |
+| `prop_labelBorderBottomRightRadiusHas` | `boolean` | `true` | فعال‌بودن شعاع گوشهٔ پایین-راست. |
+
+### Tooltip
+
+| Prop | نوع مصرف‌کننده | پیش‌فرض | کاربرد |
+|---|---|---:|---|
+| `prop_labelTooltipIcon` | `IIconDefinition \| null` | آیکون هشدار پیش‌فرض | آیکون tooltip؛ می‌توان تعریف دیگری را با lazy icons بارگذاری و جایگزین کرد. |
+| `prop_labelTooltipDescription` | `string \| null` | `null` | متن توضیح tooltip؛ در نبود متن، tooltip محتوایی ندارد. |
+| `prop_labelTooltipBackground` | `string \| null` | رنگ secondary درجهٔ 1 | رنگ پس‌زمینهٔ tooltip. |
+| `prop_labelTooltipColor` | `string \| null` | رنگ secondary درجهٔ 1 | رنگ متن tooltip. |
+| `prop_labelTooltipPosition` | مقدار CSS اندازه | `2.5%` | فاصلهٔ افقی آیکون tooltip از لبهٔ label. |
+| `prop_labelTooltipDirection` | `"top" \| "bottom"` | `"bottom"` | جهت نمایش tooltip. |
+
+## مثال‌های ثبت‌شده برای Label
+
+### Default (`label_default`)
+
+این نمونه label را به input وصل می‌کند و آیکون tooltip را فقط هنگام نیاز بارگذاری می‌کند:
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountLabelDefault() {
+  const createLabel = await Framework.UI.Category.UI.Simples.Label.load();
+  const infoIcon = await Framework.Icons.StatusIsTrue.load();
+  const root = document.createElement("div");
+  root.className = "form-group";
+
+  const input = document.createElement("input");
+  input.id = "label-example-input";
+  input.className = "form-control";
+
+  const label = createLabel({
+    prop_labelTitle: "Email",
+    prop_labelFor: input.id,
+    prop_labelTooltipIcon: infoIcon,
+    prop_labelTooltipDescription: "More information about this field",
+    prop_labelTooltipPosition: "5%",
+    prop_labelTooltipDirection: "bottom"
+  });
+
+  root.append(label.getElement(), input);
+  document.querySelector<HTMLElement>("#app")!.append(root);
+}
+
+void mountLabelDefault();
+```
+
+### Clickable (`label_clickable`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountClickableLabel() {
+  const createLabel = await Framework.UI.Category.UI.Simples.Label.load();
+  const label = createLabel(
+    {
+      prop_labelTitle: "Clickable Label",
+      prop_labelTooltipDescription: "Click the label to trigger the CLICK callback",
+      prop_labelTooltipDirection: "bottom"
+    },
+    {
+      CLICK: (event, dataArgs, componentArgs) => {
+        console.log("clicked", dataArgs, componentArgs);
+      }
+    }
+  );
+
+  document.querySelector<HTMLElement>("#app")!.append(label.getElement());
+}
+
+void mountClickableLabel();
+```
+
+### With Menu More (`label_with_menu_more`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountLabelWithMenuMore() {
+  const createLabel = await Framework.UI.Category.UI.Simples.Label.load();
+  const root = document.createElement("div");
+  root.className = "form-group";
+
+  const input = document.createElement("input");
+  input.id = "label-menu-more-example-input";
+  input.className = "form-control";
+
+  const label = createLabel(
+    {
+      prop_labelTitle: "Profile",
+      prop_labelFor: input.id,
+      prop_labelTooltipDescription: "Additional information about this field",
+      prop_labelGroups: [
+        {id: "EDIT_PROFILE", title: "Edit profile", action: "edit-profile"},
+        {id: "VIEW_DETAILS", title: "View details", action: "view-details"}
+      ],
+      prop_labelGroupSelected: "EDIT_PROFILE"
+    },
+    {
+      CHANGE_GROUP: (_event, dataArgs, componentArgs) => {
+        console.log("Label group changed:", {
+          value: componentArgs?.VALUE,
+          group: dataArgs?.GROUP
+        });
+      },
+      SELECT_MENU_ITEM: (_event, dataArgs, componentArgs) => {
+        console.log("Label group selection:", {
+          value: componentArgs?.VALUE,
+          group: dataArgs?.ITEM,
+          parent: dataArgs?.PARENT
+        });
+      }
+    }
+  );
+
+  root.append(label.getElement(), input);
+  document.querySelector<HTMLElement>("#app")!.append(root);
+}
+
+void mountLabelWithMenuMore();
+```
+
+## منابع مصرف‌کننده
+
+- [راهنمای lazy framework](../../../../README.md#lazy-loading)
+- [راهنمای lazy icons](../../../../README.md#lazy-loading)
+- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md)

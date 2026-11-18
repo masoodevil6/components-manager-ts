@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentLoading} from "../../../../../module_components/lists/componentLoading/ComponentLoading";
+import {Definition as ComponentLoadingDefinition} from "../../../../../module_components/lists/componentLoading/Definition";
+import type {PropsType as ComponentLoadingPropsType} from "../../../../../module_components/lists/componentLoading/Props";
+import type {MethodsConfigType as ComponentLoadingMethodsConfigType} from "../../../../../module_components/lists/componentLoading/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Loading.info  // → ComponentDefinition
  */
 export const Loading = CreateCategoryComponent<
-    UIComponents.Lists.ComponentLoading.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentLoading.PropsType,
-    UIComponents.Lists.ComponentLoading.MethodsConfigType<any>
+    ComponentLoading,
+    ComponentStructurePropsType &
+    ComponentLoadingPropsType,
+    ComponentLoadingMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentLoading.Definition,
-    UIComponents.Lists.ComponentLoading.Component,
+    ComponentLoadingDefinition,
+    ComponentLoading,
 );

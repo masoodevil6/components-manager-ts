@@ -1,11 +1,15 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentEffectChange} from "../../../../../module_components/lists/componentEffectChange/ComponentEffectChange";
+import {Definition as ComponentEffectChangeDefinition} from "../../../../../module_components/lists/componentEffectChange/Definition";
+import type {PropsType as ComponentEffectChangePropsType} from "../../../../../module_components/lists/componentEffectChange/Props";
+import type {MethodsConfigType as ComponentEffectChangeMethodsConfigType} from "../../../../../module_components/lists/componentEffectChange/Methods";
 
 export const EffectChange = CreateCategoryComponent<
-    UIComponents.Lists.ComponentEffectChange.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentEffectChange.PropsType,
-    UIComponents.Lists.ComponentEffectChange.MethodsConfigType<UIComponents.Lists.ComponentEffectChange.Component>
+    ComponentEffectChange,
+    ComponentStructurePropsType & ComponentEffectChangePropsType,
+    ComponentEffectChangeMethodsConfigType<ComponentEffectChange>
 >(
-    UIComponents.Lists.ComponentEffectChange.Definition,
-    UIComponents.Lists.ComponentEffectChange.Component,
+    ComponentEffectChangeDefinition,
+    ComponentEffectChange,
 );

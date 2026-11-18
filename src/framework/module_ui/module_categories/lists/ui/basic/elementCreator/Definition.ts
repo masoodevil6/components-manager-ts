@@ -1,11 +1,14 @@
-import * as UIComponents from "@/ui_components";
+import {ComponentElementCreator} from "../../../../../module_components/lists/componentElementCreator/ComponentElementCreator";
+import {Definition as ComponentElementCreatorDefinition} from "../../../../../module_components/lists/componentElementCreator/Definition";
+import type {PropsType as ComponentElementCreatorPropsType} from "../../../../../module_components/lists/componentElementCreator/Props";
+import type {MethodsConfigType as ComponentElementCreatorMethodsConfigType} from "../../../../../module_components/lists/componentElementCreator/Methods";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 
 export const ElementCreator = CreateCategoryComponent<
-    UIComponents.Lists.ComponentElementCreator.Component,
-    UIComponents.Lists.ComponentElementCreator.PropsType,
-    UIComponents.Lists.ComponentElementCreator.MethodsConfigType<UIComponents.Lists.ComponentElementCreator.Component>
+    ComponentElementCreator,
+    ComponentElementCreatorPropsType,
+    ComponentElementCreatorMethodsConfigType<ComponentElementCreator>
 >(
-    UIComponents.Lists.ComponentElementCreator.Definition,
-    UIComponents.Lists.ComponentElementCreator.Component,
+    ComponentElementCreatorDefinition,
+    ComponentElementCreator,
 );

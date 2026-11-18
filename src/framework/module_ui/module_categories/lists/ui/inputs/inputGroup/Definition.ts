@@ -1,12 +1,16 @@
 import { CreateCategoryComponent } from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputGroup} from "../../../../../module_components/lists/componentInputGroup/ComponentInputGroup";
+import {Definition as ComponentInputGroupDefinition} from "../../../../../module_components/lists/componentInputGroup/Definition";
+import type {PropsType as ComponentInputGroupPropsType} from "../../../../../module_components/lists/componentInputGroup/Props";
+import type {MethodsConfigType as ComponentInputGroupMethodsConfigType} from "../../../../../module_components/lists/componentInputGroup/Methods";
 
 export const InputGroup = CreateCategoryComponent<
-  UIComponents.Lists.ComponentInputGroup.Component,
-  UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentInputGroup.PropsType,
-  UIComponents.Lists.ComponentInputGroup.MethodsConfigType<UIComponents.Lists.ComponentInputGroup.Component>
+  ComponentInputGroup,
+  ComponentStructurePropsType &
+    ComponentInputGroupPropsType,
+  ComponentInputGroupMethodsConfigType<ComponentInputGroup>
 >(
-  UIComponents.Lists.ComponentInputGroup.Definition,
-  UIComponents.Lists.ComponentInputGroup.Component,
+  ComponentInputGroupDefinition,
+  ComponentInputGroup,
 );

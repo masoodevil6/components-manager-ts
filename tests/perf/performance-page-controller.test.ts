@@ -164,11 +164,7 @@ describe("performance page controller", () => {
         expect([...scenario.options].map((option) => option.value)).toEqual(["json-tree-initial", "json-tree-search"]);
         scenario.value = "json-tree-search";
         const button = [...root.querySelectorAll("button")].find((item) => item.textContent === "Run component test")!;
-        const frame = root.querySelector("iframe")!;
-        const previewDocument = document.implementation.createHTMLDocument("Preview");
-        Object.defineProperty(frame, "contentDocument", {value: previewDocument});
         button.click();
-        frame.dispatchEvent(new Event("load"));
         await vi.waitFor(() => expect(root.querySelector("[data-component-test-result]")?.textContent).toContain("Measurement complete."), {timeout: 15000, interval: 50});
         const resultTable = root.querySelector("[data-component-test-table] component-table")!;
         expect(resultTable).not.toBeNull();
@@ -182,7 +178,7 @@ describe("performance page controller", () => {
             expect(gauge.querySelector("svg line")).not.toBeNull();
         });
         expect(root.textContent).toContain("Good target: under 100000 ms");
-        expect(frame.contentDocument?.body.textContent).toContain("item-42");
+        expect(root.querySelector("[data-component-preview]")?.textContent).toContain("item-42");
         expect(button.disabled).toBe(false);
         root.remove();
     }, 20000);
@@ -207,11 +203,7 @@ describe("performance page controller", () => {
         const dataset = root.querySelector('[aria-label="Dataset size"]') as HTMLSelectElement;
         expect([...dataset.options].map((option) => option.value)).toEqual(["5", "10", "20"]);
         const button = [...root.querySelectorAll("button")].find((item) => item.textContent === "Run component test")!;
-        const frame = root.querySelector("iframe")!;
-        const previewDocument = document.implementation.createHTMLDocument("Preview");
-        Object.defineProperty(frame, "contentDocument", {value: previewDocument});
         button.click();
-        frame.dispatchEvent(new Event("load"));
         await vi.waitFor(() => expect(root.querySelector("[data-component-test-result]")?.textContent).toContain("Measurement complete."), {timeout: 20000, interval: 50});
         const resultTable = root.querySelector("[data-component-test-table] component-table")!;
         const rows = [...resultTable.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
@@ -221,6 +213,7 @@ describe("performance page controller", () => {
         expect(rows.some(([name]) => name === "Operation median / p95")).toBe(true);
         expect(rows).toContainEqual(["Truncated", "Not applicable"]);
         expect(root.querySelectorAll("[data-component-result-gauges] component-chart-metric-gauge")).toHaveLength(3);
+        expect(root.querySelectorAll("[data-component-preview] input:not([type='hidden'])").length).toBeGreaterThanOrEqual(5);
         expect(button.disabled).toBe(false);
         root.remove();
     }, 30000);
@@ -244,11 +237,7 @@ describe("performance page controller", () => {
         const dataset = root.querySelector('[aria-label="Dataset size"]') as HTMLSelectElement;
         expect([...dataset.options].map((option) => option.value)).toEqual(["1", "5", "20"]);
         const button = [...root.querySelectorAll("button")].find((item) => item.textContent === "Run component test")!;
-        const frame = root.querySelector("iframe")!;
-        const previewDocument = document.implementation.createHTMLDocument("Preview");
-        Object.defineProperty(frame, "contentDocument", {value: previewDocument});
         button.click();
-        frame.dispatchEvent(new Event("load"));
         await vi.waitFor(() => expect(root.querySelector("[data-component-test-result]")?.textContent).toContain("Measurement complete."), {timeout: 20000, interval: 50});
         const resultTable = root.querySelector("[data-component-test-table] component-table")!;
         const rows = [...resultTable.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
@@ -261,6 +250,7 @@ describe("performance page controller", () => {
         expect(root.textContent).toContain("Good target: under 400 ms.");
         expect(root.textContent).toContain("Good target: under 150 ms.");
         expect(root.textContent).toContain("Good target: under 60 ms.");
+        expect(root.querySelectorAll("[data-component-preview] input:not([type='hidden'])").length).toBeGreaterThanOrEqual(1);
         expect(button.disabled).toBe(false);
         root.remove();
     }, 30000);
@@ -299,6 +289,11 @@ describe("performance page controller", () => {
     it("loads the selected page and displays timing data from the iframe", () => {
         vi.useFakeTimers();
         try {
+            const resourceEntries: any[] = [
+                {name: "http://localhost/assets/page.js", initiatorType: "script", transferSize: 2048, encodedBodySize: 1900},
+                {name: "http://localhost/assets/theme.css", initiatorType: "link", transferSize: 1024, encodedBodySize: 900},
+                {name: "http://localhost/assets/cached.svg", initiatorType: "img", transferSize: 0, encodedBodySize: 200},
+            ];
             const root = performancePage({metricProfiles: {
                 ready: {min: 0, max: 1000, bands: [{id: "fast", label: "Fast", from: 0, to: 500}, {id: "slow", label: "Slow", from: 500, to: 1000}]},
                 transfer: {min: 0, max: 10, bands: [{id: "tiny", label: "Tiny", from: 0, to: 10}]},
@@ -308,7 +303,7 @@ describe("performance page controller", () => {
                 location: {origin: window.location.origin, pathname: "/v2/icons"},
                 performance: {getEntriesByType: (type: string) => type === "navigation"
                     ? [{name: "http://localhost/v2/icons", domContentLoadedEventEnd: 125, loadEventEnd: 220, transferSize: 1024, encodedBodySize: 900}]
-                    : [{name: "http://localhost/assets/page.js", initiatorType: "script", transferSize: 2048, encodedBodySize: 1900}, {name: "http://localhost/assets/theme.css", initiatorType: "link", transferSize: 1024, encodedBodySize: 900}, {name: "http://localhost/assets/cached.svg", initiatorType: "img", transferSize: 0, encodedBodySize: 200}]},
+                    : resourceEntries},
             }});
             const select = root.querySelector("select")!;
             select.value = "/v2/icons";
@@ -339,9 +334,29 @@ describe("performance page controller", () => {
             expect(root.textContent).toContain("2.0 KiB");
             expect(root.textContent).toContain("Measurement complete");
             expect(root.textContent).toContain("Measurement complete.");
+
+            const captureButton = root.querySelector('[aria-label="Capture resources after interaction"]') as HTMLButtonElement;
+            expect(captureButton.disabled).toBe(false);
+            resourceEntries.push({
+                name: "http://localhost/assets/charts-progress.js",
+                initiatorType: "script",
+                transferSize: 3072,
+                encodedBodySize: 2900,
+                startTime: 300,
+            });
+            captureButton.click();
+            expect(root.querySelector("[data-deferred-resource-summary]")?.textContent)
+                .toBe("1 new resource · 3.0 KiB transferred");
+            expect(root.querySelector("[data-deferred-resource-row]")?.textContent).toContain("/assets/charts-progress.js");
+            captureButton.click();
+            expect(root.querySelectorAll("[data-deferred-resource-summary]")).toHaveLength(2);
+            expect(root.querySelectorAll("[data-deferred-resource-summary]")[1].textContent)
+                .toBe("0 new resources · 0.0 KiB transferred");
+
             button.click();
             const secondMeasurementUrl = new URL(frame.getAttribute("src")!, window.location.href);
             expect(secondMeasurementUrl.searchParams.get("__performance_run")).not.toBe(firstMeasurementUrl.searchParams.get("__performance_run"));
+            expect(captureButton.disabled).toBe(true);
         } finally {
             vi.useRealTimers();
         }

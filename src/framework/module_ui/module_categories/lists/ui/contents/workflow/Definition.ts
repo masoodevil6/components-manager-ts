@@ -1,11 +1,14 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import {ComponentWorkflow} from "../../../../../module_components/lists/componentWorkflow/ComponentWorkflow";
+import {Definition} from "../../../../../module_components/lists/componentWorkflow/Definition";
+import type {PropsType as ComponentWorkflowProps} from "../../../../../module_components/lists/componentWorkflow/Props";
+import type {PropsType as ComponentStructureProps} from "../../../../../module_components/lists/componentStructure/Props";
 
 export const Workflow = CreateCategoryComponent<
-    UIComponents.Lists.ComponentWorkflow.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentWorkflow.PropsType,
+    ComponentWorkflow,
+    ComponentStructureProps & ComponentWorkflowProps,
     Record<string, never>
 >(
-    UIComponents.Lists.ComponentWorkflow.Definition,
-    UIComponents.Lists.ComponentWorkflow.Component,
+    Definition,
+    ComponentWorkflow,
 );

@@ -1,7 +1,7 @@
 node_modules/*
 /dist/
-/src/generated/focused/
 /src/generated/lazy/
+/src/consumer/ui/
 
 # MindBase checkpoints
 .mindbase-checkpoints

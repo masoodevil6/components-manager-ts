@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputJson} from "../../../../../module_components/lists/componentInputJson/ComponentInputJson";
+import {Definition as ComponentInputJsonDefinition} from "../../../../../module_components/lists/componentInputJson/Definition";
+import type {PropsType as ComponentInputJsonPropsType} from "../../../../../module_components/lists/componentInputJson/Props";
+import type {MethodsConfigType as ComponentInputJsonMethodsConfigType} from "../../../../../module_components/lists/componentInputJson/Methods";
 
 export const InputJson = CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputJson.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputJson.PropsType,
-    UIComponents.Lists.ComponentInputJson.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputJson.Definition, UIComponents.Lists.ComponentInputJson.Component);
+    ComponentInputJson,
+    ComponentStructurePropsType & ComponentInputJsonPropsType,
+    ComponentInputJsonMethodsConfigType<any>
+>(ComponentInputJsonDefinition, ComponentInputJson);

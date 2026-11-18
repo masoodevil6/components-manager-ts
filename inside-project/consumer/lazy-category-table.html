@@ -1,1 +1,41 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="internal-project" content="consumer:lazy-category-table"><meta name="internal-project-ready" content="pending"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Table through lazy category API</title><script>if(new URLSearchParams(location.search).has("__capture_performance")){const capture=()=>{const nav=performance.getEntriesByType("navigation")[0];if(!nav)return;const entries=performance.getEntriesByType("resource");document.documentElement.dataset.performanceMetrics=JSON.stringify({domReadyMs:nav.domContentLoadedEventEnd-nav.startTime,pageLoadMs:nav.loadEventEnd-nav.startTime,transferBytes:nav.transferSize+entries.reduce((total,entry)=>total+entry.transferSize,0),resources:entries.length})};const ready=document.querySelector('meta[name="internal-project-ready"]');new MutationObserver(capture).observe(ready,{attributes:true,attributeFilter:["content"]});addEventListener("load",()=>setTimeout(capture,0),{once:true})}</script></head><body><main><h1>Table through lazy category API</h1><div id="app"></div><button id="load-table-again" type="button">Load Table again</button></main><script type="module" src="./src/lazy-category-table.ts"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="internal-project" content="consumer:lazy-category-table">
+    <meta name="internal-project-ready" content="pending">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Table through lazy category API</title>
+    <script>
+        if (new URLSearchParams(location.search).has("__capture_performance")) {
+            const capture = () => {
+                const nav = performance.getEntriesByType("navigation")[0];
+                if (!nav) return null;
+                const entries = performance.getEntriesByType("resource");
+                const metrics = {
+                    domReadyMs: nav.domContentLoadedEventEnd - nav.startTime,
+                    pageLoadMs: nav.loadEventEnd - nav.startTime,
+                    transferBytes: nav.transferSize + entries.reduce((total, entry) => total + entry.transferSize, 0),
+                    resources: entries.length,
+                };
+                document.documentElement.dataset.performanceMetrics = JSON.stringify(metrics);
+                return metrics;
+            };
+            const ready = document.querySelector('meta[name="internal-project-ready"]');
+            new MutationObserver(capture).observe(ready, {attributes: true, attributeFilter: ["content"]});
+            addEventListener("load", () => setTimeout(() => {
+                const metrics = capture();
+                if (metrics) document.documentElement.dataset.pagePerformanceMetrics = JSON.stringify(metrics);
+            }, 0), {once: true});
+        }
+    </script>
+</head>
+<body>
+<main>
+    <h1>Table through lazy category API</h1>
+    <div id="app"></div>
+    <button id="load-table-again" type="button">Load Table again</button>
+</main>
+<script type="module" src="./src/lazy-category-table.ts"></script>
+</body>
+</html>

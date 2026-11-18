@@ -10,6 +10,14 @@ import type {TEmitHandler}  from "../types/TEmitHandler";
  * (Dispatcher فقط به identity نیاز دارد — نه به ساختار کامل کلاس)
  */
 type TStepRef = { readonly identity: symbol; readonly unique: string };
+type TDispatcherBoundStep = TStepRef & {
+    getEventDispatcher?: () => ClEventDispatcher | null;
+    setEventDispatcher?: (dispatcher: ClEventDispatcher | null) => void;
+};
+
+function ownerOf(step: TStepRef | undefined, fallback: ClEventDispatcher): ClEventDispatcher {
+    return (step as TDispatcherBoundStep | undefined)?.getEventDispatcher?.() ?? fallback;
+}
 
 /**
  * رکورد Trace — metadata حداقلی برای Event Trace آینده (بخش ۱۹ پلن 4.3)
@@ -57,6 +65,11 @@ export class ClEventDispatcher {
 
     /** ثبت Step در رجیستری (خودکار در factory Step) */
     register(step: TStepRef): void {
+        const boundDispatcher = (step as TDispatcherBoundStep).getEventDispatcher?.();
+        if (boundDispatcher && boundDispatcher !== this) {
+            throw new Error("[CoreEvent] A workflow step cannot be registered with more than one dispatcher.");
+        }
+        (step as TDispatcherBoundStep).setEventDispatcher?.(this);
         const isNew = !this.registry.has(step.identity);
         this.registry.set(step.identity, step);
         if (isNew) {
@@ -69,6 +82,11 @@ export class ClEventDispatcher {
      * کلید: identity مربوط به Step متصل با unique
      */
     registerEmit(step: TStepRef, handler: TEmitHandler): void {
+        const owner = ownerOf(step, this);
+        if (owner !== this) {
+            owner.registerEmit(step, handler);
+            return;
+        }
         this.register(step);
         this.emits.set(step.identity, handler);
     }
@@ -82,6 +100,16 @@ export class ClEventDispatcher {
      *  - Step بدون handler → Response پیش‌فرض success خالی (بخش ۱۱ Clarification)
      */
     request(map: TRequestMap, source?: TStepRef): TResponseMap {
+
+        const dispatchers = new Set<ClEventDispatcher>([
+            ...map.map(([step]) => ownerOf(step, this)),
+            ...(source ? [ownerOf(source, this)] : []),
+        ]);
+        if (dispatchers.size > 1) {
+            throw new Error("[CoreEvent] A request cannot cross event runtime boundaries.");
+        }
+        const owner = dispatchers.values().next().value as ClEventDispatcher | undefined;
+        if (owner && owner !== this) return owner.request(map, source);
 
         // یک Request منطقی واحد برای کل فراخوانی (بند ۵ پلن)
         const requestId = `${Date.now().toString(36)}-${ClEventDispatcher._newRequestId()}`;
@@ -162,8 +190,14 @@ export class ClEventDispatcher {
 
     /** آزادسازی Step و emit handler آن از رجیستری‌ها (جلوگیری از memory leak) */
     dispose(step: TStepRef): void {
+        const owner = ownerOf(step, this);
+        if (owner !== this) {
+            owner.dispose(step);
+            return;
+        }
         const hadEmit = this.emits.delete(step.identity);
         const hadStep = this.registry.delete(step.identity);
+        (step as TDispatcherBoundStep).setEventDispatcher?.(null);
         if (hadEmit || hadStep) ClEventDispatcher._disposedCount++;
     }
 

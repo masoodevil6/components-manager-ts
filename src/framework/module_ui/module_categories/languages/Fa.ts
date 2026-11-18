@@ -78,6 +78,24 @@ export const Fa =
 
 
 
+        /// Workflow
+
+        [
+
+            Keys.category.icons.workflow.name,
+
+            "گردش کار"
+
+        ],
+
+        [
+
+            Keys.category.icons.workflow.description,
+
+            "آیکون‌های گردش کار"
+
+        ],
+
         /// Symbols
         [
             Keys.category.icons.symbols.name,
@@ -7170,6 +7188,10 @@ export const Fa =
         [Keys.category.components.charts.progress.description, "کامپوننت‌های نمایش پیشرفت عملیات"],
         [Keys.category.components.charts.monitor.name, "مانیتور"],
         [Keys.category.components.charts.monitor.description, "کامپوننت‌های نمایش مقادیر اندازه‌گیری‌شده"],
+        [Keys.category.components.charts.chartsCategory.name, "نمودارها"],
+        [Keys.category.components.charts.chartsCategory.description, "کامپوننت‌های نمودار داده"],
+        ...Object.entries({name: "نمودار خطی", description: "نمایش چند سری داده روی محورهای دسته‌ای", axis: "محور اصلی", xTitle: "عنوان محور X", yTitle: "عنوان محور Y", direction: "جهت نمودار", animation: "انیمیشن نمایش", value: "سری‌های داده", root: "نمودار خطی", empty: "داده‌ای برای نمایش وجود ندارد", emptyAxis: "محور اصلی را برای نمایش دسته‌ها تنظیم کنید", derivedAxisTitle: "نتیجه‌ی به‌دست‌آمده", allSeries: "همه‌ی خطوط", tabsShow: "نمایش تب‌های فیلتر خطوط", example: "نمونه‌های نمودار خطی", horizontal: "چیدمان افقی", animationDraw: "رسم تدریجی", filter: "فیلتر خطوط", defaultExample: "پیش‌فرض", horizontalExample: "افقی", animationExample: "دارای انیمیشن", filterExample: "قابل فیلتر"}).map(([key, text]) => [Keys.category.components.charts.chartLiner[key as keyof typeof Keys.category.components.charts.chartLiner], text] as [TranslationKey, string]),
+        ...Object.entries({name: "نمایش وضعیت", description: "نمایش وضعیت انتخاب‌شده از میان وضعیت‌های تعریف‌شده", status: "وضعیت‌ها", value: "شناسه وضعیت انتخاب‌شده", root: "وضعیت‌ها", empty: "وضعیتی برای نمایش وجود ندارد", example: "نمونه‌های نمایش وضعیت", goodExample: "خوب", veryGoodExample: "خیلی خوب", excellentExample: "عالی", emptyExample: "خالی", reactiveExample: "واکنش‌گرا"}).map(([key, text]) => [Keys.category.components.charts.monitor.chartStatus[key as keyof typeof Keys.category.components.charts.monitor.chartStatus], text] as [TranslationKey, string]),
         ...Object.entries({name: "نمودار سنجش", description: "نمایش مقدار اندازه‌گیری‌شده در محدوده‌های تنظیم‌شده", value: "مقدار", title: "عنوان", unit: "واحد", min: "حداقل", max: "حداکثر", bands: "محدوده‌ها", valueText: "مقدار قالب‌بندی‌شده", unavailableText: "پیام ناموجود", chartClass: "کلاس نمودار", chartStyles: "استایل نمودار", unavailable: "ناموجود", unclassified: "بدون معیار ارزیابی", invalid: "تنظیمات نمودار نامعتبر", outside: "خارج از مقیاس", legendStatus: "وضعیت", legendRange: "بازه", root: "نمودار سنجش", chart: "نمودار", example: "نمونه‌های نمودار سنجش"}).map(([key, text]) => [Keys.category.components.charts.monitor.gauge[key as keyof typeof Keys.category.components.charts.monitor.gauge], text] as [TranslationKey, string]),
         ...Object.entries({name: "پیشرفت خطی", description: "نمایش خطی وضعیت پیشرفت", value: "مقدار", min: "حداقل", max: "حداکثر", title: "عنوان", accessibleLabel: "عنوان دسترس‌پذیر", statusText: "پیام وضعیت", status: "وضعیت", showValue: "نمایش درصد", trackColor: "رنگ زمینه", fillColor: "رنگ پیشرفت", progressClass: "کلاس‌های پیشرفت", progressStyles: "استایل پیشرفت", root: "پیشرفت", header: "عنوان", track: "مسیر", fill: "نوار", determinate: "مقدار مشخص", indeterminate: "مقدار نامشخص", error: "خطا", reactive: "واکنش‌پذیر", rtl: "راست به چپ"}).map(([key, text]) => [Keys.category.components.charts.progressLinear[key as keyof typeof Keys.category.components.charts.progressLinear], text] as [TranslationKey, string]),
         [Keys.category.components.fetch.name, "کامپوننت‌های دریافت داده"],

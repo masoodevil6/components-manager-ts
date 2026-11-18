@@ -1,15 +1,19 @@
 import * as UICategories from "@/ui_categories";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentDraggableOrdersY} from "../../../../../module_components/lists/componentDraggableOrdersY/ComponentDraggableOrdersY";
+import {Definition as ComponentDraggableOrdersYDefinition} from "../../../../../module_components/lists/componentDraggableOrdersY/Definition";
+import type {PropsType as ComponentDraggableOrdersYPropsType} from "../../../../../module_components/lists/componentDraggableOrdersY/Props";
+import type {MethodsConfigType as ComponentDraggableOrdersYMethodsConfigType} from "../../../../../module_components/lists/componentDraggableOrdersY/Methods";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 import {Keys} from "../../../../languages";
 
 export const DraggableOrdersY = CreateCategoryComponent<
-    UIComponents.Lists.ComponentDraggableOrdersY.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentDraggableOrdersY.PropsType,
-    UIComponents.Lists.ComponentDraggableOrdersY.MethodsConfigType<any>
+    ComponentDraggableOrdersY,
+    ComponentStructurePropsType & ComponentDraggableOrdersYPropsType,
+    ComponentDraggableOrdersYMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentDraggableOrdersY.Definition,
-    UIComponents.Lists.ComponentDraggableOrdersY.Component,
+    ComponentDraggableOrdersYDefinition,
+    ComponentDraggableOrdersY,
 );
 
 export const Definition: UICategories.TCategoryComponentDefinition = {

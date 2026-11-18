@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import {ComponentPageHeader} from "../../../../../../module_components/lists/componentPageHeader/ComponentPageHeader";
+import {Definition} from "../../../../../../module_components/lists/componentPageHeader/Definition";
+import type {PropsType as ComponentPageHeaderProps} from "../../../../../../module_components/lists/componentPageHeader/Props";
+import type {MethodsConfigType as ComponentPageHeaderMethods} from "../../../../../../module_components/lists/componentPageHeader/Methods";
+import type {PropsType as ComponentStructureProps} from "../../../../../../module_components/lists/componentStructure/Props";
 
 export const PageHeader = CreateCategoryComponent<
-    UIComponents.Lists.ComponentPageHeader.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentPageHeader.PropsType,
-    UIComponents.Lists.ComponentPageHeader.MethodsConfigType<UIComponents.Lists.ComponentPageHeader.Component>
->(UIComponents.Lists.ComponentPageHeader.Definition, UIComponents.Lists.ComponentPageHeader.Component);
+    ComponentPageHeader,
+    ComponentStructureProps & ComponentPageHeaderProps,
+    ComponentPageHeaderMethods<ComponentPageHeader>
+>(Definition, ComponentPageHeader);

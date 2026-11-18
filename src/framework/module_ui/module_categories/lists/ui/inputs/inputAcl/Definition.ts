@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputAcl} from "../../../../../module_components/lists/componentInputAcl/ComponentInputAcl";
+import {Definition as ComponentInputAclDefinition} from "../../../../../module_components/lists/componentInputAcl/Definition";
+import type {PropsType as ComponentInputAclPropsType} from "../../../../../module_components/lists/componentInputAcl/Props";
+import type {MethodsConfigType as ComponentInputAclMethodsConfigType} from "../../../../../module_components/lists/componentInputAcl/Methods";
 
 export const InputAcl=CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputAcl.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputAcl.PropsType,
-    UIComponents.Lists.ComponentInputAcl.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputAcl.Definition,UIComponents.Lists.ComponentInputAcl.Component);
+    ComponentInputAcl,
+    ComponentStructurePropsType & ComponentInputAclPropsType,
+    ComponentInputAclMethodsConfigType<any>
+>(ComponentInputAclDefinition,ComponentInputAcl);

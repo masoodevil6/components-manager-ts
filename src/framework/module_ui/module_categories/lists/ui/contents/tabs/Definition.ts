@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentTabs} from "../../../../../module_components/lists/componentTabs/ComponentTabs";
+import {Definition as ComponentTabsDefinition} from "../../../../../module_components/lists/componentTabs/Definition";
+import type {PropsType as ComponentTabsPropsType} from "../../../../../module_components/lists/componentTabs/Props";
+import type {MethodsConfigType as ComponentTabsMethodsConfigType} from "../../../../../module_components/lists/componentTabs/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Tabs.info  // → ComponentDefinition
  */
 export const Tabs = CreateCategoryComponent<
-    UIComponents.Lists.ComponentTabs.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentTabs.PropsType,
-    UIComponents.Lists.ComponentTabs.MethodsConfigType<any>
+    ComponentTabs,
+    ComponentStructurePropsType &
+    ComponentTabsPropsType,
+    ComponentTabsMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentTabs.Definition,
-    UIComponents.Lists.ComponentTabs.Component,
+    ComponentTabsDefinition,
+    ComponentTabs,
 );

@@ -3,8 +3,6 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import baseConfig from "./vite.config";
 
-const generatedManifest = JSON.parse(readFileSync(resolve("src/generated/focused/manifest.json"), "utf8"));
-
 export default mergeConfig(baseConfig, defineConfig({
     build: {
         outDir: "dist/package/lazy",
@@ -12,8 +10,8 @@ export default mergeConfig(baseConfig, defineConfig({
         copyPublicDir: false,
         lib: {
             entry: {
-                index: generatedManifest.lazyEntry,
-                framework: generatedManifest.lazyFrameworkEntry,
+                index: "src/consumer/ui/index.ts",
+                framework: "src/consumer/framework.ts",
             },
             formats: ["es"],
             fileName: (_format, entryName) => `${entryName}.mjs`,
@@ -31,7 +29,7 @@ export default mergeConfig(baseConfig, defineConfig({
             this.emitFile({
                 type: "asset",
                 fileName: "manifest.json",
-                source: readFileSync(resolve("src/generated/lazy/manifest.json"), "utf8"),
+                source: readFileSync(resolve("src/consumer/ui/manifest.json"), "utf8"),
             });
             this.emitFile({
                 type: "asset",

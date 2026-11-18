@@ -1,4 +1,8 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputPassword} from "../../../../../module_components/lists/componentInputPassword/ComponentInputPassword";
+import {Definition as ComponentInputPasswordDefinition} from "../../../../../module_components/lists/componentInputPassword/Definition";
+import type {PropsType as ComponentInputPasswordPropsType} from "../../../../../module_components/lists/componentInputPassword/Props";
+import type {MethodsConfigType as ComponentInputPasswordMethodsConfigType} from "../../../../../module_components/lists/componentInputPassword/Methods";
 
-export const InputPassword = CreateCategoryComponent<UIComponents.Lists.ComponentInputPassword.Component, UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputPassword.PropsType, UIComponents.Lists.ComponentInputPassword.MethodsConfigType<any>>(UIComponents.Lists.ComponentInputPassword.Definition, UIComponents.Lists.ComponentInputPassword.Component);
+export const InputPassword = CreateCategoryComponent<ComponentInputPassword, ComponentStructurePropsType & ComponentInputPasswordPropsType, ComponentInputPasswordMethodsConfigType<any>>(ComponentInputPasswordDefinition, ComponentInputPassword);

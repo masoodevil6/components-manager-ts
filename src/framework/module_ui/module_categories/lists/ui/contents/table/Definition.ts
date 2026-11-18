@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentTable} from "../../../../../module_components/lists/componentTable/ComponentTable";
+import {Definition as ComponentTableDefinition} from "../../../../../module_components/lists/componentTable/Definition";
+import type {PropsType as ComponentTablePropsType} from "../../../../../module_components/lists/componentTable/Props";
+import type {MethodsConfigType as ComponentTableMethodsConfigType} from "../../../../../module_components/lists/componentTable/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Table.info  // → ComponentDefinition
  */
 export const Table = CreateCategoryComponent<
-    UIComponents.Lists.ComponentTable.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentTable.PropsType,
-    UIComponents.Lists.ComponentTable.MethodsConfigType<any>
+    ComponentTable,
+    ComponentStructurePropsType &
+    ComponentTablePropsType,
+    ComponentTableMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentTable.Definition,
-    UIComponents.Lists.ComponentTable.Component,
+    ComponentTableDefinition,
+    ComponentTable,
 );

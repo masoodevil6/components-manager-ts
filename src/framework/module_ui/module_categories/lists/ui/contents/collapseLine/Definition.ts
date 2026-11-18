@@ -1,11 +1,15 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentCollapseLine} from "../../../../../module_components/lists/componentCollapseLine/ComponentCollapseLine";
+import {Definition as ComponentCollapseLineDefinition} from "../../../../../module_components/lists/componentCollapseLine/Definition";
+import type {PropsType as ComponentCollapseLinePropsType} from "../../../../../module_components/lists/componentCollapseLine/Props";
+import type {MethodsConfigType as ComponentCollapseLineMethodsConfigType} from "../../../../../module_components/lists/componentCollapseLine/Methods";
 
 export const CollapseLine = CreateCategoryComponent<
-    UIComponents.Lists.ComponentCollapseLine.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentCollapseLine.PropsType,
-    UIComponents.Lists.ComponentCollapseLine.MethodsConfigType<any>
+    ComponentCollapseLine,
+    ComponentStructurePropsType & ComponentCollapseLinePropsType,
+    ComponentCollapseLineMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentCollapseLine.Definition,
-    UIComponents.Lists.ComponentCollapseLine.Component,
+    ComponentCollapseLineDefinition,
+    ComponentCollapseLine,
 );

@@ -322,7 +322,7 @@ export class ClComponentBase<
     }
 
     private disposeWorkflowIfRegistered(workflow: CoreEvent.TStepRef): void {
-        if (CoreEvent.App.getRegistry().some((step) => step.identity === workflow.identity)) {
+        if (CoreEvent.isRegistered(workflow)) {
             CoreEvent.dispose(workflow);
         }
     }
@@ -549,7 +549,10 @@ export class ClComponentBase<
     executeMethod(methodName: string, event: Event , dataArgs: Record<string, any>|null = null) {
         const [fn, componentArgs] = this.#executeMethod_getMethodData(methodName);
         if (typeof fn === "function") {
-            return fn.call(this, event, dataArgs , componentArgs);
+            return CoreEvent.withDispatcher(
+                CoreEvent.getDispatcherFor(this._COMPONENT_WORKFLOW),
+                () => fn.call(this, event, dataArgs, componentArgs),
+            );
         }
         return null;
     }

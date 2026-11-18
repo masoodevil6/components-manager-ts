@@ -1,14 +1,17 @@
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentPageSetting} from "../../../../../module_components/lists/componentPageSetting/ComponentPageSetting";
+import {Definition as ComponentPageSettingDefinition} from "../../../../../module_components/lists/componentPageSetting/Definition";
+import type {PropsConfigType as ComponentPageSettingPropsConfigType} from "../../../../../module_components/lists/componentPageSetting/Props";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 
-type PageSettingConfig = UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentPageSetting.PropsConfigType;
+type PageSettingConfig = ComponentStructurePropsType &
+    ComponentPageSettingPropsConfigType;
 
 export const PageSetting = CreateCategoryComponent<
-    UIComponents.Lists.ComponentPageSetting.Component,
+    ComponentPageSetting,
     PageSettingConfig,
     Record<string, any>
 >(
-    UIComponents.Lists.ComponentPageSetting.Definition,
-    UIComponents.Lists.ComponentPageSetting.Component,
+    ComponentPageSettingDefinition,
+    ComponentPageSetting,
 );

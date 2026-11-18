@@ -1,8 +1,9 @@
-import {Button} from "component-manager/components/button";
 import {loadComponent} from "component-manager/lazy";
 import "component-manager/styles.css";
 
+async function mountConsumerMixedLoading() {
 const app = document.querySelector("#app")!;
+const Button = await loadComponent("button");
 const navigation = document.createElement("nav");
 navigation.setAttribute("aria-label", "Consumer demo sections");
 
@@ -62,3 +63,6 @@ creatorTab.addEventListener("click", async () => {
 });
 
 document.querySelector('meta[name="internal-project-ready"]')!.setAttribute("content", "ready");
+}
+
+void mountConsumerMixedLoading();

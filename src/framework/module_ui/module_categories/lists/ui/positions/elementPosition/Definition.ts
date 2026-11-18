@@ -1,11 +1,15 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentElementPosition} from "../../../../../module_components/lists/componentElementPosition/ComponentElementPosition";
+import {Definition as ComponentElementPositionDefinition} from "../../../../../module_components/lists/componentElementPosition/Definition";
+import type {PropsType as ComponentElementPositionPropsType} from "../../../../../module_components/lists/componentElementPosition/Props";
+import type {MethodsConfigType as ComponentElementPositionMethodsConfigType} from "../../../../../module_components/lists/componentElementPosition/Methods";
 
 export const ElementPosition = CreateCategoryComponent<
-    UIComponents.Lists.ComponentElementPosition.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentElementPosition.PropsType,
-    UIComponents.Lists.ComponentElementPosition.MethodsConfigType<any>
+    ComponentElementPosition,
+    ComponentStructurePropsType & ComponentElementPositionPropsType,
+    ComponentElementPositionMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentElementPosition.Definition,
-    UIComponents.Lists.ComponentElementPosition.Component,
+    ComponentElementPositionDefinition,
+    ComponentElementPosition,
 );

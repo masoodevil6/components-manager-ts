@@ -6,12 +6,13 @@
 
 ## استفاده به‌عنوان بستهٔ مصرف‌کننده
 
-نسخهٔ `0.0.1` از API کامل `component-manager` و ورودی‌های متمرکز کامپوننت پشتیبانی می‌کند. فایل CSS را یک‌بار از مسیر عمومی بسته import کنید:
+نسخهٔ `0.0.1` کامپوننت‌ها را از loader تایپ‌شدهٔ Framework بارگذاری می‌کند. فایل CSS را یک‌بار از مسیر عمومی بسته import کنید:
 
 ```ts
-import {Button} from "component-manager/button";
+import {Framework} from "component-manager/lazy/framework";
 import "component-manager/styles.css";
 
+const Button = await Framework.UI.Category.UI.Simples.Button.load();
 document.body.appendChild(Button({prop_btnTitle: "Save"}).getElement());
 ```
 

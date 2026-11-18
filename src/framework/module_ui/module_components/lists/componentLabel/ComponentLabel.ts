@@ -184,18 +184,11 @@ export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createL
           ];
           const prop_labelMinWidth    = data?.["prop_labelMinWidth"]    ?? bind.prop_labelMinWidth;
 
-          console.log("[DEBUG renderLabelBorder]", {
-              prop_labelShow_value: CoreObservable.App.isObservable(prop_labelShow) ? prop_labelShow.get() : prop_labelShow,
-              hasData: !!data,
-              dataKeys: data ? Object.keys(data) : [],
-          });
-
           // Plan 13.1.2 â€” computed Ø®Ø±ÙˆØ¬ÛŒ ClObservable Ø§Ø³Øª Ù†Ù‡ ClReactiveElementØ›
           // wrapper span Ù„Ø§Ø²Ù… Ø§Ø³Øª ØªØ§ observable Ø±Ø§ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† children Ù…ÛŒØ²Ø¨Ø§Ù†ÛŒ Ú©Ù†Ø¯.
           // prop_labelShow=false â†’ children: [null] (Ù…Ø­ØªÙˆØ§ÛŒ Ø®Ø§Ù„ÛŒ) â€” Ø±ÙØªØ§Ø± Legacy Ø­ÙØ¸
           const borderElement = CoreObservable.App.computed(
               (show) => {
-                  console.log("[DEBUG borderElement computed]", { show, willRender: !!show });
                   return show ? this.buildBorderElement(data, {
                       labelBackground: prop_labelBackground,
                       labelRadius:     prop_labelRadius,
@@ -206,11 +199,6 @@ export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createL
               [prop_labelShow],
               this.getScope(),
           );
-
-          console.log("[DEBUG borderElement after creation]", {
-              value: borderElement.get(),
-              isReactiveElement: borderElement.get() && typeof borderElement.get().getReactiveElement === "function",
-          });
 
           return CoreReactive.App.span({
               children: [borderElement],
@@ -499,14 +487,6 @@ export class ComponentLabel extends ComponentLabelBase<ReturnType<typeof createL
         const prop_labelStyle = data?.["prop_labelStyle"] ?? bind.prop_labelStyle;
         const prop_labelClass = data?.["prop_labelClass"] ?? bind.prop_labelClass;
         const prop_labelColor = data?.["prop_labelColor"] ?? bind.prop_labelColor;
-
-        console.log("[DEBUG renderLabelTitle]", {
-            hasData: !!data,
-            dataKeys: data ? Object.keys(data) : [],
-            prop_labelTitle,
-            isObservable: CoreObservable.App.isObservable(prop_labelTitle),
-            value: CoreObservable.App.isObservable(prop_labelTitle) ? prop_labelTitle.get() : prop_labelTitle,
-        });
 
         return CoreReactive.App.section({
             attrs: {

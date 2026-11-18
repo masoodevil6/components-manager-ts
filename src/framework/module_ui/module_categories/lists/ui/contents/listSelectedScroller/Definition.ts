@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentListSelectedScroller} from "../../../../../module_components/lists/componentListSelectedScroller/ComponentListSelectedScroller";
+import {Definition as ComponentListSelectedScrollerDefinition} from "../../../../../module_components/lists/componentListSelectedScroller/Definition";
+import type {PropsType as ComponentListSelectedScrollerPropsType} from "../../../../../module_components/lists/componentListSelectedScroller/Props";
+import type {MethodsConfigType as ComponentListSelectedScrollerMethodsConfigType} from "../../../../../module_components/lists/componentListSelectedScroller/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.ListSelectedScroller.info  // → ComponentDefinition
  */
 export const ListSelectedScroller = CreateCategoryComponent<
-    UIComponents.Lists.ComponentListSelectedScroller.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentListSelectedScroller.PropsType,
-    UIComponents.Lists.ComponentListSelectedScroller.MethodsConfigType<any>
+    ComponentListSelectedScroller,
+    ComponentStructurePropsType &
+    ComponentListSelectedScrollerPropsType,
+    ComponentListSelectedScrollerMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentListSelectedScroller.Definition,
-    UIComponents.Lists.ComponentListSelectedScroller.Component,
+    ComponentListSelectedScrollerDefinition,
+    ComponentListSelectedScroller,
 );

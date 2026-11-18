@@ -1,6 +1,6 @@
 import {ComponentExample} from "@/core_components";
 import * as CoreReactive from "@/core_reactive";
-import * as UIComponents from "@/ui_components";
+import {ComponentWindow} from "../ComponentWindow";
 import {Keys}           from "../../../../module_categories/languages";
 // --------------------------------
 
@@ -28,7 +28,7 @@ export const DefaultExample: ComponentExample = {
             children: ["Open Window"],
             on: {
                 click: () => {
-                    const popup = new UIComponents.Lists.ComponentWindow.Component(
+                    const popup = new ComponentWindow(
                         {
                             prop_title: "Test Window",
                             prop_content: "This is a test window content.",

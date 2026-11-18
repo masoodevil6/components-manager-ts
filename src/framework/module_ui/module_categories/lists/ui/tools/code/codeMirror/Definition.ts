@@ -1,11 +1,15 @@
 import {CreateCategoryComponent} from "../../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../../module_components/lists/componentStructure/Props";
+import {ComponentCodeMirror} from "../../../../../../module_components/lists/componentCodeMirror/ComponentCodeMirror";
+import {Definition as ComponentCodeMirrorDefinition} from "../../../../../../module_components/lists/componentCodeMirror/Definition";
+import type {PropsType as ComponentCodeMirrorPropsType} from "../../../../../../module_components/lists/componentCodeMirror/Props";
+import type {MethodsConfigType as ComponentCodeMirrorMethodsConfigType} from "../../../../../../module_components/lists/componentCodeMirror/Methods";
 
 export const CodeMirror = CreateCategoryComponent<
-    UIComponents.Lists.ComponentCodeMirror.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentCodeMirror.PropsType,
-    UIComponents.Lists.ComponentCodeMirror.MethodsConfigType<UIComponents.Lists.ComponentCodeMirror.Component>
+    ComponentCodeMirror,
+    ComponentStructurePropsType & ComponentCodeMirrorPropsType,
+    ComponentCodeMirrorMethodsConfigType<ComponentCodeMirror>
 >(
-    UIComponents.Lists.ComponentCodeMirror.Definition,
-    UIComponents.Lists.ComponentCodeMirror.Component,
+    ComponentCodeMirrorDefinition,
+    ComponentCodeMirror,
 );

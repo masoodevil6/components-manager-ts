@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentBreadcrumb} from "../../../../../module_components/lists/componentBreadcrumb/ComponentBreadcrumb";
+import {Definition as ComponentBreadcrumbDefinition} from "../../../../../module_components/lists/componentBreadcrumb/Definition";
+import type {PropsType as ComponentBreadcrumbPropsType} from "../../../../../module_components/lists/componentBreadcrumb/Props";
+import type {MethodsConfigType as ComponentBreadcrumbMethodsConfigType} from "../../../../../module_components/lists/componentBreadcrumb/Methods";
 
 export const Breadcrumb = CreateCategoryComponent<
-    UIComponents.Lists.ComponentBreadcrumb.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentBreadcrumb.PropsType,
-    UIComponents.Lists.ComponentBreadcrumb.MethodsConfigType<UIComponents.Lists.ComponentBreadcrumb.Component>
->(UIComponents.Lists.ComponentBreadcrumb.Definition, UIComponents.Lists.ComponentBreadcrumb.Component);
+    ComponentBreadcrumb,
+    ComponentStructurePropsType & ComponentBreadcrumbPropsType,
+    ComponentBreadcrumbMethodsConfigType<ComponentBreadcrumb>
+>(ComponentBreadcrumbDefinition, ComponentBreadcrumb);

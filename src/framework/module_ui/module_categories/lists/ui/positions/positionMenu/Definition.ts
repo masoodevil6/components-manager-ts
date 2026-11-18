@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentPositionMenu} from "../../../../../module_components/lists/componentPositionMenu/ComponentPositionMenu";
+import {Definition as ComponentPositionMenuDefinition} from "../../../../../module_components/lists/componentPositionMenu/Definition";
+import type {PropsType as ComponentPositionMenuPropsType} from "../../../../../module_components/lists/componentPositionMenu/Props";
+import type {MethodsConfigType as ComponentPositionMenuMethodsConfigType} from "../../../../../module_components/lists/componentPositionMenu/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Positions.PositionMenu.info  // → ComponentDefinition
  */
 export const PositionMenu = CreateCategoryComponent<
-    UIComponents.Lists.ComponentPositionMenu.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentPositionMenu.PropsType,
-    UIComponents.Lists.ComponentPositionMenu.MethodsConfigType<any>
+    ComponentPositionMenu,
+    ComponentStructurePropsType &
+    ComponentPositionMenuPropsType,
+    ComponentPositionMenuMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentPositionMenu.Definition,
-    UIComponents.Lists.ComponentPositionMenu.Component,
+    ComponentPositionMenuDefinition,
+    ComponentPositionMenu,
 );

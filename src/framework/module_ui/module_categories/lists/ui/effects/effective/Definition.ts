@@ -1,11 +1,15 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentEffective} from "../../../../../module_components/lists/componentEffective/ComponentEffective";
+import {Definition as ComponentEffectiveDefinition} from "../../../../../module_components/lists/componentEffective/Definition";
+import type {PropsType as ComponentEffectivePropsType} from "../../../../../module_components/lists/componentEffective/Props";
+import type {MethodsConfigType as ComponentEffectiveMethodsConfigType} from "../../../../../module_components/lists/componentEffective/Methods";
 
 export const Effective = CreateCategoryComponent<
-    UIComponents.Lists.ComponentEffective.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentEffective.PropsType,
-    UIComponents.Lists.ComponentEffective.MethodsConfigType<UIComponents.Lists.ComponentEffective.Component>
+    ComponentEffective,
+    ComponentStructurePropsType & ComponentEffectivePropsType,
+    ComponentEffectiveMethodsConfigType<ComponentEffective>
 >(
-    UIComponents.Lists.ComponentEffective.Definition,
-    UIComponents.Lists.ComponentEffective.Component,
+    ComponentEffectiveDefinition,
+    ComponentEffective,
 );

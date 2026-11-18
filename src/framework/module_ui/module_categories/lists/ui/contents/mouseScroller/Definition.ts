@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentMouseScroller} from "../../../../../module_components/lists/componentMouseScroller/ComponentMouseScroller";
+import {Definition as ComponentMouseScrollerDefinition} from "../../../../../module_components/lists/componentMouseScroller/Definition";
+import type {PropsType as ComponentMouseScrollerPropsType} from "../../../../../module_components/lists/componentMouseScroller/Props";
+import type {MethodsConfigType as ComponentMouseScrollerMethodsConfigType} from "../../../../../module_components/lists/componentMouseScroller/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.MouseScroller.info  // → ComponentDefinition
  */
 export const MouseScroller = CreateCategoryComponent<
-    UIComponents.Lists.ComponentMouseScroller.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentMouseScroller.PropsType,
-    UIComponents.Lists.ComponentMouseScroller.MethodsConfigType<any>
+    ComponentMouseScroller,
+    ComponentStructurePropsType &
+    ComponentMouseScrollerPropsType,
+    ComponentMouseScrollerMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentMouseScroller.Definition,
-    UIComponents.Lists.ComponentMouseScroller.Component,
+    ComponentMouseScrollerDefinition,
+    ComponentMouseScroller,
 );

@@ -1,0 +1,450 @@
+# مستندات آیکون‌ها
+
+راهنماها از دید پروژهٔ مصرف‌کننده، مسیر lazy عمومی و دسته‌بندی صادرشدهٔ framework نوشته شده‌اند.
+
+- [راهنمای Lazy Icons](../README.md#lazy-loading)
+- [قالب مستند آیکون‌ها](./template.md)
+- [نقشهٔ راه و پوشش مستندات](./roadmap.md)
+
+## Status
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusTheme | Color theme | `Framework.Icons.StatusTheme.load()` | [راهنما](status/status-theme.md) |
+
+### Status → Boolean
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusIsTrue | True | `Framework.Icons.StatusIsTrue.load()` | [راهنما](status/boolean/status-is-true.md) |
+| StatusIsFalse | False | `Framework.Icons.StatusIsFalse.load()` | [راهنما](status/boolean/status-is-false.md) |
+| StatusError | Error | `Framework.Icons.StatusError.load()` | [راهنما](status/boolean/status-error.md) |
+
+### Status → Debug
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusDebug | Debug | `Framework.Icons.StatusDebug.load()` | [راهنما](status/debug/status-debug.md) |
+
+### Status → Visit
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusVisit | Unvisited | `Framework.Icons.StatusVisit.load()` | [راهنما](status/visit/status-visit.md) |
+| StatusUnVisit | Visible | `Framework.Icons.StatusUnVisit.load()` | [راهنما](status/visit/status-un-visit.md) |
+
+### Status → Light
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusSun | Sun | `Framework.Icons.StatusSun.load()` | [راهنما](status/light/status-sun.md) |
+| StatusMoon | Moon | `Framework.Icons.StatusMoon.load()` | [راهنما](status/light/status-moon.md) |
+
+### Status → Pin
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusPinOpen | Pin Open | `Framework.Icons.StatusPinOpen.load()` | [راهنما](files/toolbars/pin/status-pin-open.md) |
+| StatusPinClose | Pin Close | `Framework.Icons.StatusPinClose.load()` | [راهنما](files/toolbars/pin/status-pin-close.md) |
+| StatusPin2Open | Pin Open 2 | `Framework.Icons.StatusPin2Open.load()` | [راهنما](files/toolbars/pin/status-pin2-open.md) |
+
+### Status → Resize
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileWindowResizeMax | Window Resize Max | `Framework.Icons.FileWindowResizeMax.load()` | [راهنما](files/toolbars/window/file-window-resize-max.md) |
+| FileWindowResizeMin | Window Resize Min | `Framework.Icons.FileWindowResizeMin.load()` | [راهنما](files/toolbars/window/file-window-resize-min.md) |
+
+### Status → Locked
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusLockedClose | Locked Close | `Framework.Icons.StatusLockedClose.load()` | [راهنما](status/locked/status-locked-close.md) |
+| StatusLockedOpen | Locked Open | `Framework.Icons.StatusLockedOpen.load()` | [راهنما](status/locked/status-locked-open.md) |
+
+## Workflow
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| EventWorkflow | Event workflow | `Framework.Icons.EventWorkflow.load()` | [راهنما](workflow/event-workflow.md) |
+
+## Symbols
+
+### Symbols → Arrows
+
+#### Symbols → Arrows → Basic
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| ArrowUp | Arrow Top | `Framework.Icons.ArrowUp.load()` | [راهنما](symbols/arrows/basic/arrow-up.md) |
+| ArrowDown | Arrow Down Full | `Framework.Icons.ArrowDown.load()` | [راهنما](symbols/arrows/basic/arrow-down.md) |
+| ArrowRight | Back Right | `Framework.Icons.ArrowRight.load()` | [راهنما](symbols/arrows/basic/arrow-right.md) |
+| ArrowLeft | Back Left | `Framework.Icons.ArrowLeft.load()` | [راهنما](symbols/arrows/basic/arrow-left.md) |
+
+#### Symbols → Arrows → Chevron
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| ArrowChevronUp | Arrow Up | `Framework.Icons.ArrowChevronUp.load()` | [راهنما](symbols/arrows/chevron/arrow-chevron-up.md) |
+| ArrowChevronRight | Arrow Right | `Framework.Icons.ArrowChevronRight.load()` | [راهنما](symbols/arrows/chevron/arrow-chevron-right.md) |
+| ArrowChevronDown | Arrow Down | `Framework.Icons.ArrowChevronDown.load()` | [راهنما](symbols/arrows/chevron/arrow-chevron-down.md) |
+| ArrowChevronLeft | Arrow Left | `Framework.Icons.ArrowChevronLeft.load()` | [راهنما](symbols/arrows/chevron/arrow-chevron-left.md) |
+
+#### Symbols → Arrows → Double
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| ArrowDoubleRight | Select All Right | `Framework.Icons.ArrowDoubleRight.load()` | [راهنما](symbols/arrows/double/arrow-double-right.md) |
+| ArrowDoubleLeft | Select All Left | `Framework.Icons.ArrowDoubleLeft.load()` | [راهنما](symbols/arrows/double/arrow-double-left.md) |
+| ArrowDoubleUp | Collapse All Up | `Framework.Icons.ArrowDoubleUp.load()` | [راهنما](symbols/arrows/double/arrow-double-up.md) |
+| ArrowDoubleDown | Arrow Down | `Framework.Icons.ArrowDoubleDown.load()` | [راهنما](symbols/arrows/double/arrow-double-down.md) |
+
+### Symbols → Exclamation
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| SymbolExclumationSquare | Exclamation Square | `Framework.Icons.SymbolExclumationSquare.load()` | [راهنما](symbols/exclumation/symbol-exclumation-square.md) |
+| SymbolExclumationWarning | Warning | `Framework.Icons.SymbolExclumationWarning.load()` | [راهنما](symbols/exclumation/symbol-exclumation-warning.md) |
+
+### Symbols → Shapes
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| ShapeCircle | Circle | `Framework.Icons.ShapeCircle.load()` | [راهنما](symbols/shapes/shape-circle.md) |
+| ShapePlay | Play | `Framework.Icons.ShapePlay.load()` | [راهنما](symbols/shapes/shape-play.md) |
+
+### Symbols → Separators
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| SeparatorHorizontal | Horizontal separator | `Framework.Icons.SeparatorHorizontal.load()` | [راهنما](symbols/separators/separator-horizontal.md) |
+| SeparatorVertical | Vertical separator | `Framework.Icons.SeparatorVertical.load()` | [راهنما](symbols/separators/separator-vertical.md) |
+
+### Symbols → Tree Nodes
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| TreeNodeExpand | Expand tree node | `Framework.Icons.TreeNodeExpand.load()` | [راهنما](symbols/tree-nodes/tree-node-expand.md) |
+| TreeNodeCollapse | Collapse tree node | `Framework.Icons.TreeNodeCollapse.load()` | [راهنما](symbols/tree-nodes/tree-node-collapse.md) |
+
+## Calc
+
+### Calc → Symbol
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| CalcPlus | Plus | `Framework.Icons.CalcPlus.load()` | [راهنما](calc/symbol/calc-plus.md) |
+| CalcMinus | Minus | `Framework.Icons.CalcMinus.load()` | [راهنما](calc/symbol/calc-minus.md) |
+| CalcCross | Calc Cross | `Framework.Icons.CalcCross.load()` | [راهنما](calc/symbol/calc-cross.md) |
+| CalcDivide | Plus | `Framework.Icons.CalcDivide.load()` | [راهنما](calc/symbol/calc-divide.md) |
+
+## Inputs
+
+### Inputs → Time
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| InputClock | Clock | `Framework.Icons.InputClock.load()` | [راهنما](inputs/time/input-clock.md) |
+| InputCalender | Input Calender | `Framework.Icons.InputCalender.load()` | [راهنما](inputs/time/input-calender.md) |
+
+### Inputs → Tools
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileClearBroom | Clear Broom | `Framework.Icons.FileClearBroom.load()` | [راهنما](files/toolbars/header/file-clear-broom.md) |
+
+### Inputs → QR
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| InputQrCode | QR Code | `Framework.Icons.InputQrCode.load()` | [راهنما](inputs/qr/input-qr-code.md) |
+
+### Inputs → Select
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| InputSelectColumn | Select Column | `Framework.Icons.InputSelectColumn.load()` | [راهنما](inputs/select/input-select-column.md) |
+| InputSelectOption | Select Option | `Framework.Icons.InputSelectOption.load()` | [راهنما](inputs/select/input-select-option.md) |
+
+### Inputs → Text
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| InputTitle | Title | `Framework.Icons.InputTitle.load()` | [راهنما](inputs/text/input-title.md) |
+
+### Inputs → Number
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| InputNumber | Number | `Framework.Icons.InputNumber.load()` | [راهنما](inputs/number/input-number.md) |
+
+### Inputs → Color
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| InputColorEmpty | Empty Color | `Framework.Icons.InputColorEmpty.load()` | [راهنما](inputs/color/input-color-empty.md) |
+
+## Files
+
+### Files → Toolbars
+
+#### Files → Toolbars → Zoom
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FilesZoom | Zoom | `Framework.Icons.FilesZoom.load()` | [راهنما](files/toolbars/zoom/files-zoom.md) |
+| FilesZoomIn | Zoom In | `Framework.Icons.FilesZoomIn.load()` | [راهنما](files/toolbars/zoom/files-zoom-in.md) |
+| FilesZoomOut | Zoom Out | `Framework.Icons.FilesZoomOut.load()` | [راهنما](files/toolbars/zoom/files-zoom-out.md) |
+| FilesZoomRefresh | Reset Zoom | `Framework.Icons.FilesZoomRefresh.load()` | [راهنما](files/toolbars/zoom/files-zoom-refresh.md) |
+
+#### Files → Toolbars → Export
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FilesPrint | Print | `Framework.Icons.FilesPrint.load()` | [راهنما](files/toolbars/export/files-print.md) |
+| FilesExcel | Excel | `Framework.Icons.FilesExcel.load()` | [راهنما](files/toolbars/export/files-excel.md) |
+
+#### Files → Toolbars → Pin
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| StatusPinOpen | Pin Open | `Framework.Icons.StatusPinOpen.load()` | [راهنما](files/toolbars/pin/status-pin-open.md) |
+| StatusPinClose | Pin Close | `Framework.Icons.StatusPinClose.load()` | [راهنما](files/toolbars/pin/status-pin-close.md) |
+| StatusPin2Open | Pin Open 2 | `Framework.Icons.StatusPin2Open.load()` | [راهنما](files/toolbars/pin/status-pin2-open.md) |
+
+#### Files → Toolbars → Window
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileWindowClose | Window Close | `Framework.Icons.FileWindowClose.load()` | [راهنما](files/toolbars/window/file-window-close.md) |
+| FileWindowResizeMax | Window Resize Max | `Framework.Icons.FileWindowResizeMax.load()` | [راهنما](files/toolbars/window/file-window-resize-max.md) |
+| FileWindowResizeMin | Window Resize Min | `Framework.Icons.FileWindowResizeMin.load()` | [راهنما](files/toolbars/window/file-window-resize-min.md) |
+| FileWindowMinimize | Window Minimize | `Framework.Icons.FileWindowMinimize.load()` | [راهنما](files/toolbars/window/file-window-minimize.md) |
+
+#### Files → Toolbars → Header
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileMenu | Hamburger Menu | `Framework.Icons.FileMenu.load()` | [راهنما](files/toolbars/header/file-menu.md) |
+| FileSetting | Settings | `Framework.Icons.FileSetting.load()` | [راهنما](files/toolbars/header/file-setting.md) |
+| FileSearch | Search | `Framework.Icons.FileSearch.load()` | [راهنما](files/toolbars/header/file-search.md) |
+| FileFilter | Filter | `Framework.Icons.FileFilter.load()` | [راهنما](files/toolbars/header/file-filter.md) |
+| FileReload | Reload | `Framework.Icons.FileReload.load()` | [راهنما](files/toolbars/header/file-reload.md) |
+| FileEmpty | Empty | `Framework.Icons.FileEmpty.load()` | [راهنما](files/toolbars/header/file-empty.md) |
+| FileClearBroom | Clear Broom | `Framework.Icons.FileClearBroom.load()` | [راهنما](files/toolbars/header/file-clear-broom.md) |
+| InputTitle | Title | `Framework.Icons.InputTitle.load()` | [راهنما](inputs/text/input-title.md) |
+
+### Files → Actions
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FilesEdit | Edit | `Framework.Icons.FilesEdit.load()` | [راهنما](files/actions/files-edit.md) |
+| FilesDelete | Delete | `Framework.Icons.FilesDelete.load()` | [راهنما](files/actions/files-delete.md) |
+| FileAttachment | Attachment | `Framework.Icons.FileAttachment.load()` | [راهنما](files/actions/file-attachment.md) |
+| FileCopy | Copy | `Framework.Icons.FileCopy.load()` | [راهنما](files/actions/file-copy.md) |
+
+### Files → Logo
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileApplication | Application | `Framework.Icons.FileApplication.load()` | [راهنما](files/logo/file-application.md) |
+
+### Files → Category
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileCategory | Category | `Framework.Icons.FileCategory.load()` | [راهنما](files/category/file-category.md) |
+
+### Files → Type
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileType | File Type | `Framework.Icons.FileType.load()` | [راهنما](files/type/file-type.md) |
+| FileTypeNote | Note | `Framework.Icons.FileTypeNote.load()` | [راهنما](files/type/file-type-note.md) |
+
+### Files → Tag
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileTage | Tag | `Framework.Icons.FileTage.load()` | [راهنما](files/tag/file-tage.md) |
+
+### Files → Status
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| FileStatusComplete | Complete | `Framework.Icons.FileStatusComplete.load()` | [راهنما](files/status/file-status-complete.md) |
+
+## Web Codes
+
+### Web Codes → 100
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| WebCode100 | Continue 100 | `Framework.Icons.WebCode100.load()` | [راهنما](web-codes/100/web-code100.md) |
+| WebCode101 | Switching Protocols 101 | `Framework.Icons.WebCode101.load()` | [راهنما](web-codes/100/web-code101.md) |
+
+### Web Codes → 200
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| WebCode200 | OK 200 | `Framework.Icons.WebCode200.load()` | [راهنما](web-codes/200/web-code200.md) |
+| WebCode201 | Created 201 | `Framework.Icons.WebCode201.load()` | [راهنما](web-codes/200/web-code201.md) |
+| WebCode204 | No Content 204 | `Framework.Icons.WebCode204.load()` | [راهنما](web-codes/200/web-code204.md) |
+
+### Web Codes → 300
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| WebCode301 | Moved Permanently 301 | `Framework.Icons.WebCode301.load()` | [راهنما](web-codes/300/web-code301.md) |
+| WebCode304 | Not Modified 304 | `Framework.Icons.WebCode304.load()` | [راهنما](web-codes/300/web-code304.md) |
+
+### Web Codes → 400
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| WebCode400 | Bad Request 400 | `Framework.Icons.WebCode400.load()` | [راهنما](web-codes/400/web-code400.md) |
+| WebCode401 | Error 401 | `Framework.Icons.WebCode401.load()` | [راهنما](web-codes/400/web-code401.md) |
+| WebCode403 | Forbidden 403 | `Framework.Icons.WebCode403.load()` | [راهنما](web-codes/400/web-code403.md) |
+| WebCode404 | Error 404 | `Framework.Icons.WebCode404.load()` | [راهنما](web-codes/400/web-code404.md) |
+| WebCode405 | Method Not Allowed 405 | `Framework.Icons.WebCode405.load()` | [راهنما](web-codes/400/web-code405.md) |
+| WebCode408 | Request Timeout 408 | `Framework.Icons.WebCode408.load()` | [راهنما](web-codes/400/web-code408.md) |
+| WebCode410 | Gone 410 | `Framework.Icons.WebCode410.load()` | [راهنما](web-codes/400/web-code410.md) |
+| WebCode429 | Too Many Requests 429 | `Framework.Icons.WebCode429.load()` | [راهنما](web-codes/400/web-code429.md) |
+
+### Web Codes → 500
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| WebCode500 | Error 500 | `Framework.Icons.WebCode500.load()` | [راهنما](web-codes/500/web-code500.md) |
+| WebCode502 | Bad Gateway 502 | `Framework.Icons.WebCode502.load()` | [راهنما](web-codes/500/web-code502.md) |
+| WebCode503 | Service Unavailable 503 | `Framework.Icons.WebCode503.load()` | [راهنما](web-codes/500/web-code503.md) |
+| WebCode504 | Error 504 | `Framework.Icons.WebCode504.load()` | [راهنما](web-codes/500/web-code504.md) |
+
+## Payments
+
+### Payments → Types
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| PaymentCash | Cash | `Framework.Icons.PaymentCash.load()` | [راهنما](payments/types/payment-cash.md) |
+| PaymentRial | Rial | `Framework.Icons.PaymentRial.load()` | [راهنما](payments/types/payment-rial.md) |
+| PaymentTether | Tether | `Framework.Icons.PaymentTether.load()` | [راهنما](payments/types/payment-tether.md) |
+| PaymentDerham | Derham | `Framework.Icons.PaymentDerham.load()` | [راهنما](payments/types/payment-derham.md) |
+
+### Payments → Actions
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| PaymentWalletAdd | Wallet Add | `Framework.Icons.PaymentWalletAdd.load()` | [راهنما](payments/actions/payment-wallet-add.md) |
+| PaymentWithDrawal | Withdrawal | `Framework.Icons.PaymentWithDrawal.load()` | [راهنما](payments/actions/payment-with-drawal.md) |
+| PaymentDeposit | Deposit | `Framework.Icons.PaymentDeposit.load()` | [راهنما](payments/actions/payment-deposit.md) |
+| PaymentTransaction | Transaction | `Framework.Icons.PaymentTransaction.load()` | [راهنما](payments/actions/payment-transaction.md) |
+
+### Payments → Cash
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| PaymentAmount | Payment Amount | `Framework.Icons.PaymentAmount.load()` | [راهنما](payments/cash/payment-amount.md) |
+| PaymentCashCurrency | Cash Currency | `Framework.Icons.PaymentCashCurrency.load()` | [راهنما](payments/cash/payment-cash-currency.md) |
+| PaymentCoinCurrency | Coin Currency | `Framework.Icons.PaymentCoinCurrency.load()` | [راهنما](payments/cash/payment-coin-currency.md) |
+
+### Payments → Leverage
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| PaymentLeverage | Leverage | `Framework.Icons.PaymentLeverage.load()` | [راهنما](payments/leverage/payment-leverage.md) |
+| PaymentLeverage2 | Leverage 2 | `Framework.Icons.PaymentLeverage2.load()` | [راهنما](payments/leverage/payment-leverage2.md) |
+
+### Payments → Input
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| PaymentWallet1 | Wallet 1 | `Framework.Icons.PaymentWallet1.load()` | [راهنما](payments/input/payment-wallet1.md) |
+| PaymentWallet2 | Wallet 2 | `Framework.Icons.PaymentWallet2.load()` | [راهنما](payments/input/payment-wallet2.md) |
+| PaymentCardNumber | Card Number | `Framework.Icons.PaymentCardNumber.load()` | [راهنما](payments/input/payment-card-number.md) |
+
+### Payments → Rate
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| PaymentRate | Rate | `Framework.Icons.PaymentRate.load()` | [راهنما](payments/rate/payment-rate.md) |
+
+## Loadings
+
+### Loadings → Circle
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| LoadingOrbit | Loading Orbit | `Framework.Icons.LoadingOrbit.load()` | [راهنما](loadings/circle/loading-orbit.md) |
+| LoadingPulse | Loading Pulse | `Framework.Icons.LoadingPulse.load()` | [راهنما](loadings/circle/loading-pulse.md) |
+| Loading | Loading | `Framework.Icons.Loading.load()` | [راهنما](loadings/circle/loading.md) |
+
+### Loadings → Horizontal
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| LoadingDotsHorizontal | Loading Dots Horizontal | `Framework.Icons.LoadingDotsHorizontal.load()` | [راهنما](loadings/horizontal/loading-dots-horizontal.md) |
+| LoadingBarsHorizontal | Loading Bars Horizontal | `Framework.Icons.LoadingBarsHorizontal.load()` | [راهنما](loadings/horizontal/loading-bars-horizontal.md) |
+
+### Loadings → Vertical
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| LoadingDotsVertical | Loading Dots Vertical | `Framework.Icons.LoadingDotsVertical.load()` | [راهنما](loadings/vertical/loading-dots-vertical.md) |
+| LoadingBarsVertical | Loading Bars Vertical | `Framework.Icons.LoadingBarsVertical.load()` | [راهنما](loadings/vertical/loading-bars-vertical.md) |
+
+## Users
+
+### Users → Account
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| UserAccount | User Account | `Framework.Icons.UserAccount.load()` | [راهنما](users/account/user-account.md) |
+| UserAccountAdd | User Account Add | `Framework.Icons.UserAccountAdd.load()` | [راهنما](users/account/user-account-add.md) |
+| UserAccountGroupAdd | User Account Group Add | `Framework.Icons.UserAccountGroupAdd.load()` | [راهنما](users/account/user-account-group-add.md) |
+| UserAccountReference | User Account Reference | `Framework.Icons.UserAccountReference.load()` | [راهنما](users/account/user-account-reference.md) |
+| UserAccountReffrence | User Account Reference | `Framework.Icons.UserAccountReffrence.load()` | [راهنما](users/account/user-account-reffrence.md) |
+
+### Users → Emails
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| UserEmail1 | User Email 1 | `Framework.Icons.UserEmail1.load()` | [راهنما](users/emails/user-email1.md) |
+| UserEmail2 | User Email 2 | `Framework.Icons.UserEmail2.load()` | [راهنما](users/emails/user-email2.md) |
+
+### Users → Phone
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| UserPhone | User Phone | `Framework.Icons.UserPhone.load()` | [راهنما](users/phone/user-phone.md) |
+
+### Users → Password
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| UserPassword | Password | `Framework.Icons.UserPassword.load()` | [راهنما](users/password/user-password.md) |
+| UserChangePassword | Change Password | `Framework.Icons.UserChangePassword.load()` | [راهنما](users/password/user-change-password.md) |
+
+## Programming Languages
+
+| آیکون | عنوان ثبت‌شده | مسیر lazy | راهنما |
+|---|---|---|---|
+| ProgrammingJavaScript | JavaScript | `Framework.Icons.ProgrammingJavaScript.load()` | [راهنما](programming-languages/programming-java-script.md) |
+| ProgrammingTypeScript | TypeScript | `Framework.Icons.ProgrammingTypeScript.load()` | [راهنما](programming-languages/programming-type-script.md) |
+| ProgrammingPython | Python | `Framework.Icons.ProgrammingPython.load()` | [راهنما](programming-languages/programming-python.md) |
+| ProgrammingJava | Java | `Framework.Icons.ProgrammingJava.load()` | [راهنما](programming-languages/programming-java.md) |
+| ProgrammingCSharp | C# | `Framework.Icons.ProgrammingCSharp.load()` | [راهنما](programming-languages/programming-c-sharp.md) |
+| ProgrammingPhp | PHP | `Framework.Icons.ProgrammingPhp.load()` | [راهنما](programming-languages/programming-php.md) |
+| ProgrammingGo | Go | `Framework.Icons.ProgrammingGo.load()` | [راهنما](programming-languages/programming-go.md) |
+| ProgrammingRust | Rust | `Framework.Icons.ProgrammingRust.load()` | [راهنما](programming-languages/programming-rust.md) |
+| ProgrammingCpp | C++ | `Framework.Icons.ProgrammingCpp.load()` | [راهنما](programming-languages/programming-cpp.md) |
+| ProgrammingRuby | Ruby | `Framework.Icons.ProgrammingRuby.load()` | [راهنما](programming-languages/programming-ruby.md) |
+
+## آیکون‌های بدون دسته‌بندی رسمی
+
+این آیکون‌ها در facade عمومی در دسترس‌اند، اما در category tree ثبت نشده‌اند. مستندهایشان زیر `uncategorized` قرار دارند تا دستهٔ معنایی حدس زده نشود.
+
+| آیکون | مسیر lazy | راهنما |
+|---|---|---|
+| MarkupHtml | `Framework.Icons.MarkupHtml.load()` | [راهنما](uncategorized/markup-html.md) |
+| ProgrammingCss | `Framework.Icons.ProgrammingCss.load()` | [راهنما](uncategorized/programming-css.md) |

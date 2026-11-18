@@ -1,30 +1,30 @@
 import {describe, expect, it} from "vitest";
 import {createLazyIconLoader} from "../../src/framework/module_ui/module_icons/lazy/createLazyIconLoader";
-import {Framework, lazyIconManifest} from "../../src/generated/lazy-icons/framework";
-import {loadLazyIcon} from "../../src/generated/lazy-icons";
+import {Framework, lazyIconManifest} from "../../src/consumer/icons/framework";
+import {loadLazyIcon} from "../../src/consumer/icons";
 
 describe("lazy icon Framework API", () => {
     it("publishes the generated icon subpaths and lightweight metadata", () => {
         expect(lazyIconManifest.publicSubpathCount).toBe(128);
         expect(new Set(lazyIconManifest.icons.map(({slug}) => slug)).size).toBe(128);
         expect(lazyIconManifest.iconDefinitionCount).toBe(139);
-        expect(Framework.Icons.Src.FileApplication.info).toEqual({
+        expect(Framework.Icons.FileApplication.info).toEqual({
             id: "fileApplication",
             name: "FileApplication",
             slug: "fileApplication",
             exportPath: "component-manager/icons/fileApplication",
-            categoryPath: ["Src", "FileApplication"],
+            categoryPath: ["FileApplication"],
         });
-        expect(Object.isFrozen(Framework.Icons.Src.FileApplication)).toBe(true);
+        expect(Object.isFrozen(Framework.Icons.FileApplication)).toBe(true);
+        expect("Src" in Framework.Icons).toBe(false);
+        expect("BySlug" in Framework.Icons).toBe(false);
     });
 
     it("loads only on request and shares concurrent requests across aliases", async () => {
-        const direct = Framework.Icons.Src.FileApplication.load();
-        const repeated = Framework.Icons.Src.FileApplication.load();
-        const subpath = Framework.Icons.BySlug.fileApplication.load();
+        const direct = Framework.Icons.FileApplication.load();
+        const repeated = Framework.Icons.FileApplication.load();
 
         expect(repeated).toBe(direct);
-        expect(subpath).toBe(direct);
 
         const definition = await direct;
         expect(definition.viewBoxX).toBeGreaterThan(0);
@@ -33,12 +33,21 @@ describe("lazy icon Framework API", () => {
     });
 
     it("keeps programming-language icon leaves independent and shared by aliases", () => {
-        const nested = Framework.Icons.Src.ProgrammingLanguage.Html.load();
-        const namedAlias = Framework.Icons.Src.MarkupHtml.load();
-        const subpathAlias = Framework.Icons.BySlug.programmingLanguage.Html.load();
+        const nested = Framework.Icons.ProgrammingLanguage.Html.load();
+        const namedAlias = Framework.Icons.MarkupHtml.load();
 
         expect(namedAlias).toBe(nested);
-        expect(subpathAlias).toBe(nested);
+    });
+
+    it("exposes icons omitted from the source barrel as direct named leaves", () => {
+        expect(Framework.Icons.WebCode503.info.slug).toBe("webCode503");
+    });
+
+    it("loads FileSearch through its only named path", async () => {
+        const icon = Framework.Icons.FileSearch;
+        expect(icon.info.categoryPath).toEqual(["FileSearch"]);
+        const definition = await icon.load();
+        expect(typeof definition.render).toBe("function");
     });
 
     it("rejects unknown runtime keys and permits a retry after a failed load", async () => {

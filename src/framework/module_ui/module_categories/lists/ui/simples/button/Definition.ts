@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentButton} from "../../../../../module_components/lists/componentButton/ComponentButton";
+import {Definition as ComponentButtonDefinition} from "../../../../../module_components/lists/componentButton/Definition";
+import type {PropsType as ComponentButtonPropsType} from "../../../../../module_components/lists/componentButton/Props";
+import type {MethodsConfigType as ComponentButtonMethodsConfigType} from "../../../../../module_components/lists/componentButton/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Simples.Button.info  // → ComponentDefinition
  */
 export const Button = CreateCategoryComponent<
-    UIComponents.Lists.ComponentButton.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentButton.PropsType,
-    UIComponents.Lists.ComponentButton.MethodsConfigType<any>
+    ComponentButton,
+    ComponentStructurePropsType &
+    ComponentButtonPropsType,
+    ComponentButtonMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentButton.Definition,
-    UIComponents.Lists.ComponentButton.Component,
+    ComponentButtonDefinition,
+    ComponentButton,
 );

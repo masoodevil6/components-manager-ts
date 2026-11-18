@@ -47,6 +47,8 @@ npm pack --dry-run
 
 `verify:packed-consumer` پروژه را build می‌کند، tarball واقعی می‌سازد و آن را در پروژهٔ مصرف‌کنندهٔ موقت آزمایش می‌کند. دستور `npm pack --dry-run` فهرست و اندازهٔ محتویات قابل انتشار را نشان می‌دهد.
 
+این دو فرمان فقط بررسی محلی انجام می‌دهند. انتشار در registry فقط با `npm publish` انجام می‌شود؛ بنابراین آدرس registry را همان‌جا صریح مشخص کنید و آن را برای کل npm به‌صورت سراسری تغییر ندهید.
+
 سپس بسته را در registry گیتیا منتشر کنید:
 
 ```powershell
@@ -109,7 +111,7 @@ npm view component-manager@0.0.2 --registry=http://localhost:3000/api/packages/m
 
 ## نصب در پروژهٔ مصرف‌کننده
 
-از آنجا که نام فعلی بسته unscoped است، registry را فقط برای همان فرمان مشخص کنید تا تنظیم سراسری npm تغییر نکند:
+نام بسته unscoped است؛ registry را برای هر فرمان لازم، از جمله install و publish، جداگانه مشخص کنید تا تنظیم سراسری npm و دریافت وابستگی‌های دیگر تغییر نکند:
 
 ```powershell
 npm install component-manager --registry=http://localhost:3000/api/packages/masoodevil6/npm/

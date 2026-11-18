@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentErrorIsEmpty} from "../../../../../module_components/lists/componentErrorIsEmpty/ComponentErrorIsEmpty";
+import {Definition as ComponentErrorIsEmptyDefinition} from "../../../../../module_components/lists/componentErrorIsEmpty/Definition";
+import type {PropsType as ComponentErrorIsEmptyPropsType} from "../../../../../module_components/lists/componentErrorIsEmpty/Props";
+import type {MethodsConfigType as ComponentErrorIsEmptyMethodsConfigType} from "../../../../../module_components/lists/componentErrorIsEmpty/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.ErrorIsEmpty.info  // → ComponentDefinition
  */
 export const ErrorIsEmpty = CreateCategoryComponent<
-    UIComponents.Lists.ComponentErrorIsEmpty.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentErrorIsEmpty.PropsType,
-    UIComponents.Lists.ComponentErrorIsEmpty.MethodsConfigType<any>
+    ComponentErrorIsEmpty,
+    ComponentStructurePropsType &
+    ComponentErrorIsEmptyPropsType,
+    ComponentErrorIsEmptyMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentErrorIsEmpty.Definition,
-    UIComponents.Lists.ComponentErrorIsEmpty.Component,
+    ComponentErrorIsEmptyDefinition,
+    ComponentErrorIsEmpty,
 );

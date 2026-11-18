@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentCardViewInfo} from "../../../../../module_components/lists/componentCardViewInfo/ComponentCardViewInfo";
+import {Definition as ComponentCardViewInfoDefinition} from "../../../../../module_components/lists/componentCardViewInfo/Definition";
+import type {PropsType as ComponentCardViewInfoPropsType} from "../../../../../module_components/lists/componentCardViewInfo/Props";
+import type {MethodsConfigType as ComponentCardViewInfoMethodsConfigType} from "../../../../../module_components/lists/componentCardViewInfo/Methods";
 
 export const CardViewInfo = CreateCategoryComponent<
-    UIComponents.Lists.ComponentCardViewInfo.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentCardViewInfo.PropsType,
-    UIComponents.Lists.ComponentCardViewInfo.MethodsConfigType<UIComponents.Lists.ComponentCardViewInfo.Component>
->(UIComponents.Lists.ComponentCardViewInfo.Definition, UIComponents.Lists.ComponentCardViewInfo.Component);
+    ComponentCardViewInfo,
+    ComponentStructurePropsType & ComponentCardViewInfoPropsType,
+    ComponentCardViewInfoMethodsConfigType<ComponentCardViewInfo>
+>(ComponentCardViewInfoDefinition, ComponentCardViewInfo);

@@ -14,7 +14,6 @@ const iconManifestExport = packageJson.exports["./icons/manifest.json"];
 const iconManifestSchemaExport = packageJson.exports["./icons/manifest.schema.json"];
 const lazyIconExport = packageJson.exports["./lazy/icons"];
 const stylesheetExport = packageJson.exports["./styles.css"];
-const focusedManifest = JSON.parse(readFileSync(join(projectRoot, "src/generated/focused/manifest.json"), "utf8"));
 
 function listFiles(directory) {
     return readdirSync(directory, {withFileTypes: true}).flatMap((entry) => {
@@ -35,22 +34,6 @@ assert.equal(stylesheetExport, "./dist/package/component-manager.css", "consumer
 assert.ok(existsSync(join(projectRoot, stylesheetExport)), "The public stylesheet has not been built");
 for (const target of [packageJson.exports["."].import, packageJson.exports["."].types]) {
     assert.ok(existsSync(join(projectRoot, target)), `Missing root package entry: ${target}`);
-}
-
-const focusedExport = packageJson.exports["./components/*"];
-assert.equal(focusedExport?.import, "./dist/package/focused/*.mjs", "focused component imports must resolve to built ESM entries");
-assert.equal(focusedExport?.types, "./dist/package/focused/*.d.ts", "focused component imports must resolve to their declarations");
-for (const {slug} of focusedManifest.components) {
-    for (const suffix of ["mjs", "d.ts"]) {
-        const file = join(packageRoot, "focused", `${slug}.${suffix}`);
-        assert.ok(existsSync(file), `Missing focused ${suffix} entry for "${slug}"`);
-    }
-}
-for (const slug of ["button", "progress-linear", "json-tree"]) {
-    for (const suffix of ["mjs", "d.ts"]) {
-        const file = join(packageRoot, "focused", `${slug}.${suffix}`);
-        assert.ok(existsSync(file), `Missing compatibility subpath entry for "${slug}"`);
-    }
 }
 
 const runtimeDependencies = new Set([
@@ -89,6 +72,11 @@ assert.equal(iconManifest.entryPoint, "component-manager/lazy/icons");
 assert.equal(iconManifest.publicSubpathCount, Object.keys(iconEntries).length);
 assert.equal(iconManifest.icons.length, Object.keys(iconEntries).length);
 assert.deepEqual(new Set(iconManifest.icons.map(({slug}) => slug)), new Set(Object.keys(iconEntries)));
+const fileSearchManifest = iconManifest.icons.find(({slug}) => slug === "fileSearch");
+assert.ok(fileSearchManifest?.frameworkPaths.includes("Framework.Icons.FileSearch"), "fileSearch must expose a direct lazy framework path");
+assert.deepEqual(fileSearchManifest?.frameworkPaths, ["Framework.Icons.FileSearch"], "fileSearch must expose one canonical framework path");
+const webCode503Manifest = iconManifest.icons.find(({slug}) => slug === "webCode503");
+assert.deepEqual(webCode503Manifest?.frameworkPaths, ["Framework.Icons.WebCode503"], "icons without a source barrel export must still have a direct framework path");
 const iconManifestSchema = JSON.parse(readFileSync(join(projectRoot, iconManifestSchemaExport), "utf8"));
 assert.equal(iconManifestSchema.$defs.iconSubpath.properties.slug.type, "string");
 assert.equal(iconManifestSchema.properties.entryPoint.const, "component-manager/lazy/icons");
@@ -120,7 +108,7 @@ for (const [slug, sourceFile] of Object.entries(iconEntries)) {
 }
 
 const virtualFile = join(projectRoot, ".icon-package-types-check.ts");
-const sourceText = `${typeImports.join("\n")}\nconst icons: typeof Icon0[] = [${typeNames.join(", ")}];\nconst lazyFileIcon: Promise<typeof Icon0> = LazyIcons.Icons.Src.FileApplication.load();\nconst lazyLanguageIcon: Promise<typeof Icon0> = LazyIcons.Icons.Src.ProgrammingLanguage.Html.load();\nconst lazySubpathIcon: Promise<typeof Icon0> = LazyIcons.Icons.BySlug.webCode503.load();\nvoid [icons, lazyFileIcon, lazyLanguageIcon, lazySubpathIcon];\n`;
+const sourceText = `${typeImports.join("\n")}\nconst icons: typeof Icon0[] = [${typeNames.join(", ")}];\nconst lazyFileIcon: Promise<typeof Icon0> = LazyIcons.Icons.FileApplication.load();\nconst lazyLanguageIcon: Promise<typeof Icon0> = LazyIcons.Icons.ProgrammingLanguage.Html.load();\nconst lazySubpathIcon: Promise<typeof Icon0> = LazyIcons.Icons.WebCode503.load();\n// @ts-expect-error The Src namespace is not part of the public lazy icon API.\nLazyIcons.Icons.Src;\n// @ts-expect-error BySlug is not a second public path to an icon.\nLazyIcons.Icons.BySlug;\nvoid [icons, lazyFileIcon, lazyLanguageIcon, lazySubpathIcon];\n`;
 const options = {
     noEmit: true,
     target: ts.ScriptTarget.ES2022,
@@ -151,9 +139,12 @@ if (diagnostics.length > 0) {
 }
 
 const lazyIconApi = await import("component-manager/lazy/icons");
-const firstIconLoad = lazyIconApi.Framework.Icons.Src.FileApplication.load();
-assert.equal(lazyIconApi.Framework.Icons.BySlug.fileApplication.load(), firstIconLoad, "category aliases must share a Promise");
+const firstIconLoad = lazyIconApi.Framework.Icons.FileApplication.load();
+assert.equal("Src" in lazyIconApi.Framework.Icons, false, "the Src namespace must be absent from the public API");
+assert.equal("BySlug" in lazyIconApi.Framework.Icons, false, "the BySlug alias namespace must be absent from the public API");
+assert.equal(lazyIconApi.Framework.Icons.WebCode503.info.slug, "webCode503", "icons omitted from the source barrel must be exposed as direct leaves");
+assert.equal(typeof (await lazyIconApi.Framework.Icons.FileSearch.load()).render, "function", "FileSearch must load through its single direct path");
 const fileApplication = await firstIconLoad;
 assert.equal(typeof fileApplication.render, "function", "lazy icon loader must resolve a usable icon definition");
 
-console.log(`[icon-package] verified ${Object.keys(iconEntries).length} icon subpaths, lazy icon facade/types/manifest, ${focusedManifest.components.length} focused entries, and ${externalSpecifiers.size} declared external runtime/type dependencies`);
+console.log(`[icon-package] verified ${Object.keys(iconEntries).length} icon subpaths, lazy icon facade/types/manifest, and ${externalSpecifiers.size} declared external runtime/type dependencies`);

@@ -1,0 +1,103 @@
+# Table (`componentTable`)
+
+جدولی از ستون‌های تعریف‌شده در `prop_header` و ردیف‌های object در `prop_data` می‌سازد. مقدار هر سلول با شناسهٔ ستون متناظر در دادهٔ ردیف پیدا می‌شود.
+
+## خلاصهٔ مصرف‌کننده
+
+`component_table` · slug: `table` · نسخهٔ `v1.0.0`  
+Lazy path: `Framework.UI.Category.UI.Contents.Table` · **Content Components → Table** (`contents → table`).
+
+```json
+{"componentId":"component_table","name":"componentTable","version":"v1.0.0","slug":"table","consumerEntryPoint":"component-manager/lazy/framework","consumerAccessPath":"Framework.UI.Category.UI.Contents.Table","loadMethod":"load","methods":["SELECT_COL","CLICK_OPTION_CARD","CALLBACK_COL_SELECTOR"]}
+```
+
+## دسته‌بندی
+
+**Content Components → Table**
+شناسه‌ها: `contents → table`.
+
+## استفادهٔ پایه
+
+`prop_order` ترتیب ستون‌ها را تعیین می‌کند. برای برنامه‌ای که انتخاب یا مرتب‌سازی ستون‌ها را لازم ندارد، `prop_hasColSelector: false` بگذارید تا selector و وابستگی‌های آن بارگذاری نشوند.
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+const table = await Framework.UI.Category.UI.Contents.Table.load({
+  prop_header: [
+    {id: "name", content: "Name"},
+    {id: "role", content: "Role"}
+  ],
+  prop_order: ["name", "role"],
+  prop_data: [
+    {name: "Ava Johnson", role: "Administrator"},
+    {name: "Noah Williams", role: "Editor"}
+  ],
+  prop_hasColSelector: false
+});
+
+document.querySelector<HTMLElement>("#app")!.append(table.getElement());
+```
+
+## رویدادها و Propها
+
+| رویداد | دادهٔ callback |
+|---|---|
+| `SELECT_COL` | `{key, colIndex, rowIndex, value}` برای سلول انتخاب‌شده. |
+| `CLICK_OPTION_CARD` | گزینهٔ انتخاب‌شده؛ در گزینه‌های ردیفی شامل `optionName`, `optionId`, `rowIndex`, `row`, `option`, `value` است. |
+| `CALLBACK_COL_SELECTOR` | `{order: string[], isComplete: boolean}` پس از تغییر ترتیب/انتخاب ستون‌ها. |
+
+| Prop | نوع | پیش‌فرض | کاربرد |
+|---|---|---:|---|
+| `prop_header` | `{id, content?, icon?, width?}[]` | `[]` | ستون‌ها؛ `id` کلید داده و ترتیب است. |
+| `prop_order` | `string[]` | `[]` | ترتیب شناسه‌های ستون. |
+| `prop_data` | ردیف‌های object | `[]` | ردیف‌ها؛ کلید هر مقدار با `header.id` یکی باشد. مقدار سلول می‌تواند رشته، عدد، `null` یا `{content}` باشد. |
+| `prop_hasColNumber` | `boolean` | `true` | نمایش شمارهٔ ردیف. |
+| `prop_hasColSelector`, `prop_doColSelector` | `boolean` | `true` | نمایش selector ستون و امکان تعامل با آن. |
+| `prop_rowOptions` | آرایهٔ گزینه‌های ردیف | `[]` | اکشن‌های هر ردیف؛ گزینهٔ ساختاریافته شامل `id`, `title`, `action`, `valueKey` و آیکون اختیاری است. |
+| `prop_size` | اندازهٔ استاندارد | `M` | اندازهٔ اجزای جدول. |
+| `prop_tableClass`, `prop_tableStyles` | `string[]`, `Record<string,string>` | `["table"]`, `{}` | کلاس و style جدول. |
+| `prop_tableBordered`, `prop_tableStriped`, `prop_tableHover`, `prop_tableBorderless` | `boolean` | `false` | گزینه‌های ظاهری جدول. |
+| `prop_tableHeadClass`, `prop_tableHeadStyles`, `prop_tableItemHeadClass`, `prop_tableItemHeadStyles` | کلاس/استایل | خالی | ظاهر header و سلول‌های header. |
+| `prop_tableBodyClass`, `prop_tableBodyStyles`, `prop_tableItemBodyClass`, `prop_tableItemBodyStyles`, `prop_tableItemBodyHoverStyles` | کلاس/استایل | خالی | ظاهر body، سلول‌ها و حالت hover. |
+| `prop_headerIconSize`, `prop_headerIconColor` | `number`, `string` | `20`, رنگ primary | اندازه و رنگ آیکون header. |
+| `prop_backgroundColorIconColumnSelector`, `prop_colorIconColumnSelector` | `string \| null` | `null` | رنگ‌های selector ستون. |
+| `prop_valueType`, `prop_valueRow`, `prop_valueCol` | نوع انتخاب، `number \| null` | `NONE`, `null`, `null` | وضعیت انتخاب جاری ردیف/ستون. |
+| `prop_valueRow_backgroundColor`, `prop_valueCol_backgroundColor`, `prop_valueCol_textColor` | `string` | `""` | رنگ‌های انتخاب جاری. |
+| `prop_rowOptionsColor`, `prop_rowOptionsItemColor` | `string` | `""` | رنگ منوی اکشن‌های ردیف. |
+
+## مثال‌های ثبت‌شده
+
+### Default (`table_default`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+const table = await Framework.UI.Category.UI.Contents.Table.load({
+  prop_header: [
+    {id: "col1", content: "Column 1"},
+    {id: "col2", content: "Column 2"},
+    {id: "col3", content: "Column 3"}
+  ],
+  prop_order: ["col1", "col2", "col3"],
+  prop_data: [
+    {col1: "R1C1", col2: "R1C2", col3: "R1C3"},
+    {col1: "R2C1", col2: "R2C2", col3: "R2C3"}
+  ],
+  prop_hasColNumber: true,
+  prop_hasColSelector: true,
+  prop_doColSelector: true
+}, {
+  SELECT_COL: (_event, dataArgs, componentArgs) => console.log("[TableExample] col selected", dataArgs, componentArgs),
+  CLICK_OPTION_CARD: (_event, dataArgs, componentArgs) => console.log("[TableExample] option clicked", dataArgs, componentArgs),
+  CALLBACK_COL_SELECTOR: (_event, dataArgs, componentArgs) => console.log("[TableExample] col selector callback", dataArgs, componentArgs)
+});
+
+document.querySelector<HTMLElement>("#app")!.append(table.getElement());
+```
+
+## منابع
+
+- [Lazy framework](../../../README.md#lazy-loading) · [Lazy icons](../../../README.md#lazy-loading) · [Component discovery](../../../../mcp/component-discovery.md)

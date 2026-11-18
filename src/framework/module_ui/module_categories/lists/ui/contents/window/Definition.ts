@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentWindow} from "../../../../../module_components/lists/componentWindow/ComponentWindow";
+import {Definition as ComponentWindowDefinition} from "../../../../../module_components/lists/componentWindow/Definition";
+import type {PropsType as ComponentWindowPropsType} from "../../../../../module_components/lists/componentWindow/Props";
+import type {MethodsConfigType as ComponentWindowMethodsConfigType} from "../../../../../module_components/lists/componentWindow/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Window.info  // → ComponentDefinition
  */
 export const Window = CreateCategoryComponent<
-    UIComponents.Lists.ComponentWindow.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentWindow.PropsType,
-    UIComponents.Lists.ComponentWindow.MethodsConfigType<any>
+    ComponentWindow,
+    ComponentStructurePropsType &
+    ComponentWindowPropsType,
+    ComponentWindowMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentWindow.Definition,
-    UIComponents.Lists.ComponentWindow.Component,
+    ComponentWindowDefinition,
+    ComponentWindow,
 );

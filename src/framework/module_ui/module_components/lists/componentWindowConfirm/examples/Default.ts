@@ -1,7 +1,7 @@
 import {ComponentExample} from "@/core_components";
 import * as CoreReactive from "@/core_reactive";
 import * as UiIcons     from "@/ui_icons";
-import * as UIComponents from "@/ui_components";
+import {ComponentWindowConfirm} from "../ComponentWindowConfirm";
 import {Keys}           from "../../../../module_categories/languages";
 // --------------------------------
 
@@ -29,7 +29,7 @@ export const DefaultExample: ComponentExample = {
             children: ["Open Confirm"],
             on: {
                 click: () => {
-                    const popup = new UIComponents.Lists.ComponentWindowConfirm.Component(
+                    const popup = new ComponentWindowConfirm(
                         {
                             prop_title: "Delete Item",
                             prop_message: "Are you sure you want to delete this item?",

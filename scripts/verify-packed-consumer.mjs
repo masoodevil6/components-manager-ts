@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join, resolve, sep} from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath, pathToFileURL} from "node:url";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temporaryRoot = mkdtempSync(join(tmpdir(), "component-manager-0.0.1-consumer-"));
@@ -53,8 +53,15 @@ try {
     assert.equal(packedManifest.version, packageMetadata.version);
     assert.equal(Object.keys(packedManifest.dependencies ?? {}).length, 0, "the bundled consumer package should not install unused runtime dependencies");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./styles.css"])), "stylesheet export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./bootstrap.css"])), "Bootstrap utility stylesheet export is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["."].types)), "root declaration export is missing from the tarball");
-    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./button"].types)), "focused declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./consumer"].types)), "consumer declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./consumer"].import)), "consumer JavaScript export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./util"].types)), "consumer util declaration export is missing from the tarball");
+    assert.ok(existsSync(join(installedPackage, packedManifest.exports["./util"].import)), "consumer util JavaScript export is missing from the tarball");
+    for (const removedPath of ["./button", "./progress-linear", "./json-tree", "./components/*"]) {
+        assert.ok(!(removedPath in packedManifest.exports), `removed focused export ${removedPath} is still present`);
+    }
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy"].types)), "lazy declaration export is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/framework"].types)), "lazy Framework declaration export is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/icons"].types)), "lazy icon declaration export is missing from the tarball");
@@ -70,25 +77,46 @@ try {
     writeFileSync(join(consumerRoot, "src/vite-env.d.ts"), 'declare module "*.css";');
     writeFileSync(join(consumerRoot, "src/main.ts"), [
         'import {Framework} from "component-manager";',
+        'import {Consumer, RequestMethod, type RequestState} from "component-manager/consumer";',
+        'import {Consts, OptionsStd, Styles} from "component-manager/util";',
         'import {loadComponent} from "component-manager/lazy";',
         'import {Framework as LazyFramework} from "component-manager/lazy/framework";',
         'import {Framework as LazyIcons} from "component-manager/lazy/icons";',
-        'import {Button} from "component-manager/button";',
+        'import "component-manager/bootstrap.css";',
         'import "component-manager/styles.css";',
         'async function mountComponents() {',
-        '  const legacyLoader: typeof loadComponent = loadComponent;',
-        '  void legacyLoader;',
         '  const mount = document.querySelector("#app");',
         '  if (!mount || !Framework) throw new Error("The package root export did not load.");',
-        '  const focusedButton = Button({prop_btnTitle: "Focused package entry"});',
+        '  const app = Consumer.create({id: "packed-consumer-app"});',
+        '  const borderWidth = Styles.Css_BorderWidth(Consts.Sizes.M);',
+        '  const spacing = Styles.Css_SizeUnit(12, Consts.Units.PEXEL);',
+        '  const styleGroupBorder = OptionsStd.Group.Border.Key;',
+        '  if (!borderWidth || !spacing || !styleGroupBorder) throw new Error("The consumer util exports did not resolve.");',
+        '  const compactMode = app.config.state({name: "compactMode", default: false});',
+        '  compactMode.set(true); app.config.Settings.SizeName.set(app.config.Sizes.L);',
+        '  const sampleRequestState: RequestState = {state: null, status: true, messages: [], data: {}, source: null, sourceAddress: null, reference: {source: "packed-consumer-app", method: RequestMethod.INTERNAL, respondedAt: new Date()}};',
+        '  const appKeys = app.language.defineKeys("ui", {category: "categories.test"});',
+        '  app.controllers.registerCategories({namespace: "test", categories: [{id: "root", titleKey: appKeys.category}]});',
+        '  app.pages.registerLayout({id: "empty", render: () => ({component: document.createElement("main")})});',
+        '  app.pages.register({id: "home", path: "/consumer-home", layout: "empty", slots: {}});',
+        '  app.dispose();',
         '  const rootButton = Framework.UI.Category.UI.Simples.Button({prop_btnTitle: "Framework package entry"});',
-        '  const LazyTable = await LazyFramework.UI.Category.UI.Contents.Table.load();',
-        '  const lazyTable = LazyTable({prop_data: [{name: "Lazy category package entry"}]});',
-        '  const fileApplication = await LazyIcons.Icons.Src.FileApplication.load();',
+        '  const [TableBySlug, TableByCategory, InputListSelector] = await Promise.all([loadComponent("table"), LazyFramework.UI.Category.UI.Contents.Table.load(), loadComponent("input-list-selector")]);',
+        '  if (!Object.is(TableBySlug, TableByCategory)) throw new Error("Slug and category loaders returned different Table factories.");',
+        '  const lazyTable = TableByCategory({prop_header: [{id: "name", content: "Name"}], prop_order: ["name"], prop_data: [{name: "Lazy category package entry"}]});',
+        '  const directTable = await LazyFramework.UI.Category.UI.Contents.Table.load({prop_header: [{id: "name", content: "Name"}], prop_order: ["name"], prop_data: [{name: "Direct lazy load package entry"}]});',
+        '  const iconOnlySelector = InputListSelector({prop_icon: null, prop_columns: [{id: "name", title: "Name", selected: true}]});',
+        '  iconOnlySelector.set("prop_icon", await LazyIcons.Icons.InputSelectColumn.load());',
+        '  const directSubpathSelector = InputListSelector({prop_icon: null, prop_columns: [{id: "name", title: "Name", selected: true}]});',
+        '  const {Definition: directSubpathIcon} = await import("component-manager/icons/inputSelectColumn");',
+        '  directSubpathSelector.set("prop_icon", directSubpathIcon);',
+        '  const fileApplication = await LazyFramework.Icons.FileApplication.load();',
+        '  const Button = await loadComponent("button");',
         '  const lazyIconButton = Button({prop_btnTitle: "Lazy icon package entry", prop_btnIcon: fileApplication});',
-        '  const languageIcon = await LazyIcons.Icons.Src.ProgrammingLanguage.TypeScript.load();',
+        '  const languageIcon = await LazyIcons.Icons.ProgrammingLanguage.TypeScript.load();',
         '  if (!languageIcon.render) throw new Error("The lazy programming-language icon did not resolve.");',
-        '  mount.append(focusedButton.getElement(), rootButton.getElement(), lazyTable.getElement(), lazyIconButton.getElement());',
+        '  mount.append(rootButton.getElement(), lazyTable.getElement(), directTable.getElement(), lazyIconButton.getElement(), iconOnlySelector.getElement(), directSubpathSelector.getElement());',
+        '  lazyTable.dispose(); directTable.dispose();',
         '}',
         'void mountComponents();',
     ].join("\n"));
@@ -104,12 +132,106 @@ try {
     const cssFiles = findFiles(outputDirectory, ".css");
     assert.ok(jsFiles.length > 0, "consumer build emitted no JavaScript");
     assert.ok(cssFiles.length > 0, "consumer build emitted no stylesheet from component-manager/styles.css");
-    assert.ok(jsFiles.some((file) => {
-        const output = readFileSync(file, "utf8");
-        return output.includes("Focused package entry") && output.includes("Framework package entry") && output.includes("Lazy category package entry") && output.includes("Lazy icon package entry");
-    }), "consumer output does not include the root, focused, and lazy category/icon imports");
+    const bundledJavaScript = jsFiles.map((file) => readFileSync(file, "utf8")).join("\n");
+    for (const marker of ["Framework package entry", "Lazy category package entry", "Direct lazy load package entry", "Lazy icon package entry"]) {
+        assert.ok(bundledJavaScript.includes(marker), `consumer output does not include the ${marker} scenario`);
+    }
 
-    console.log(`[package-smoke] ${packageMetadata.name}@${packageMetadata.version} packed (${packResult.size} bytes); root/focused/lazy component/icon types, runtime metadata, manifests, JavaScript, and CSS exports passed`);
+    const runtimeSmokeFile = join(consumerRoot, "runtime-smoke.mjs");
+    const jsdomEntry = pathToFileURL(join(projectRoot, "node_modules/jsdom/lib/api.js")).href;
+    writeFileSync(runtimeSmokeFile, [
+        'import assert from "node:assert/strict";',
+        `const {JSDOM} = await import(${JSON.stringify(jsdomEntry)});`,
+        'const dom = new JSDOM("<!doctype html><html><body><main id=app></main></body></html>", {url: "http://127.0.0.1/", pretendToBeVisual: true});',
+        'Object.assign(globalThis, {window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, customElements: dom.window.customElements, getComputedStyle: dom.window.getComputedStyle.bind(dom.window), requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window)});',
+        'const mount = document.querySelector("#app");',
+        'const {Framework: RootFramework} = await import("component-manager");',
+        'const {Consumer} = await import("component-manager/consumer");',
+        'const {Consts: UtilConsts, Styles: UtilStyles, OptionsStd: UtilOptionsStd} = await import("component-manager/util");',
+        'assert.equal(UtilStyles.Css_BorderWidth(UtilConsts.Sizes.M), "var(--borderWidthMedium)");',
+        'assert.equal(UtilStyles.Css_SizeUnit(12, UtilConsts.Units.PEXEL), "12px");',
+        'assert.equal(typeof UtilOptionsStd.Group.Border.Key, "string");',
+        'const app = Consumer.create({id: "packed-runtime-consumer"});',
+        'const originalConfigSize = app.config.Settings.SizeName.get();',
+        'const packedConfigState = app.config.state({name: "compactMode", default: false});',
+        'packedConfigState.set(true); app.config.Settings.SizeName.set(app.config.Sizes.XL);',
+        'assert.equal(RootFramework.Config.Settings.SizeName.get(), app.config.Sizes.XL, "Consumer config changes must reach the separately bundled root Framework entry.");',
+        'assert.equal(packedConfigState.get(), true);',
+        'app.config.Settings.SizeName.set(originalConfigSize);',
+        'const sharedLanguageKey = app.language.defineKeys("runtime", {greeting: "greeting"});',
+        'app.language.registerLocale(app.language.Locale.EN_US); app.language.registerLocale(app.language.Locale.FA_IR);',
+        'app.language.registerPacks([{id: "runtime-en", locale: app.language.Locale.EN_US, entries: [[sharedLanguageKey.greeting, "Hello from consumer"]]}, {id: "runtime-fa", locale: app.language.Locale.FA_IR, entries: [[sharedLanguageKey.greeting, "سلام از مصرف‌کننده"]]}]);',
+        'app.language.setLocale(app.language.Locale.FA_IR);',
+        'assert.equal(RootFramework.Lang.t(sharedLanguageKey.greeting), "سلام از مصرف‌کننده", "Consumer translations must be visible from the separately bundled root Framework entry.");',
+        'RootFramework.Lang.setLocale(RootFramework.Lang.Locale.EN_US);',
+        'assert.equal(app.language.t(sharedLanguageKey.greeting), "Hello from consumer", "Root locale changes must be visible from the separately bundled Consumer entry.");',
+        'const key = app.language.defineKeys("runtime", {category: "categories.runtime"});',
+        'app.controllers.registerCategories({namespace: "runtime", categories: [{id: "root", titleKey: key.category}]});',
+        'app.pages.registerLayout({id: "empty", render: () => ({component: document.createElement("main")})});',
+        'app.pages.register({id: "home", path: "/runtime-home", layout: "empty", slots: {}});',
+        'app.dispose();',
+        'const legacyApp = RootFramework.Consumer.create({id: "packed-runtime-legacy"}); legacyApp.dispose();',
+        'const [{loadComponent}, {Framework: LazyFramework}] = await Promise.all([import("component-manager/lazy"), import("component-manager/lazy/framework")]);',
+        'const eventApp = Consumer.create({id: "packed-runtime-workflow"});',
+        'const eventRoot = eventApp.events.step({});',
+        'const LazyInput = await loadComponent("input");',
+        'const eventInput = eventApp.events.run(() => LazyInput({prop_name: "packed-event-input", prop_workflowChildName: "input"}));',
+        'const inputWorkflow = eventInput.getComponentWorkflow();',
+        'assert.equal(inputWorkflow.getEventDispatcher(), eventRoot.getEventDispatcher(), "Consumer.events.run must scope workflow steps created by a separately bundled lazy component.");',
+        'eventApp.events.attach(eventRoot, "input", inputWorkflow);',
+        'const inputChange = eventApp.events.getChild(inputWorkflow, "inputChange");',
+        'assert.ok(inputChange, "The lazy Input workflow should expose its inputChange step to the consumer runtime.");',
+        'eventApp.events.registerHandler(inputChange, () => ({value: "packed-event-ok"}));',
+        'const inputResponse = eventApp.events.request(eventApp.events.requestMap([[inputChange, {}]]), eventRoot).get(inputChange);',
+        'assert.deepEqual(inputResponse?.value, {value: "packed-event-ok"}, "Consumer event requests should reach handlers registered on lazy component workflow steps.");',
+        'eventInput.dispose(); eventApp.dispose();',
+        'const rootButton = RootFramework.UI.Category.UI.Simples.Button({prop_btnTitle: "Packed root runtime"});',
+        'const lazyButtonFactory = await loadComponent("button");',
+        'const lazyButton = lazyButtonFactory({prop_btnTitle: "Packed lazy runtime"});',
+        'mount.append(rootButton.getElement(), lazyButton.getElement());',
+        'assert.match(mount.textContent, /Packed root runtime/);',
+        'assert.match(mount.textContent, /Packed lazy runtime/);',
+        'const [TableBySlug, TableByCategory] = await Promise.all([loadComponent("table"), LazyFramework.UI.Category.UI.Contents.Table.load()]);',
+        'assert.equal(TableBySlug, TableByCategory);',
+        'const table = TableByCategory({prop_header: [{id: "name", content: "Name"}], prop_order: ["name"], prop_data: [{name: "Packed lazy runtime"}]});',
+        'const directTable = await LazyFramework.UI.Category.UI.Contents.Table.load({prop_header: [{id: "name", content: "Name"}], prop_order: ["name"], prop_data: [{name: "Packed direct lazy runtime"}]});',
+        'mount.append(table.getElement());',
+        'assert.match(mount.textContent, /Packed lazy runtime/);',
+        'mount.append(directTable.getElement());',
+        'assert.match(mount.textContent, /Packed direct lazy runtime/);',
+        'const icon = await LazyFramework.Icons.FileApplication.load();',
+        'assert.equal(typeof icon.render, "function");',
+        'assert.equal(icon.ariaLabel, "File Application");',
+        'const {Framework: LazyIcons} = await import("component-manager/lazy/icons");',
+        'const InputListSelector = await loadComponent("input-list-selector");',
+        'const selector = InputListSelector({prop_labelTitle: "Choose columns", prop_labelShow: true, prop_icon: null, prop_columns: [{id: "name", title: "Name", selected: true}]});',
+        'assert.equal(selector.getElement().querySelector("component-icon svg"), null);',
+        'mount.append(selector.getElement());',
+        'const inputSelectColumn = await LazyIcons.Icons.InputSelectColumn.load();',
+        'selector.set("prop_icon", inputSelectColumn);',
+        'for (let attempt = 0; attempt < 200 && !selector.getElement().querySelector("component-icon svg"); attempt++) await new Promise((resolve) => setTimeout(resolve, 5));',
+        'const selectorIconSvg = selector.getElement().querySelector("component-icon svg");',
+        'assert.ok(selectorIconSvg, "The packed lazy icon-only entry should render InputSelectColumn on the lazily loaded selector.");',
+        'assert.equal(selectorIconSvg.getAttribute("viewBox"), "0 0 24 24");',
+        'assert.match(selector.getElement().textContent, /name/i);',
+        'const directSubpathSelector = InputListSelector({prop_labelTitle: "Choose columns", prop_labelShow: true, prop_icon: null, prop_columns: [{id: "name", title: "Name", selected: true}]});',
+        'assert.equal(directSubpathSelector.getElement().querySelector("component-icon svg"), null);',
+        'mount.append(directSubpathSelector.getElement());',
+        'const {Definition: directSubpathIcon} = await import("component-manager/icons/inputSelectColumn");',
+        'directSubpathSelector.set("prop_icon", directSubpathIcon);',
+        'for (let attempt = 0; attempt < 200 && !directSubpathSelector.getElement().querySelector("component-icon svg"); attempt++) await new Promise((resolve) => setTimeout(resolve, 5));',
+        'const directSubpathSvg = directSubpathSelector.getElement().querySelector("component-icon svg");',
+        'assert.ok(directSubpathSvg, "The public direct icon subpath should render InputSelectColumn after dynamic import.");',
+        'assert.equal(directSubpathSvg.getAttribute("viewBox"), "0 0 24 24");',
+        'assert.match(directSubpathSelector.getElement().textContent, /name/i);',
+        'rootButton.dispose(); lazyButton.dispose(); table.dispose(); directTable.dispose(); selector.dispose();',
+        'directSubpathSelector.dispose();',
+        'dom.window.close();',
+        'console.log("[package-smoke] packed root, lazy category/slug components, and lazy icon loading render and dispose passed");',
+    ].join("\n"));
+    run(process.execPath, [runtimeSmokeFile], consumerRoot, "packed consumer runtime smoke");
+
+    console.log(`[package-smoke] ${packageMetadata.name}@${packageMetadata.version} packed (${packResult.size} bytes); root, consumer, lazy component/icon declarations, build output, and runtime passed`);
 } finally {
     const temporaryPrefix = resolve(tmpdir()) + sep;
     const absoluteTemporaryRoot = resolve(temporaryRoot);

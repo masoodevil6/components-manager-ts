@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputSelectOption} from "../../../../../module_components/lists/componentInputSelectOption/ComponentInputSelectOption";
+import {Definition as ComponentInputSelectOptionDefinition} from "../../../../../module_components/lists/componentInputSelectOption/Definition";
+import type {PropsType as ComponentInputSelectOptionPropsType} from "../../../../../module_components/lists/componentInputSelectOption/Props";
+import type {MethodsConfigType as ComponentInputSelectOptionMethodsConfigType} from "../../../../../module_components/lists/componentInputSelectOption/Methods";
 
 export const InputSelectOption = CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputSelectOption.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputSelectOption.PropsType,
-    UIComponents.Lists.ComponentInputSelectOption.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputSelectOption.Definition, UIComponents.Lists.ComponentInputSelectOption.Component);
+    ComponentInputSelectOption,
+    ComponentStructurePropsType & ComponentInputSelectOptionPropsType,
+    ComponentInputSelectOptionMethodsConfigType<any>
+>(ComponentInputSelectOptionDefinition, ComponentInputSelectOption);

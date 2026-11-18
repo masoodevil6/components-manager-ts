@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputEmail} from "../../../../../module_components/lists/componentInputEmail/ComponentInputEmail";
+import {Definition as ComponentInputEmailDefinition} from "../../../../../module_components/lists/componentInputEmail/Definition";
+import type {PropsType as ComponentInputEmailPropsType} from "../../../../../module_components/lists/componentInputEmail/Props";
+import type {MethodsConfigType as ComponentInputEmailMethodsConfigType} from "../../../../../module_components/lists/componentInputEmail/Methods";
 
 export const InputEmail = CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputEmail.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputEmail.PropsType,
-    UIComponents.Lists.ComponentInputEmail.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputEmail.Definition, UIComponents.Lists.ComponentInputEmail.Component);
+    ComponentInputEmail,
+    ComponentStructurePropsType & ComponentInputEmailPropsType,
+    ComponentInputEmailMethodsConfigType<any>
+>(ComponentInputEmailDefinition, ComponentInputEmail);

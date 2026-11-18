@@ -35,11 +35,57 @@ export const requestMap = (entries: readonly TRequestMapEntry[]) => entries;
  * ثبت بازگشتی یک Step و همه نسل‌هایش در رجیستری App
  * مصرف داخلی — در factory Step و SubEvent
  */
-function registerAll(step: ClStep): void {
-    App.register(step);
+function registerAll(step: ClStep, dispatcher: ClEventDispatcher): void {
+    dispatcher.register(step);
     for (const [, child] of step.getChildEntries()) {
-        registerAll(child);
+        registerAll(child, dispatcher);
     }
+}
+
+// The eager, consumer, and lazy package entries can each bundle this module.
+// Keep the synchronous context on globalThis so a construction callback entered
+// through one entry is visible to CoreEvent.Step imported through another.
+const DISPATCHER_CONTEXT_KEY = Symbol.for("component-manager.core-event.dispatcher-context.v1");
+const dispatcherContext: ClEventDispatcher[] = (() => {
+    const globalScope = globalThis as any;
+    const existing = globalScope[DISPATCHER_CONTEXT_KEY];
+    if (existing !== undefined) {
+        if (!Array.isArray(existing)) {
+            throw new TypeError("[CoreEvent] Shared dispatcher context is invalid.");
+        }
+        return existing as ClEventDispatcher[];
+    }
+
+    const context: ClEventDispatcher[] = [];
+    Object.defineProperty(globalScope, DISPATCHER_CONTEXT_KEY, {
+        value: context,
+        configurable: false,
+        enumerable: false,
+        writable: false,
+    });
+    return context;
+})();
+
+/** Run synchronous component/controller construction against a specific event runtime. */
+export function withDispatcher<T>(dispatcher: ClEventDispatcher, callback: () => T): T {
+    dispatcherContext.push(dispatcher);
+    try {
+        return callback();
+    } finally {
+        dispatcherContext.pop();
+    }
+}
+
+/** Resolve the dispatcher which owns a step, or the active/default dispatcher. */
+export function getDispatcherFor(step?: TStepRef): ClEventDispatcher {
+    const bound = (step as (TStepRef & {getEventDispatcher?: () => ClEventDispatcher | null}) | undefined)
+        ?.getEventDispatcher?.();
+    return bound ?? dispatcherContext[dispatcherContext.length - 1] ?? App;
+}
+
+/** Whether a step is currently registered with its owning runtime. */
+export function isRegistered(step: TStepRef): boolean {
+    return getDispatcherFor(step).getRegistry().some((item) => item.identity === step.identity);
 }
 
 /**
@@ -50,7 +96,7 @@ function registerAll(step: ClStep): void {
  */
 export const Step = <TDef extends TStepDefinition>(definition: TDef): TStepInstance<TDef> => {
     const instance = ClStep.create(definition);
-    registerAll(instance);
+    registerAll(instance, getDispatcherFor());
     return instance;
 };
 
@@ -74,11 +120,17 @@ export const SubEvent = (
     const parentStep = parent as ClStep;
     const childStep  = child  as ClStep;
 
+    const dispatcher = getDispatcherFor(parent);
+    const childDispatcher = childStep.getEventDispatcher();
+    if (childDispatcher && childDispatcher !== dispatcher) {
+        throw new Error("[CoreEvent] A workflow cannot be attached across event runtime boundaries.");
+    }
+
     // اتصال رسمی از طریق API عمومی ClStep
     parentStep.addChild(key, childStep);
 
     // ثبت همه نسل‌های child در رجیستری (child خودش قبلاً ثبت شده، ولی children شاید جدید باشند)
-    registerAll(childStep);
+    registerAll(childStep, dispatcher);
 };
 
 /** Detach one child Step without disposing it; stale cleanup can pass `expectedChild`. */
@@ -128,14 +180,15 @@ export const dispose = (step: TStepRef): void => {
 
     // ۱. جمع‌آوری همه نسل‌ها
     const descendants = stepInstance.getAllDescendants();
+    const dispatcher = getDispatcherFor(stepInstance);
 
     // ۲. disposal هر نسل از App (رجیستری + emits)
     for (const descendant of descendants) {
-        App.dispose(descendant);
+        dispatcher.dispose(descendant);
     }
 
     // ۳. disposal خود step از App
-    App.dispose(stepInstance);
+    dispatcher.dispose(stepInstance);
 
     // ۴. قطع اتصال از parent (اگر دارد)
     const parent = stepInstance.getParent();
@@ -199,7 +252,8 @@ export function findWorkflowNodes(
         searchRoot = sourceRoot;
     }
 
-    const registeredSteps = App.getRegistry() as ClStep[];
+    const dispatcher = getDispatcherFor(root ?? (sourceName === null ? source as TStepRef : undefined));
+    const registeredSteps = dispatcher.getRegistry() as ClStep[];
     const roots = searchRoot
         ? [searchRoot]
         : registeredSteps.filter(step => step.getParent() === null);

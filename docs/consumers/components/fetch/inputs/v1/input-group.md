@@ -1,0 +1,167 @@
+# Input Group (`componentInputGroup`)
+
+چند ورودی یا label را در یک ردیف فرم گروه‌بندی می‌کند. گروه‌ها در header قابل‌انتخاب هستند و `prop_value` مقدارهای فرزند را به‌شکل یک object با نام فیلدها نگه می‌دارد.
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| Component ID | `component_input_group` |
+| نام | `componentInputGroup` |
+| نسخهٔ تعریف | `v1.0.0` |
+| Slug | `input-group` |
+| ورودی lazy | `component-manager/lazy/framework` |
+| مسیر فعلی در facade | `Framework.UI.Category.UI.Fetch.Inputs.V1.InputGroup` |
+| روش بارگذاری | `load()` |
+
+```json
+{
+  "componentId": "component_input_group",
+  "name": "componentInputGroup",
+  "version": "v1.0.0",
+  "slug": "input-group",
+  "consumerEntryPoint": "component-manager/lazy/framework",
+  "consumerAccessPath": "Framework.UI.Category.UI.Fetch.Inputs.V1.InputGroup",
+  "loadMethod": "load",
+  "methods": ["INPUT_CHANGE", "INPUT_FOCUS", "INPUT_BLUR", "CHANGE_GROUP", "CLICK_BUTTON"]
+}
+```
+
+## دسته‌بندی
+
+**Fetch Components → Inputs → V1** (`fetch → inputs → v1`).
+
+## استفادهٔ پایه با lazy loading
+
+برای ساخت گروه ابتدا factory ورودی‌های فرزند را lazy بارگذاری کنید، سپس instanceهای آن‌ها را در `prop_inputs` قرار دهید. عرض هر فرزند را می‌توان با عدد ستون ۱ تا ۱۲ تعیین کرد.
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountContactGroup() {
+  const [createGroup, createInput, createLabel] = await Promise.all([
+    Framework.UI.Category.UI.Fetch.Inputs.V1.InputGroup.load(),
+    Framework.UI.Category.UI.Simples.InputSimple.load(),
+    Framework.UI.Category.UI.Simples.Label.load()
+  ]);
+  const nameLabel = createLabel({prop_labelTitle: "Name"});
+  const firstName = createInput({prop_inputName: "firstName", prop_inputPlaceholder: "First name"});
+  const lastName = createInput({prop_inputName: "lastName", prop_inputPlaceholder: "Last name"});
+  const group = createGroup({
+    prop_name: "contactInfo",
+    prop_labelTitle: "Contact info",
+    prop_groupSelected: "EDIT",
+    prop_inputs: [{
+      id: "EDIT",
+      title: "Edit profile",
+      inputs: [
+        {type: "LABEL" as any, input: nameLabel, width: 2},
+        {type: "INPUT" as any, input: firstName, width: 5},
+        {type: "INPUT" as any, input: lastName, width: 5}
+      ]
+    }]
+  }, {
+    INPUT_CHANGE: (_event, _dataArgs, args) => console.log("Group value:", args?.VALUE),
+    CHANGE_GROUP: (_event, dataArgs, args) => console.log("Active group:", args?.VALUE, dataArgs?.GROUP)
+  });
+
+  document.querySelector<HTMLElement>("#app")!.append(group.getElement());
+}
+
+void mountContactGroup();
+```
+
+`InputGroupItemType` در قرارداد سورس enum است، اما درخت lazy مصرف‌کننده فعلاً آن را به‌عنوان export مستقل در اختیار نمی‌گذارد؛ برای همین نمونهٔ TypeScript بالا cast مشخص دارد. این مورد محدودیت فعلی سطح API است.
+
+## رویدادها
+
+| Method | زمان اجرا | اطلاعات callback |
+|---|---|---|
+| `INPUT_CHANGE` | تغییر یکی از ورودی‌های فرزند | `componentArgs.VALUE` object مقدارهای گروه است؛ مثلاً `{firstName: "Ada"}`. |
+| `INPUT_FOCUS` | focus فرزند | مقدار جاری گروه در `VALUE`. |
+| `INPUT_BLUR` | blur فرزند | مقدار جاری گروه در `VALUE`. |
+| `CHANGE_GROUP` | انتخاب گروه دیگری در header | `componentArgs.VALUE` شناسهٔ گروه و `dataArgs.GROUP` تعریف گروه فعال است. |
+| `CLICK_BUTTON` | کلیک دکمهٔ فرزند در صورت وجود | مقدار جاری گروه در `VALUE`. |
+
+## Propهای اصلی
+
+| Prop | نوع | پیش‌فرض | رفتار |
+|---|---|---:|---|
+| `prop_name` | `string \| null` | `null` | نام کلی گروه. |
+| `prop_value` | `Record<string, any>` | `{}` | مقادیر فرزندها را با کلیدهای نام فیلدشان نگه می‌دارد. |
+| `prop_inputs` | گروه‌های دارای `id`, `title`, `inputs` | `[]` | تب‌های header و محتوای هر گروه را تعریف می‌کند. هر item دارای `type`, `input` و `width` است. |
+| `prop_groupSelected` | `string \| null` | `null` | شناسهٔ گروه فعال؛ در حالت خالی اولین گروه انتخاب می‌شود. |
+| `prop_labelTitle` | `string \| null` | `null` | عنوان label کلی. |
+
+## به‌روزرسانی پس از ساخت
+
+```ts
+group.set("prop_groupSelected", "CREATE");
+group.set("prop_value", {firstName: "Ada", lastName: "Lovelace"});
+```
+
+## مثال ثبت‌شده
+
+### Default (`input_group_default`)
+
+این مثال دو گروه Edit/Create دارد؛ گروه Edit یک label و دو ورودی، و گروه Create دو ورودی با نسبت عرض متفاوت دارد.
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+async function mountInputGroupDefault() {
+  const [createGroup, createInput, createLabel] = await Promise.all([
+    Framework.UI.Category.UI.Fetch.Inputs.V1.InputGroup.load(),
+    Framework.UI.Category.UI.Simples.InputSimple.load(),
+    Framework.UI.Category.UI.Simples.Label.load()
+  ]);
+  const labelProps = {prop_labelTitle: "Name", prop_labelBackground: "var(--primaryColor1)", prop_labelColor: "var(--shanColor1)", prop_labelClass: ["d-block"]};
+  const nameLabel = createLabel(labelProps);
+  const firstName = createInput({prop_inputName: "firstName", prop_inputPlaceholder: "First name"});
+  const lastName = createInput({prop_inputName: "lastName", prop_inputPlaceholder: "Last name"});
+  const createFirstName = createInput({prop_inputName: "firstName", prop_inputPlaceholder: "First name"});
+  const createLastName = createInput({prop_inputName: "lastName", prop_inputPlaceholder: "Last name"});
+  const group = createGroup({
+    prop_name: "contactInfo",
+    prop_labelTitle: "Contact info",
+    prop_labelBackground: "var(--primaryColor1)",
+    prop_labelColor: "var(--shanColor1)",
+    prop_groupSelected: null,
+    prop_inputs: [
+      {
+        id: "EDIT",
+        title: "Edit profile",
+        inputs: [
+          {type: "LABEL" as any, input: nameLabel, width: 2},
+          {type: "INPUT" as any, input: firstName, width: 5},
+          {type: "INPUT" as any, input: lastName, width: 5}
+        ]
+      },
+      {
+        id: "CREATE",
+        title: "Create profile",
+        inputs: [
+          {type: "INPUT" as any, input: createFirstName, width: 8},
+          {type: "INPUT" as any, input: createLastName, width: 4}
+        ]
+      }
+    ]
+  }, {
+    INPUT_CHANGE: (_event, _dataArgs, args) => console.log("InputGroup prop_value:", args?.VALUE),
+    CHANGE_GROUP: (_event, dataArgs, args) => console.log("InputGroup group changed:", {value: args?.VALUE, group: dataArgs?.GROUP})
+  });
+
+  document.querySelector<HTMLElement>("#app")!.append(group.getElement());
+}
+
+void mountInputGroupDefault();
+```
+
+یادداشت discovery: منبع examples شامل `input_group_default` است، اما مقدار `examples` این component در manifest فعلی خالی است. بنابراین discovery ماشینی هنوز این نمونه را گزارش نمی‌کند.
+
+## منابع
+
+- [Lazy framework](../../../../README.md#lazy-loading)
+- [Component discovery برای MCP](../../../../../mcp/component-discovery.md)

@@ -7,7 +7,7 @@ import {iconEntries} from "./icon-entries.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconRoot = join(root, "src/framework/module_ui/module_icons/src");
 const sourceIndex = join(iconRoot, "index.ts");
-const outputDir = join(root, "src/generated/lazy-icons");
+const outputDir = join(root, "src/consumer/icons");
 const loaderFile = join(outputDir, "index.ts");
 const frameworkFile = join(outputDir, "framework.ts");
 const manifestFile = join(outputDir, "manifest.json");
@@ -102,7 +102,26 @@ for (const statement of rootSource.statements) {
     }
 }
 
-const slugTree = {};
+function rebaseIconTree(node, path) {
+    if (node.kind === "leaf") return {...node, path};
+    return {
+        kind: "group",
+        children: Object.fromEntries(Object.entries(node.children).map(([name, child]) =>
+            [name, rebaseIconTree(child, [...path, name])],
+        )),
+    };
+}
+
+function toDirectIconName(slug) {
+    return slug.split(/[-_/]+/).filter(Boolean)
+        .map((part) => part[0].toUpperCase() + part.slice(1))
+        .join("");
+}
+
+const directTree = Object.fromEntries(Object.entries(srcTree).map(([name, node]) =>
+    [name, rebaseIconTree(node, [name])],
+));
+
 const manifestEntries = [];
 for (const [slug, sourceFile] of Object.entries(iconEntries)) {
     const directory = dirname(sourceFile);
@@ -116,30 +135,38 @@ for (const [slug, sourceFile] of Object.entries(iconEntries)) {
     if (exportNames.length === 0) throw new Error(`No public exports found for icon subpath "${slug}"`);
 
     if (slug === "programmingLanguage") {
-        const children = {};
         for (const exportName of exportNames) {
             const key = `${slug}:${exportName}`;
-            const path = ["BySlug", slug, exportName];
-            if (!iconDefinitions.has(key)) addDefinition(key, slug, exportName, exportName, path);
-            children[exportName] = {kind: "leaf", key, slug, name: exportName, path};
+            if (!iconDefinitions.has(key)) {
+                const path = ["ProgrammingLanguage", exportName];
+                addDefinition(key, slug, exportName, exportName, path);
+                directTree.ProgrammingLanguage ??= {kind: "group", children: {}};
+                directTree.ProgrammingLanguage.children[exportName] = {kind: "leaf", key, slug, name: exportName, path};
+            }
         }
-        slugTree[slug] = {kind: "group", children};
     } else {
         if (exportNames.length !== 1 || exportNames[0] !== "Definition") {
             throw new Error(`Icon subpath "${slug}" must export a single Definition; found ${exportNames.join(", ")}`);
         }
-        if (!iconDefinitions.has(slug)) addDefinition(slug, slug, "Definition", slug, ["BySlug", slug]);
-        slugTree[slug] = {kind: "leaf", key: slug, slug, name: slug, path: ["BySlug", slug]};
     }
     const sourcePaths = publicSourcePaths.filter((entry) => entry.slug === slug);
+    if (sourcePaths.length === 0) {
+        const name = toDirectIconName(slug);
+        if (directTree[name]) throw new Error(`Icon subpath "${slug}" cannot use direct facade name "${name}" because that name is already registered`);
+        const key = slug;
+        const path = [name];
+        if (!iconDefinitions.has(key)) addDefinition(key, slug, "Definition", name, path);
+        directTree[name] = {kind: "leaf", key, slug, name, path};
+        sourcePaths.push({slug, name, path});
+    }
     const frameworkPaths = sourcePaths.flatMap((entry) => entry.name === "ProgrammingLanguage"
-        ? exportNames.map((name) => `Framework.Icons.Src.ProgrammingLanguage.${name}`)
-        : [`Framework.Icons.${entry.path.join(".")}`]);
+        ? exportNames.map((name) => `Framework.Icons.ProgrammingLanguage.${name}`)
+        : [`Framework.Icons.${entry.name}`]);
     manifestEntries.push({
         slug,
         exportPath: `component-manager/icons/${slug}`,
         exports: exportNames,
-        frameworkPaths: frameworkPaths.length > 0 ? frameworkPaths : [`Framework.Icons.BySlug.${slug}`],
+        frameworkPaths,
     });
 }
 
@@ -204,10 +231,9 @@ const frameworkSource = [
     "    return Object.freeze({info, load: () => loadDefinition(key, toAccessibleLabel(name))});",
     "}",
     "",
-    `const srcIcons = Object.freeze(${serializeTree(srcTree, ["Src"])});`,
-    `const slugIcons = Object.freeze(${serializeTree(slugTree, ["BySlug"])});`,
+    `const directIcons = Object.freeze(${serializeTree(directTree, [])});`,
     "",
-    "export const Framework = Object.freeze({Icons: Object.freeze({Src: srcIcons, BySlug: slugIcons})});",
+    "export const Framework = Object.freeze({Icons: directIcons});",
     `export const lazyIconManifest = Object.freeze(${JSON.stringify({version: 1, apiVersion: 1, entryPoint: "component-manager/lazy/icons", publicSubpathCount: manifestEntries.length, iconDefinitionCount: lazyDefinitions.length, icons: manifestEntries})});`,
     "export type LazyIconFramework = typeof Framework;",
     "",

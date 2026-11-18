@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentBorder} from "../../../../../module_components/lists/componentBorder/ComponentBorder";
+import {Definition as ComponentBorderDefinition} from "../../../../../module_components/lists/componentBorder/Definition";
+import type {PropsType as ComponentBorderPropsType} from "../../../../../module_components/lists/componentBorder/Props";
+import type {MethodsConfigType as ComponentBorderMethodsConfigType} from "../../../../../module_components/lists/componentBorder/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Border.info  // → ComponentDefinition
  */
 export const Border = CreateCategoryComponent<
-    UIComponents.Lists.ComponentBorder.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentBorder.PropsType,
-    UIComponents.Lists.ComponentBorder.MethodsConfigType<any>
+    ComponentBorder,
+    ComponentStructurePropsType &
+    ComponentBorderPropsType,
+    ComponentBorderMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentBorder.Definition,
-    UIComponents.Lists.ComponentBorder.Component,
+    ComponentBorderDefinition,
+    ComponentBorder,
 );

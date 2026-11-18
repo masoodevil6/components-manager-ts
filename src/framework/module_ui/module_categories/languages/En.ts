@@ -78,6 +78,24 @@ export const En =
 
 
 
+        /// Workflow
+
+        [
+
+            Keys.category.icons.workflow.name,
+
+            "Workflow"
+
+        ],
+
+        [
+
+            Keys.category.icons.workflow.description,
+
+            "Icons related to event workflows"
+
+        ],
+
         /// Symbols
         [
             Keys.category.icons.symbols.name,
@@ -7196,6 +7214,10 @@ export const En =
         [Keys.category.components.charts.progress.description, "Components for showing operation progress"],
         [Keys.category.components.charts.monitor.name, "Monitor"],
         [Keys.category.components.charts.monitor.description, "Components for visualizing measured values"],
+        [Keys.category.components.charts.chartsCategory.name, "Charts"],
+        [Keys.category.components.charts.chartsCategory.description, "Components for data charts"],
+        ...Object.entries({name: "Line chart", description: "Displays multiple data series on categorical axes", axis: "Primary axis", xTitle: "X axis title", yTitle: "Y axis title", direction: "Chart direction", animation: "Display animation", value: "Data series", root: "Line chart", empty: "No data to display", emptyAxis: "Set the primary axis categories to display the chart", derivedAxisTitle: "Derived result", allSeries: "All", tabsShow: "Show series filter tabs", example: "Line chart examples", horizontal: "Horizontal layout", animationDraw: "Draw animation", filter: "Filter series", defaultExample: "Default", horizontalExample: "Horizontal", animationExample: "Animated", filterExample: "Filterable"}).map(([key, text]) => [Keys.category.components.charts.chartLiner[key as keyof typeof Keys.category.components.charts.chartLiner], text] as [TranslationKey, string]),
+        ...Object.entries({name: "Status display", description: "Displays a selected status from the supplied status list", status: "Statuses", value: "Selected status id", root: "Statuses", empty: "No statuses to display", example: "Status display examples", goodExample: "Good", veryGoodExample: "Very good", excellentExample: "Excellent", emptyExample: "Empty", reactiveExample: "Reactive"}).map(([key, text]) => [Keys.category.components.charts.monitor.chartStatus[key as keyof typeof Keys.category.components.charts.monitor.chartStatus], text] as [TranslationKey, string]),
         ...Object.entries({name: "Metric gauge", description: "Displays a measured value against configured ranges", value: "Value", title: "Title", unit: "Unit", min: "Minimum", max: "Maximum", bands: "Ranges", valueText: "Formatted value", unavailableText: "Unavailable message", chartClass: "Chart classes", chartStyles: "Chart styles", unavailable: "Unavailable", unclassified: "No assessment criteria", invalid: "Invalid chart configuration", outside: "Outside scale", legendStatus: "Status", legendRange: "Range", root: "Gauge", chart: "Chart", example: "Metric gauge examples"}).map(([key, text]) => [Keys.category.components.charts.monitor.gauge[key as keyof typeof Keys.category.components.charts.monitor.gauge], text] as [TranslationKey, string]),
         ...Object.entries({name: "Linear progress", description: "Shows progress with a linear indicator", value: "Value", min: "Minimum", max: "Maximum", title: "Title", accessibleLabel: "Accessible label", statusText: "Status message", status: "Status", showValue: "Show percentage", trackColor: "Track color", fillColor: "Fill color", progressClass: "Progress classes", progressStyles: "Progress styles", root: "Progress", header: "Header", track: "Track", fill: "Fill", determinate: "Determinate", indeterminate: "Indeterminate", error: "Error", reactive: "Reactive", rtl: "Right to left"}).map(([key, text]) => [Keys.category.components.charts.progressLinear[key as keyof typeof Keys.category.components.charts.progressLinear], text] as [TranslationKey, string]),
         [Keys.category.components.fetch.name, "Fetch Components"],

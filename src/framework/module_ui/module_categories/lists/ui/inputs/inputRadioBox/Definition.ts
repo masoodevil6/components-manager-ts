@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentInputRadioBox} from "../../../../../module_components/lists/componentInputRadioBox/ComponentInputRadioBox";
+import {Definition as ComponentInputRadioBoxDefinition} from "../../../../../module_components/lists/componentInputRadioBox/Definition";
+import type {PropsType as ComponentInputRadioBoxPropsType} from "../../../../../module_components/lists/componentInputRadioBox/Props";
+import type {MethodsConfigType as ComponentInputRadioBoxMethodsConfigType} from "../../../../../module_components/lists/componentInputRadioBox/Methods";
 
 export const InputRadioBox = CreateCategoryComponent<
-    UIComponents.Lists.ComponentInputRadioBox.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentInputRadioBox.PropsType,
-    UIComponents.Lists.ComponentInputRadioBox.MethodsConfigType<any>
->(UIComponents.Lists.ComponentInputRadioBox.Definition, UIComponents.Lists.ComponentInputRadioBox.Component);
+    ComponentInputRadioBox,
+    ComponentStructurePropsType & ComponentInputRadioBoxPropsType,
+    ComponentInputRadioBoxMethodsConfigType<any>
+>(ComponentInputRadioBoxDefinition, ComponentInputRadioBox);

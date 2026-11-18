@@ -8,6 +8,7 @@ import {Keys}                              from "../../../../languages";
 
 
 export const WebCode500  : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.WebCode500.Definition);
+export const WebCode503  : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.WebCode503.Definition);
 export const WebCode502  : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.WebCode502.Definition);
 export const WebCode504  : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.WebCode504.Definition);
 
@@ -17,6 +18,6 @@ export const Definition : TCategoryIconDefinition = {
     name:            Keys.category.icons.webCodes500.name ,
     description:     Keys.category.icons.webCodes500.description  ,
     icons:          [
-        WebCode500, WebCode502, WebCode504,
+        WebCode500, WebCode502, WebCode503, WebCode504,
     ]
 }

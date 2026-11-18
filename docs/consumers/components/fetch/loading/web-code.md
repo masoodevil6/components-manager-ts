@@ -1,0 +1,67 @@
+# Web Code (`componentWebCode`)
+
+صفحهٔ خطا یا وضعیت وب با آیکون، دکمهٔ retry و دکمهٔ بستن نمایش می‌دهد.
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| Component ID | `component_web_code` |
+| نام | `componentWebCode` |
+| نسخه | `v1.0.0` |
+| Slug | `web-code` |
+| Lazy path فعلی | `Framework.UI.Category.UI.Contents.WebCode` |
+| Loader | `load()` |
+
+```json
+{"componentId":"component_web_code","name":"componentWebCode","version":"v1.0.0","slug":"web-code","consumerEntryPoint":"component-manager/lazy/framework","consumerAccessPath":"Framework.UI.Category.UI.Contents.WebCode","loadMethod":"load","methods":["RETRY_CLICK"]}
+```
+
+## دسته‌بندی
+
+جایگاه فعلی در category registry: **Fetch Components → Loading** (`fetch → loading`). مسیر facade همچنان alias فعلی زیر `Contents` است و در خلاصه آمده است.
+
+## استفاده و callback
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+const createWebCode = await Framework.UI.Category.UI.Contents.WebCode.load();
+const errorView = createWebCode({prop_btnRetryHas: true, prop_btnRetryTitle: "Try again", prop_hasBtnClose: true}, {
+  RETRY_CLICK: (_event, _dataArgs, args) => console.log("Retry requested", args?.TITLE)
+});
+document.querySelector<HTMLElement>("#app")!.append(errorView.getElement());
+```
+
+## Propهای اصلی
+
+| Prop | نوع | پیش‌فرض | کاربرد |
+|---|---|---:|---|
+| `prop_icon` | icon definition یا `null` | آیکون WebCode 404 | آیکون وضعیت. |
+| `prop_background` | `string \| null` | رنگ shadow grade 4 | پس‌زمینه. |
+| `prop_btnRetryHas` | `boolean` | `true` | نمایش دکمهٔ retry. |
+| `prop_btnRetryTitle` | `string \| null` | `null` | عنوان retry؛ به callback هم ارسال می‌شود. |
+| `prop_btnRetryIcon` | icon definition یا `null` | آیکون reload | آیکون retry. |
+| `prop_hasBtnClose` | `boolean` | `true` | نمایش دکمهٔ بستن. |
+
+## مثال ثبت‌شده
+
+### Default (`web_code_default`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+const createWebCode = await Framework.UI.Category.UI.Contents.WebCode.load();
+const webCode = createWebCode({
+  classList: ["col-md-3", "col-12", "border", "p-2", "position-relative"],
+  prop_structureStyles: {height: "300px"},
+  prop_btnRetryHas: true
+}, {
+  RETRY_CLICK: () => console.log("Retry clicked")
+});
+document.querySelector<HTMLElement>("#app")!.append(webCode.getElement());
+```
+
+## منابع
+
+- [Lazy framework](../../../README.md#lazy-loading) · [Lazy icons](../../../README.md#lazy-loading) · [Component discovery](../../../../mcp/component-discovery.md)

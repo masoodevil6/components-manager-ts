@@ -1,31 +1,47 @@
 import * as UICategories from "@/ui_categories";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentCustomForm} from "../../../../../module_components/lists/componentCustomForm/ComponentCustomForm";
+import {Definition as ComponentCustomFormDefinition} from "../../../../../module_components/lists/componentCustomForm/Definition";
+import type {PropsType as ComponentCustomFormPropsType} from "../../../../../module_components/lists/componentCustomForm/Props";
+import type {MethodsConfigType as ComponentCustomFormMethodsConfigType} from "../../../../../module_components/lists/componentCustomForm/Methods";
+import {ComponentForm} from "../../../../../module_components/lists/componentForm/ComponentForm";
+import {Definition as ComponentFormDefinition} from "../../../../../module_components/lists/componentForm/Definition";
+import type {PropsType as ComponentFormPropsType} from "../../../../../module_components/lists/componentForm/Props";
+import type {MethodsConfigType as ComponentFormMethodsConfigType} from "../../../../../module_components/lists/componentForm/Methods";
+import {ComponentIframe} from "../../../../../module_components/lists/componentIframe/ComponentIframe";
+import {Definition as ComponentIframeDefinition} from "../../../../../module_components/lists/componentIframe/Definition";
+import type {PropsType as ComponentIframePropsType} from "../../../../../module_components/lists/componentIframe/Props";
+import type {MethodsConfigType as ComponentIframeMethodsConfigType} from "../../../../../module_components/lists/componentIframe/Methods";
+import {ComponentWidget} from "../../../../../module_components/lists/componentWidget/ComponentWidget";
+import {Definition as ComponentWidgetDefinition} from "../../../../../module_components/lists/componentWidget/Definition";
+import type {PropsType as ComponentWidgetPropsType} from "../../../../../module_components/lists/componentWidget/Props";
+import type {MethodsConfigType as ComponentWidgetMethodsConfigType} from "../../../../../module_components/lists/componentWidget/Methods";
 import {Keys} from "../../../../languages";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 
 export const Form = CreateCategoryComponent<
-    UIComponents.Lists.ComponentForm.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentForm.PropsType,
-    UIComponents.Lists.ComponentForm.MethodsConfigType<UIComponents.Lists.ComponentForm.Component>
->(UIComponents.Lists.ComponentForm.Definition, UIComponents.Lists.ComponentForm.Component);
+    ComponentForm,
+    ComponentStructurePropsType & ComponentFormPropsType,
+    ComponentFormMethodsConfigType<ComponentForm>
+>(ComponentFormDefinition, ComponentForm);
 
 export const CustomForm = CreateCategoryComponent<
-    UIComponents.Lists.ComponentCustomForm.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentCustomForm.PropsType,
-    UIComponents.Lists.ComponentCustomForm.MethodsConfigType<UIComponents.Lists.ComponentCustomForm.Component>
->(UIComponents.Lists.ComponentCustomForm.Definition, UIComponents.Lists.ComponentCustomForm.Component);
+    ComponentCustomForm,
+    ComponentStructurePropsType & ComponentCustomFormPropsType,
+    ComponentCustomFormMethodsConfigType<ComponentCustomForm>
+>(ComponentCustomFormDefinition, ComponentCustomForm);
 
 export const Widget = CreateCategoryComponent<
-    UIComponents.Lists.ComponentWidget.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentWidget.PropsType,
-    UIComponents.Lists.ComponentWidget.MethodsConfigType<UIComponents.Lists.ComponentWidget.Component>
->(UIComponents.Lists.ComponentWidget.Definition, UIComponents.Lists.ComponentWidget.Component);
+    ComponentWidget,
+    ComponentStructurePropsType & ComponentWidgetPropsType,
+    ComponentWidgetMethodsConfigType<ComponentWidget>
+>(ComponentWidgetDefinition, ComponentWidget);
 
 export const Iframe = CreateCategoryComponent<
-    UIComponents.Lists.ComponentIframe.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentIframe.PropsType,
-    UIComponents.Lists.ComponentIframe.MethodsConfigType<UIComponents.Lists.ComponentIframe.Component>
->(UIComponents.Lists.ComponentIframe.Definition, UIComponents.Lists.ComponentIframe.Component);
+    ComponentIframe,
+    ComponentStructurePropsType & ComponentIframePropsType,
+    ComponentIframeMethodsConfigType<ComponentIframe>
+>(ComponentIframeDefinition, ComponentIframe);
 
 export const Definition: UICategories.TCategoryComponentDefinition = {
     id: "form",

@@ -1,0 +1,107 @@
+# Page Card Info (`componentPageCardInfo`)
+
+کارت معرفی یک بخش صفحه است که آیکون، توضیح و در صورت نیاز دکمهٔ اقدام نمایش می‌دهد. کلیک دکمه از callback `CLICK` به برنامهٔ مصرف‌کننده می‌رسد.
+
+## خلاصهٔ مصرف‌کننده
+
+`component_page_card_info` · slug: `page-card-info` · نسخهٔ `v1.0.0`  
+Lazy path: `Framework.UI.Category.UI.Pages.Sections.PageCardInfo` · **Pages Components → Sections** (`pages → sections`).
+
+```json
+{"componentId":"component_page_card_info","name":"componentPageCardInfo","version":"v1.0.0","slug":"page-card-info","consumerEntryPoint":"component-manager/lazy/framework","consumerAccessPath":"Framework.UI.Category.UI.Pages.Sections.PageCardInfo","loadMethod":"load","methods":["CLICK"]}
+```
+
+## دسته‌بندی
+
+**Pages Components → Sections**
+شناسه‌ها: `pages → sections`.
+
+## استفادهٔ پایه
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+const [createCard, appIcon, plusIcon] = await Promise.all([
+  Framework.UI.Category.UI.Pages.Sections.PageCardInfo.load(),
+  Framework.Icons.FileApplication.load(),
+  Framework.Icons.CalcPlus.load()
+]);
+const card = createCard({
+  prop_description: "Create and manage new orders from this page.",
+  prop_icon: appIcon,
+  prop_iconSize: 96,
+  prop_titleBtn: "New order",
+  prop_iconBtn: plusIcon
+}, {
+  CLICK: () => console.log("New order clicked")
+});
+document.querySelector<HTMLElement>("#app")!.append(card.getElement());
+```
+
+## Props
+
+| Prop | نوع | پیش‌فرض | کاربرد |
+|---|---|---:|---|
+| `prop_description` | `string` | `""` | متن توضیح کارت. |
+| `prop_icon` | icon definition | `null` | `null` | آیکون اصلی کارت. |
+| `prop_iconColor` | `string` | رنگ info درجهٔ ۱ | رنگ آیکون اصلی. |
+| `prop_iconSize` | `number` | `120` | اندازهٔ آیکون اصلی بر حسب پیکسل. |
+| `prop_hasBtn` | `boolean` | `true` | نمایش یا پنهان‌کردن دکمه. |
+| `prop_titleBtn` | `string` | ترجمهٔ متن New Order | عنوان دکمه. |
+| `prop_iconBtn` | icon definition | `null` | آیکون Calc Plus | آیکون دکمه. |
+| `prop_colorIconBtn` | `string` | رنگ shan درجهٔ ۱ | رنگ آیکون دکمه. |
+| `prop_formClass` | `string[]` | `[]` | کلاس‌های فرم کارت. |
+| `prop_formStyles` | `Record<string, any>` | `{}` | styleهای فرم کارت. |
+
+## Callback
+
+`CLICK` هنگام کلیک روی دکمه اجرا می‌شود و دادهٔ اضافی ندارد. اگر `prop_hasBtn` برابر `false` باشد، دکمه نمایش داده نمی‌شود.
+
+## مثال‌های ثبت‌شده
+
+### Default (`page_card_info_default`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+const [createCard, appIcon, plusIcon] = await Promise.all([
+  Framework.UI.Category.UI.Pages.Sections.PageCardInfo.load(),
+  Framework.Icons.FileApplication.load(),
+  Framework.Icons.CalcPlus.load()
+]);
+const card = createCard({
+  prop_description: "Create and manage new orders from this page.",
+  prop_icon: appIcon,
+  prop_iconSize: 96,
+  prop_titleBtn: "New Order",
+  prop_iconBtn: plusIcon
+}, {
+  CLICK: () => console.log("New order clicked")
+});
+document.querySelector<HTMLElement>("#app")!.append(card.getElement());
+```
+
+### Without button (`page_card_info_without_button`)
+
+```ts
+import {Framework} from "component-manager/lazy/framework";
+import "component-manager/styles.css";
+
+const [createCard, appIcon] = await Promise.all([
+  Framework.UI.Category.UI.Pages.Sections.PageCardInfo.load(),
+  Framework.Icons.FileApplication.load()
+]);
+const card = createCard({
+  prop_description: "This page provides an overview of available services.",
+  prop_icon: appIcon,
+  prop_iconSize: 96,
+  prop_hasBtn: false
+});
+document.querySelector<HTMLElement>("#app")!.append(card.getElement());
+```
+
+## منابع
+
+- [راهنمای lazy framework](../../README.md#lazy-loading) · [راهنمای lazy icons](../../README.md#lazy-loading) · [Component discovery برای MCP](../../../mcp/component-discovery.md)

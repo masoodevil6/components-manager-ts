@@ -1,0 +1,58 @@
+# Bad Gateway 502 (`WebCode502`)
+
+از آیکون `WebCode502` برای نمایش مفهوم **Bad Gateway 502** در رابط کاربری استفاده کنید. شرح ثبت‌شده در تعریف کتابخانه: Web error code 502 icon, indicating an invalid gateway response.
+
+**دسته‌بندی:** Web Codes → 500  
+**مسیر مستند:** `icons/web-codes/500/web-code502.md`
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| شناسهٔ lazy | `webCode502` |
+| نام عمومی | `WebCode502` |
+| دسته‌بندی | `Web Codes/500` |
+| slug | `webCode502` |
+| مسیر مستقیم package | `component-manager/icons/webCode502` |
+| ورودی lazy | `component-manager/lazy/icons` |
+| مسیر lazy در facade | `Framework.Icons.WebCode502.load()` |
+| ViewBox | 700 × 250 |
+
+```json
+{
+  "id": "webCode502",
+  "name": "WebCode502",
+  "documentationCategory": "Web Codes/500",
+  "slug": "webCode502",
+  "exportPath": "component-manager/icons/webCode502",
+  "consumerEntryPoint": "component-manager/lazy/icons",
+  "consumerAccessPath": "Framework.Icons.WebCode502.load()"
+}
+```
+
+## بارگذاری آیکون
+
+```ts
+import {Framework} from "component-manager/lazy/icons";
+
+async function loadWebCode502Icon() {
+  const iconEntry = Framework.Icons.WebCode502;
+  const icon = await iconEntry.load();
+
+  console.log({
+    id: iconEntry.info.id,
+    viewBox: [icon.viewBoxX, icon.viewBoxY],
+    ariaLabel: icon.ariaLabel
+  });
+
+  return icon;
+}
+
+void loadWebCode502Icon();
+```
+
+`load()` یک تعریف آیکون را به‌صورت lazy بارگذاری می‌کند؛ این فراخوانی به‌تنهایی رفتار دکمه، انتخاب، جست‌وجو یا وضعیت رابط را اجرا نمی‌کند. عنوان و توضیح از تعریف آیکون می‌آیند و facade در صورت نبودن `ariaLabel`، برچسب دسترس‌پذیر را از نام عمومی آیکون می‌سازد.
+
+## منابع
+
+- [راهنمای Lazy Icons](../../../README.md#lazy-loading) — ورودی lazy، metadata و بارگذاری آیکون.

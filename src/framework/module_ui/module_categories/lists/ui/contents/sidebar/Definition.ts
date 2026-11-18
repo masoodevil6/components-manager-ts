@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentSidebar} from "../../../../../module_components/lists/componentSidebar/ComponentSidebar";
+import {Definition as ComponentSidebarDefinition} from "../../../../../module_components/lists/componentSidebar/Definition";
+import type {PropsType as ComponentSidebarPropsType} from "../../../../../module_components/lists/componentSidebar/Props";
+import type {MethodsConfigType as ComponentSidebarMethodsConfigType} from "../../../../../module_components/lists/componentSidebar/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.Sidebar.info  // → ComponentDefinition
  */
 export const Sidebar = CreateCategoryComponent<
-    UIComponents.Lists.ComponentSidebar.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentSidebar.PropsType,
-    UIComponents.Lists.ComponentSidebar.MethodsConfigType<any>
+    ComponentSidebar,
+    ComponentStructurePropsType &
+    ComponentSidebarPropsType,
+    ComponentSidebarMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentSidebar.Definition,
-    UIComponents.Lists.ComponentSidebar.Component,
+    ComponentSidebarDefinition,
+    ComponentSidebar,
 );

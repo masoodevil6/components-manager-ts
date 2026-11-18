@@ -1,8 +1,12 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import {ComponentPage} from "../../../../../module_components/lists/componentPage/ComponentPage";
+import {Definition} from "../../../../../module_components/lists/componentPage/Definition";
+import type {PropsType as ComponentPageProps} from "../../../../../module_components/lists/componentPage/Props";
+import type {MethodsConfigType as ComponentPageMethods} from "../../../../../module_components/lists/componentPage/Methods";
+import type {PropsType as ComponentStructureProps} from "../../../../../module_components/lists/componentStructure/Props";
 
 export const Page = CreateCategoryComponent<
-    UIComponents.Lists.ComponentPage.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentPage.PropsType,
-    UIComponents.Lists.ComponentPage.MethodsConfigType<UIComponents.Lists.ComponentPage.Component>
->(UIComponents.Lists.ComponentPage.Definition, UIComponents.Lists.ComponentPage.Component);
+    ComponentPage,
+    ComponentStructureProps & ComponentPageProps,
+    ComponentPageMethods<ComponentPage>
+>(Definition, ComponentPage);

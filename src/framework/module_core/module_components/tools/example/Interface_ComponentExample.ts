@@ -52,4 +52,7 @@ export interface Interface_ComponentExample {
     /** Runtime page context is optional; detail-page examples receive the existing pageWorkflow tree. */
     render:      (context?: {pageWorkflow?: unknown}) => HTMLElement;
 
+    /** JSON-serializable component props for rendering this example through the public Consumer API. */
+    consumerProps?: Record<string, unknown>;
+
 }

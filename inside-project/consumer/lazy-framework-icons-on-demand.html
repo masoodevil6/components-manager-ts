@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="internal-project" content="consumer:lazy-framework-icons-on-demand">
+  <meta name="internal-project-ready" content="pending">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lazy icon from the unified Framework facade</title>
+  <script>
+    if (new URLSearchParams(location.search).has("__capture_performance")) {
+      const capture = () => {
+        const nav = performance.getEntriesByType("navigation")[0];
+        if (!nav) return;
+        const entries = performance.getEntriesByType("resource");
+        document.documentElement.dataset.performanceMetrics = JSON.stringify({
+          domReadyMs: nav.domContentLoadedEventEnd - nav.startTime,
+          pageLoadMs: nav.loadEventEnd - nav.startTime,
+          transferBytes: nav.transferSize + entries.reduce((total, entry) => total + entry.transferSize, 0),
+          resources: entries.length,
+        });
+      };
+      const ready = document.querySelector('meta[name="internal-project-ready"]');
+      new MutationObserver(capture).observe(ready, {attributes: true, attributeFilter: ["content"]});
+      addEventListener("load", () => setTimeout(capture, 0), {once: true});
+    }
+  </script>
+</head>
+<body>
+  <main>
+    <h1>Lazy icon from the unified Framework facade</h1>
+    <p>The icon definition is requested only after this action.</p>
+    <button id="load-file-application" type="button">Load FileApplication icon</button>
+    <div id="app"></div>
+    <output id="icon-load-status" aria-live="polite"></output>
+  </main>
+  <script type="module" src="./src/lazy-framework-icons-on-demand.ts"></script>
+</body>
+</html>

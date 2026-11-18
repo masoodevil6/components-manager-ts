@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentWindowConfirm} from "../../../../../module_components/lists/componentWindowConfirm/ComponentWindowConfirm";
+import {Definition as ComponentWindowConfirmDefinition} from "../../../../../module_components/lists/componentWindowConfirm/Definition";
+import type {PropsType as ComponentWindowConfirmPropsType} from "../../../../../module_components/lists/componentWindowConfirm/Props";
+import type {MethodsConfigType as ComponentWindowConfirmMethodsConfigType} from "../../../../../module_components/lists/componentWindowConfirm/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Contents.WindowConfirm.info  // → ComponentDefinition
  */
 export const WindowConfirm = CreateCategoryComponent<
-    UIComponents.Lists.ComponentWindowConfirm.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentWindowConfirm.PropsType,
-    UIComponents.Lists.ComponentWindowConfirm.MethodsConfigType<any>
+    ComponentWindowConfirm,
+    ComponentStructurePropsType &
+    ComponentWindowConfirmPropsType,
+    ComponentWindowConfirmMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentWindowConfirm.Definition,
-    UIComponents.Lists.ComponentWindowConfirm.Component,
+    ComponentWindowConfirmDefinition,
+    ComponentWindowConfirm,
 );

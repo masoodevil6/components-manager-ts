@@ -3,6 +3,7 @@ import {describe, expect, it, vi} from "vitest";
 import * as CoreEvent from "@/core_event";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
+import {Consumer} from "../../src/consumer";
 import {ClComponentBase} from "../../src/framework/module_core/module_components/basic/class/ClComponentBase";
 import {
     Attach_Current_ComponentWorkflowChild,
@@ -98,6 +99,26 @@ describe("component workflow composition", () => {
         expect(detached?.identity).toBe(secondaryInput.identity);
         expect(CoreEvent.findWorkflowNodes("layout", "layout", page)).toHaveLength(1);
         CoreEvent.dispose(page);
+    });
+
+    it("runs later component callbacks in the dispatcher's owning consumer runtime", () => {
+        const app = Consumer.create({id: "test.consumer-component-callback"});
+        const component = app.events.run(() => new WorkflowRenderTestComponent("consumer-callback"));
+        let createdStep: CoreEvent.TStepRef | null = null;
+        (component as any)._COMPONENT_METHODS.CREATE_CHILD = {
+            destination: () => {
+                createdStep = CoreEvent.Step({});
+            },
+            args: {},
+        };
+
+        component.executeMethod("CREATE_CHILD", new Event("create-child"));
+
+        expect(createdStep).not.toBeNull();
+        expect(CoreEvent.getDispatcherFor(createdStep!)).toBe(CoreEvent.getDispatcherFor(component.getComponentWorkflow()));
+        expect(CoreEvent.App.getRegistry().some(step => step.identity === createdStep!.identity)).toBe(false);
+
+        app.dispose();
     });
 
     it("finds a target from a concrete source node and returns the owning workflow root", () => {

@@ -1,5 +1,9 @@
 ﻿import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentIcon} from "../../../../../module_components/lists/componentIcon/ComponentIcon";
+import {Definition as ComponentIconDefinition} from "../../../../../module_components/lists/componentIcon/Definition";
+import type {PropsType as ComponentIconPropsType} from "../../../../../module_components/lists/componentIcon/Props";
+import type {MethodsConfigType as ComponentIconMethodsConfigType} from "../../../../../module_components/lists/componentIcon/Methods";
 // --------------------------------
 
 
@@ -21,11 +25,11 @@ import * as UIComponents    from "@/ui_components"
  * ComponentIcon با MethodsConfigType<ComponentIcon> فعال است.
  */
 export const Icon = CreateCategoryComponent<
-    UIComponents.Lists.ComponentIcon.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentIcon.PropsType,
-    UIComponents.Lists.ComponentIcon.MethodsConfigType<any>
+    ComponentIcon,
+    ComponentStructurePropsType &
+    ComponentIconPropsType,
+    ComponentIconMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentIcon.Definition,
-    UIComponents.Lists.ComponentIcon.Component,
+    ComponentIconDefinition,
+    ComponentIcon,
 );

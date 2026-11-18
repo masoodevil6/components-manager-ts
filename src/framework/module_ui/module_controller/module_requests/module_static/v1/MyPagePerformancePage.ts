@@ -141,6 +141,16 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     const detail = label("Run a measurement to see the resource breakdown.");
     const resourceBreakdown = CoreReactive.App.div({className: ["mt-3"]});
     const resourceBreakdownElement = resourceBreakdown.getElement() as HTMLElement;
+    let lastCapturedResourceKeys = new Set<string>();
+    const resourceKey = (entry: PerformanceResourceTiming) => Number.isFinite(entry.startTime)
+        ? `${entry.name}\u0000${entry.startTime}`
+        : entry.name;
+    const captureResources = CoreReactive.App.create("button", {
+        attrs: {type: "button", "aria-label": "Capture resources after interaction", disabled: "disabled"},
+        className: ["btn", "btn-outline-primary", "w-100", "mt-2"],
+        children: ["Capture resources after interaction"],
+    });
+    const captureResourcesElement = captureResources.getElement() as HTMLButtonElement;
     const feedback = CoreReactive.App.p({className: ["small", "text-muted", "mt-2", "mb-0"], children: ["Reloads the selected page for measurement."]});
     const projectScenarios = internalProjects.flatMap((project) => project.scenarios.map((scenario) => ({project, scenario, path: `${project.previewBase}${scenario.path}`})));
     let measurementSource: "development" | "production" = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("source") === "development" ? "development" : "production";
@@ -207,6 +217,8 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         statusElement.textContent = "No measurement yet";
         detailElement.textContent = "Run a measurement to see the resource breakdown.";
         resourceBreakdownElement.replaceChildren();
+        lastCapturedResourceKeys = new Set();
+        captureResourcesElement.disabled = true;
         progressVisible.set(false);
     };
     const renderResourceBreakdown = (navigation: PerformanceNavigationTiming, resources: PerformanceResourceTiming[]) => {
@@ -255,6 +267,75 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         resourceBreakdownElement.replaceChildren(wrapper);
         detailElement.textContent = `Largest ${visibleEntries.length} of ${entries.length} transferred resources, including the document. A zero transfer can mean cached or unavailable timing data.`;
     };
+    const renderDeferredResourceCapture = (entries: PerformanceResourceTiming[]) => {
+        const capture = document.createElement("section");
+        capture.dataset.deferredResourceCapture = "true";
+        capture.className = "mt-3";
+        const transferBytes = entries.reduce((total, entry) => total + (entry.transferSize || 0), 0);
+        const heading = document.createElement("div");
+        heading.className = "fw-semibold mb-1";
+        heading.textContent = "Resources loaded since the previous capture";
+        const summary = document.createElement("p");
+        summary.dataset.deferredResourceSummary = "true";
+        summary.className = "small text-muted";
+        summary.textContent = `${entries.length} new resource${entries.length === 1 ? "" : "s"} · ${(transferBytes / 1024).toFixed(1)} KiB transferred`;
+        capture.append(heading, summary);
+
+        if (entries.length > 0) {
+            const table = document.createElement("table");
+            table.className = "table table-sm table-striped align-middle mb-0";
+            const head = document.createElement("thead");
+            const header = document.createElement("tr");
+            for (const title of ["Resource", "Transferred", "Encoded body", "Initiator"]) {
+                const cell = document.createElement("th");
+                cell.scope = "col";
+                cell.textContent = title;
+                header.appendChild(cell);
+            }
+            head.appendChild(header);
+            table.appendChild(head);
+            const body = document.createElement("tbody");
+            for (const entry of entries) {
+                const row = document.createElement("tr");
+                row.dataset.deferredResourceRow = "true";
+                const resource = document.createElement("th");
+                resource.scope = "row";
+                try { resource.textContent = new URL(entry.name, window.location.href).pathname; }
+                catch { resource.textContent = entry.name; }
+                resource.title = entry.name;
+                row.appendChild(resource);
+                for (const bytes of [entry.transferSize, entry.encodedBodySize]) {
+                    const cell = document.createElement("td");
+                    cell.textContent = Number.isFinite(bytes) && bytes > 0 ? `${(bytes / 1024).toFixed(1)} KiB` : "0 B";
+                    row.appendChild(cell);
+                }
+                const initiator = document.createElement("td");
+                initiator.textContent = entry.initiatorType || "other";
+                row.appendChild(initiator);
+                body.appendChild(row);
+            }
+            table.appendChild(body);
+            const tableWrapper = document.createElement("div");
+            tableWrapper.className = "table-responsive";
+            tableWrapper.appendChild(table);
+            capture.appendChild(tableWrapper);
+        }
+        resourceBreakdownElement.appendChild(capture);
+    };
+    captureResourcesElement.addEventListener("click", () => {
+        try {
+            const currentWindow = frame.contentWindow;
+            if (!currentWindow || currentWindow.location.origin !== window.location.origin) {
+                throw new Error("The preview is not accessible.");
+            }
+            const resources = currentWindow.performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+            const newEntries = resources.filter((entry) => !lastCapturedResourceKeys.has(resourceKey(entry)));
+            for (const entry of resources) lastCapturedResourceKeys.add(resourceKey(entry));
+            renderDeferredResourceCapture(newEntries);
+        } catch {
+            feedbackElement.textContent = "Could not capture resources from the current preview. Run a page measurement first.";
+        }
+    });
     selectElement.addEventListener("change", () => {
         resetResults();
         const project = projectScenarios.find((item) => item.path === selectElement.value);
@@ -374,6 +455,8 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
                             transferComparable.set(reportedCount === transferEntries.length);
                             values.requests.set(resources.length);
                             renderResourceBreakdown(navigation, resources);
+                            lastCapturedResourceKeys = new Set(resources.map(resourceKey));
+                            captureResourcesElement.disabled = false;
                             statusElement.textContent = "Measurement complete";
                             progressStatus.set("success");
                             progressMessage.set("Measurement complete.");
@@ -425,7 +508,7 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     const pagePanel = CoreReactive.App.section({children: [
         CoreReactive.App.p({className: ["small", "text-muted", "mb-4"], children: ["Measure a page loaded inside the preview."]}),
         label("PAGE"), pageSearch, pageSelect, label("BUILD SOURCE"), sourceSelect, label("TEST TYPE"),
-        CoreReactive.App.div({className: ["fw-semibold", "mt-1", "mb-3"], children: ["Page load"]}), run, feedback,
+        CoreReactive.App.div({className: ["fw-semibold", "mt-1", "mb-3"], children: ["Page load"]}), run, captureResources, feedback,
             CoreReactive.App.p({className: ["small", "text-muted", "mt-2"], children: ["Production build measures the Consumer Vite production output through a no-store same-origin preview. Development server mode includes Vite-transformed modules and is for diagnostics; its transfer size is not comparable to production budgets. Resource rows show transfer and encoded body sizes; zero transfer can indicate browser cache or unavailable timing data."]}),
     ]});
     const panel = UiCategory.UI.Contents.Border({
@@ -502,6 +585,20 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         prop_tableItemBodyStyles: {padding: "var(--paddingSmall)", overflowWrap: "anywhere"},
     } as any);
     const componentResultTableWrapper = CoreReactive.App.div({attrs: {"data-component-test-table": ""}, className: ["mt-3"], styles: {display: "none", overflowX: "auto"}, children: [componentResultTable.getElement()]});
+    const componentPreviewHost = CoreReactive.App.div({attrs: {"data-component-preview": ""}, className: ["p-2"], styles: {minHeight: "48px"}});
+    const componentPreviewPanel = CoreReactive.App.section({
+        attrs: {"data-component-preview-panel": ""},
+        className: ["mt-3", "p-3"],
+        styles: {display: "none", border: "1px solid var(--bs-border-color, #dee2e6)", borderRadius: "8px", overflow: "auto"},
+        children: [CoreReactive.App.div({className: ["fw-semibold", "mb-2"], children: ["Component preview"]}), componentPreviewHost.getElement()],
+    });
+    const componentMeasurementHost = CoreReactive.App.div({
+        attrs: {"data-component-measurement-host": "", "aria-hidden": "true"},
+        styles: {position: "fixed", top: "0", left: "-10000px", width: "1024px", visibility: "hidden", pointerEvents: "none", overflow: "hidden", zIndex: "-1"},
+    });
+    const componentPreviewPanelElement = componentPreviewPanel.getElement() as HTMLElement;
+    const componentPreviewHostElement = componentPreviewHost.getElement() as HTMLElement;
+    const componentMeasurementHostElement = componentMeasurementHost.getElement() as HTMLElement;
     const clearComponentResultTable = () => {
         componentResultRows.set([]);
         (componentResultTableWrapper.getElement() as HTMLElement).style.display = "none";
@@ -512,6 +609,7 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         CoreReactive.App.div({className: ["mt-4", "pt-3"], styles: {borderTop: "1px solid var(--bs-border-color, #dee2e6)"}, children: [
             CoreReactive.App.div({className: ["fw-semibold", "mb-1"], children: ["Test scenarios"]}),
             componentProgress.getElement(), componentResultText, componentGaugeInfo, componentGaugeHost, componentResultTableWrapper,
+            componentPreviewPanel.getElement(), componentMeasurementHost.getElement(),
         ]}),
     ]})});
     const componentResults = CoreReactive.App.section({styles: {display: "none"}, children: [componentWorkspace.getElement()]});
@@ -534,7 +632,14 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
     let previewInstance: ComponentScenarioInstance | null = null;
     let componentAbort: AbortController | null = null;
     let componentDetachObserver: MutationObserver | null = null;
-    const clearComponentPreview = () => { previewInstance?.dispose(); previewInstance?.element.remove(); previewInstance = null; };
+    const clearComponentPreview = () => {
+        previewInstance?.dispose();
+        previewInstance?.element.remove();
+        previewInstance = null;
+        componentPreviewHostElement.replaceChildren();
+        componentMeasurementHostElement.replaceChildren();
+        componentPreviewPanelElement.style.display = "none";
+    };
     componentRunElement.addEventListener("click", async () => {
         const scenario = componentPerformanceScenarios.find((item) => item.id === scenarioSelectElement.value && item.componentId === componentSelectElement.value);
         if (!scenario || componentRunning) return;
@@ -550,7 +655,7 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         componentProgressShow.set(true);
         clearComponentResultTable();
         const output = componentResultText.getElement() as HTMLElement;
-        output.textContent = "Preparing the preview…";
+        output.textContent = "Preparing the component test…";
         if (content.getElement().isConnected && typeof MutationObserver !== "undefined") {
             componentDetachObserver?.disconnect();
             componentDetachObserver = new MutationObserver(() => {
@@ -565,30 +670,19 @@ export const performancePage = (params: PerformancePageControllerParams = {}) =>
         }
         try {
             clearComponentPreview();
-            await new Promise<void>((resolve, reject) => {
-                const cleanup = () => { clearTimeout(timer); frame.removeEventListener("load", loaded); signal.removeEventListener("abort", aborted); };
-                const loaded = () => { cleanup(); resolve(); };
-                const aborted = () => { cleanup(); reject(new Error("Measurement cancelled.")); };
-                const timer = setTimeout(() => { cleanup(); reject(new Error("Preview loading timed out.")); }, 10000);
-                frame.addEventListener("load", loaded, {once: true});
-                signal.addEventListener("abort", aborted, {once: true});
-                frame.srcdoc = "<!doctype html><html><head></head><body></body></html>";
-            });
-            const doc = frame.contentDocument;
-            if (!doc?.body || !doc.head) throw new Error("The component preview is unavailable.");
-            for (const style of document.querySelectorAll('link[rel="stylesheet"], style')) doc.head.appendChild(style.cloneNode(true));
-            doc.body.style.cssText = "margin:0;padding:16px;";
-            doc.body.replaceChildren();
             const size = Number((datasetSelect.getElement() as HTMLSelectElement).value);
             const iterations = Number((iterationSelect.getElement() as HTMLSelectElement).value);
-            const result = await runComponentScenario(scenario, doc.body, size, iterations, (done, total) => {
+            const result = await runComponentScenario(scenario, componentMeasurementHostElement, size, iterations, (done, total) => {
                 componentProgressValue.set(done / total * 100);
                 output.textContent = `Measuring ${done} of ${total} runs…`;
             }, signal);
             if (signal.aborted) return;
             previewInstance = scenario.prepare(size).create();
-            doc.body.appendChild(previewInstance.element);
+            componentPreviewPanelElement.style.display = "";
+            componentPreviewHostElement.replaceChildren(previewInstance.element);
             previewInstance.run();
+            await previewInstance.waitForReady?.();
+            if (previewInstance.runAfterReady) previewInstance.runAfterReady();
             previewInstance.validate();
             const budgets = (params.componentBudgets ?? exampleComponentBudgets)[scenario.id]?.[size];
             const measurements = [

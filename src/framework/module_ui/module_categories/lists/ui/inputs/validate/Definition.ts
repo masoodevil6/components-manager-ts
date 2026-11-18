@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentValidate} from "../../../../../module_components/lists/componentValidate/ComponentValidate";
+import {Definition as ComponentValidateDefinition} from "../../../../../module_components/lists/componentValidate/Definition";
+import type {PropsType as ComponentValidatePropsType} from "../../../../../module_components/lists/componentValidate/Props";
+import type {MethodsConfigType as ComponentValidateMethodsConfigType} from "../../../../../module_components/lists/componentValidate/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Inputs.Validate.info  // → ComponentDefinition
  */
 export const Validate = CreateCategoryComponent<
-    UIComponents.Lists.ComponentValidate.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentValidate.PropsType,
-    UIComponents.Lists.ComponentValidate.MethodsConfigType<any>
+    ComponentValidate,
+    ComponentStructurePropsType &
+    ComponentValidatePropsType,
+    ComponentValidateMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentValidate.Definition,
-    UIComponents.Lists.ComponentValidate.Component,
+    ComponentValidateDefinition,
+    ComponentValidate,
 );

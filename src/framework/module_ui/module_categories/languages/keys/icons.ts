@@ -13,6 +13,11 @@ export const Keys = {category: {icons: {
                 name:        CreateTranslationKey() ,
                 description: CreateTranslationKey() ,
             },
+            /// Workflow
+            workflow: {
+                name:        CreateTranslationKey() ,
+                description: CreateTranslationKey() ,
+            },
             /// Status -> Boolean
             statusBoolean: {
                 name:        CreateTranslationKey() ,

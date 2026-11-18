@@ -1,11 +1,15 @@
 import {CreateCategoryComponent} from "../../../../basic/methods";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentTableResponsible} from "../../../../../module_components/lists/componentTableResponsible/ComponentTableResponsible";
+import {Definition as ComponentTableResponsibleDefinition} from "../../../../../module_components/lists/componentTableResponsible/Definition";
+import type {PropsType as ComponentTableResponsiblePropsType} from "../../../../../module_components/lists/componentTableResponsible/Props";
+import type {MethodsConfigType as ComponentTableResponsibleMethodsConfigType} from "../../../../../module_components/lists/componentTableResponsible/Methods";
 
 export const TableResponsible = CreateCategoryComponent<
-    UIComponents.Lists.ComponentTableResponsible.Component,
-    UIComponents.Lists.ComponentStructure.PropsType & UIComponents.Lists.ComponentTableResponsible.PropsType,
-    UIComponents.Lists.ComponentTableResponsible.MethodsConfigType<any>
+    ComponentTableResponsible,
+    ComponentStructurePropsType & ComponentTableResponsiblePropsType,
+    ComponentTableResponsibleMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentTableResponsible.Definition,
-    UIComponents.Lists.ComponentTableResponsible.Component,
+    ComponentTableResponsibleDefinition,
+    ComponentTableResponsible,
 );

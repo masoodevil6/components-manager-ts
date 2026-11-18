@@ -1,11 +1,13 @@
-import * as UIComponents from "@/ui_components";
+import {ComponentStyles} from "../../../../../module_components/lists/componentStyles/ComponentStyles";
+import {Definition as ComponentStylesDefinition} from "../../../../../module_components/lists/componentStyles/Definition";
+import type {PropsType as ComponentStylesPropsType} from "../../../../../module_components/lists/componentStyles/Props";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 
 export const Styles = CreateCategoryComponent<
-    UIComponents.Lists.ComponentStyles.Component,
-    UIComponents.Lists.ComponentStyles.PropsType,
+    ComponentStyles,
+    ComponentStylesPropsType,
     Record<string, any>
 >(
-    UIComponents.Lists.ComponentStyles.Definition,
-    UIComponents.Lists.ComponentStyles.Component,
+    ComponentStylesDefinition,
+    ComponentStyles,
 );

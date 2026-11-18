@@ -1,9 +1,16 @@
-import {describe, expect, it} from "vitest";
+import {JSDOM} from "jsdom";
+import {describe, expect, it, vi} from "vitest";
 import * as FrameworkLang from "../../src/framework/Lang";
-import * as Consumer from "../../src/framework/Consumer";
+import {Consumer} from "../../src/consumer";
+import * as LegacyConsumer from "../../src/framework/Consumer";
 import {RequestManager} from "../../src/framework/module_ui/module_controller/module_requests/class/RequestManager";
+import {RequestMethod} from "../../src/framework/module_ui/module_controller/module_requests/types/RequestMethod";
 
 describe("consumer application facade", () => {
+    it("keeps the Framework.Consumer compatibility export pointed at the consumer entry", () => {
+        expect(LegacyConsumer.create).toBe(Consumer.create);
+    });
+
     it("registers scoped language, controllers, layouts and route slot overrides, then disposes them", async () => {
         const app = Consumer.create({id: "test.consumer-app-facade"});
         const keys = app.language.defineKeys("ui", {
@@ -89,5 +96,124 @@ describe("consumer application facade", () => {
         expect(app.pages.has("alpha")).toBe(false);
         expect(FrameworkLang.getKeyMetadata(keys.title)).toBeNull();
         expect(() => app.language.defineKeys("after-dispose", {key: "key"})).toThrow(/has been disposed/);
+    });
+
+    it("rejects ids from another consumer section and categories owned by another app", () => {
+        const app = Consumer.create({id: "test.consumer-scope-owner"});
+        const other = Consumer.create({id: "test.consumer-scope-other"});
+        const keys = app.language.defineKeys("scope", {category: "category", controller: "controller"});
+        const otherKeys = other.language.defineKeys("scope", {category: "category", controller: "controller"});
+        const ownCategory = app.controllers.registerCategories({
+            namespace: "scope",
+            categories: [{id: "own", titleKey: keys.category}],
+        }).get("own")!;
+        const otherCategory = other.controllers.registerCategories({
+            namespace: "scope",
+            categories: [{id: "other", titleKey: otherKeys.category}],
+        }).get("other")!;
+        const response = (name: string) => new RequestManager({
+            status: true,
+            messages: [],
+            data: {content: {name}},
+            source: null,
+            sourceAddress: null,
+            reference: {source: name, method: RequestMethod.INTERNAL},
+        }).get();
+
+        try {
+            const owned = app.controllers.register({
+                id: `${app.id}.controllers.owned`,
+                titleKey: keys.controller,
+                category: ownCategory,
+                factory: () => response("owned"),
+            });
+            other.controllers.register({
+                id: "foreign",
+                titleKey: otherKeys.controller,
+                category: otherCategory,
+                factory: () => response("foreign"),
+            });
+            app.pages.register({id: "owned-page", path: "/consumer-scope-path", slots: {content: "owned"}});
+
+            expect(owned.id).toBe(`${app.id}.controllers.owned`);
+            expect(app.controllers.listByCategory(ownCategory)).toHaveLength(1);
+            expect(() => app.controllers.listByCategory(otherCategory)).toThrow(/does not belong to this consumer/);
+            expect(() => app.controllers.register({id: `${app.id}.pages.wrong-section`} as any)).toThrow(/Fully-qualified controllers ids/);
+            expect(() => app.pages.register({id: `${app.id}.controllers.wrong-section`, path: "/wrong"} as any)).toThrow(/Fully-qualified pages ids/);
+            expect(() => app.pages.registerLayout({id: `${app.id}.pages.wrong-layout-section`} as any)).toThrow(/Fully-qualified layouts ids/);
+            expect(() => other.pages.register({id: "same-path", path: "/consumer-scope-path", slots: {content: "foreign"}})).toThrow(/already registered/);
+            expect(other.controllers.has("foreign")).toBe(true);
+        } finally {
+            app.dispose();
+            other.dispose();
+        }
+    });
+
+    it("rejects overlapping application namespaces so disposing one app cannot remove another app's registrations", () => {
+        const parent = Consumer.create({id: "test.consumer-overlap"});
+        expect(() => Consumer.create({id: "test.consumer-overlap.child"})).toThrow(/overlaps the active application scope/);
+        parent.dispose();
+
+        const child = Consumer.create({id: "test.consumer-overlap.child"});
+        expect(() => Consumer.create({id: "test.consumer-overlap"})).toThrow(/overlaps the active application scope/);
+        child.dispose();
+
+        expect(() => Consumer.create({id: "test.consumer-overlap"}).dispose()).not.toThrow();
+    });
+
+    it("shares the application namespace guard across separately loaded consumer entry modules", async () => {
+        const app = Consumer.create({id: "test.consumer-copy-scope"});
+        try {
+            vi.resetModules();
+            const separatelyLoadedConsumer = await import("../../src/consumer");
+            expect(() => separatelyLoadedConsumer.Consumer.create({id: "test.consumer-copy-scope.child"})).toThrow(/overlaps the active application scope/);
+        } finally {
+            app.dispose();
+        }
+    });
+
+    it("merges base routes and keeps the mounted router when a replacement route map is invalid", () => {
+        const dom = new JSDOM("<div id='app'></div>", {url: "http://localhost/"});
+        vi.stubGlobal("window", dom.window);
+        vi.stubGlobal("document", dom.window.document);
+        vi.stubGlobal("history", dom.window.history);
+        vi.stubGlobal("location", dom.window.location);
+        vi.stubGlobal("HTMLElement", dom.window.HTMLElement);
+        const app = Consumer.create({id: "test.consumer-mount-lifecycle"});
+        const root = dom.window.document.querySelector<HTMLElement>("#app")!;
+        let afterEachCount = 0;
+        const externalRoute = {controller: {}, renderMode: "none"} as any;
+        const controllerRenderer = () => dom.window.document.createElement("main");
+
+        try {
+            const router = app.mount({
+                root,
+                routes: {"/": externalRoute},
+                controllerRenderer,
+                routerOptions: {afterEach: () => afterEachCount++},
+            });
+            expect(Object.keys(router.routes)).toContain("/");
+            expect(root.firstElementChild?.tagName).toBe("MAIN");
+
+            app.pages.registerLayout({
+                id: "lifecycle-shell",
+                requiredSlots: [],
+                render: () => ({component: {}}),
+            });
+            app.pages.register({id: "collision", path: "/collision", layout: "lifecycle-shell"});
+            expect(() => app.mount({
+                root,
+                routes: app.pages.createRoutes(),
+                controllerRenderer,
+            })).toThrow(/route already exists/);
+            expect(() => app.mount({root: "#missing", controllerRenderer})).toThrow(/was not found/);
+
+            app.navigate("/");
+            expect(afterEachCount).toBe(2);
+        } finally {
+            app.dispose();
+            dom.window.close();
+            vi.unstubAllGlobals();
+        }
     });
 });

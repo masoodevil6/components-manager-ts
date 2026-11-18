@@ -1,5 +1,9 @@
 import { CreateCategoryComponent } from "../../../../basic/methods"
-import * as UIComponents    from "@/ui_components"
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import ComponentTooltip from "../../../../../module_components/lists/componentTooltip/ComponentTooltip";
+import {Definition as ComponentTooltipDefinition} from "../../../../../module_components/lists/componentTooltip/Definition";
+import type {PropsType as ComponentTooltipPropsType} from "../../../../../module_components/lists/componentTooltip/Props";
+import type {MethodsConfigType as ComponentTooltipMethodsConfigType} from "../../../../../module_components/lists/componentTooltip/Methods";
 // --------------------------------
 
 
@@ -13,11 +17,11 @@ import * as UIComponents    from "@/ui_components"
  *   UiCategory.UI.Positions.Tooltip.info            // → ComponentDefinition
  */
 export const Tooltip = CreateCategoryComponent<
-    UIComponents.Lists.ComponentTooltip.Component,
-    UIComponents.Lists.ComponentStructure.PropsType &
-    UIComponents.Lists.ComponentTooltip.PropsType,
-    UIComponents.Lists.ComponentTooltip.MethodsConfigType<any>
+    ComponentTooltip,
+    ComponentStructurePropsType &
+    ComponentTooltipPropsType,
+    ComponentTooltipMethodsConfigType<any>
 >(
-    UIComponents.Lists.ComponentTooltip.Definition,
-    UIComponents.Lists.ComponentTooltip.Component,
+    ComponentTooltipDefinition,
+    ComponentTooltip,
 );

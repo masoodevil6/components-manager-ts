@@ -13,7 +13,7 @@ export default mergeConfig(baseConfig, defineConfig({
         lib: {
             entry: {
                 ...iconEntries,
-                lazy: resolve("src/generated/lazy-icons/framework.ts"),
+                lazy: resolve("src/consumer/icons/framework.ts"),
             },
             formats: ["es"],
             fileName: (_format, entryName) => `${entryName}.mjs`,
@@ -78,7 +78,7 @@ export default mergeConfig(baseConfig, defineConfig({
             this.emitFile({
                 type: "asset",
                 fileName: "manifest.json",
-                source: readFileSync(resolve("src/generated/lazy-icons/manifest.json"), "utf8"),
+                source: readFileSync(resolve("src/consumer/icons/manifest.json"), "utf8"),
             });
             this.emitFile({
                 type: "asset",

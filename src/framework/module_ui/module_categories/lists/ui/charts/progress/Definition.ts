@@ -1,14 +1,18 @@
 import type {TCategoryComponentDefinition} from "@/ui_categories";
 import type {TObservableValue} from "@/core_observable";
-import * as UIComponents from "@/ui_components";
+import type {PropsType as ComponentStructurePropsType} from "../../../../../module_components/lists/componentStructure/Props";
+import {ComponentProgressLinear} from "../../../../../module_components/lists/componentProgressLinear/ComponentProgressLinear";
+import {Definition as ComponentProgressLinearDefinition} from "../../../../../module_components/lists/componentProgressLinear/Definition";
+import type {PropsConfigType as ComponentProgressLinearPropsConfigType} from "../../../../../module_components/lists/componentProgressLinear/Props";
+import type {MethodsConfigType as ComponentProgressLinearMethodsConfigType} from "../../../../../module_components/lists/componentProgressLinear/Methods";
 import {CreateCategoryComponent} from "../../../../basic/methods";
 import {Keys} from "../../../../languages";
 
 export const ProgressLinear = CreateCategoryComponent<
-    UIComponents.Lists.ComponentProgressLinear.Component,
-    Omit<UIComponents.Lists.ComponentStructure.PropsType, "prop_show"> & {prop_show: TObservableValue<boolean>} & UIComponents.Lists.ComponentProgressLinear.PropsConfigType,
-    UIComponents.Lists.ComponentProgressLinear.MethodsConfigType<any>
->(UIComponents.Lists.ComponentProgressLinear.Definition, UIComponents.Lists.ComponentProgressLinear.Component);
+    ComponentProgressLinear,
+    Omit<ComponentStructurePropsType, "prop_show"> & {prop_show: TObservableValue<boolean>} & ComponentProgressLinearPropsConfigType,
+    ComponentProgressLinearMethodsConfigType<any>
+>(ComponentProgressLinearDefinition, ComponentProgressLinear);
 
 export const Definition: TCategoryComponentDefinition = {
     id: "progress",

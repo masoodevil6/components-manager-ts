@@ -11,22 +11,18 @@
       "import": "./dist/package/index.mjs",
       "default": "./dist/package/index.mjs"
     },
+    "./consumer": {
+      "types": "./dist/package/consumer.d.ts",
+      "import": "./dist/package/consumer.mjs",
+      "default": "./dist/package/consumer.mjs"
+    },
+    "./util": {
+      "types": "./dist/package/util.d.ts",
+      "import": "./dist/package/util.mjs",
+      "default": "./dist/package/util.mjs"
+    },
     "./styles.css": "./dist/package/component-manager.css",
-    "./button": {
-      "types": "./dist/package/focused/button.d.ts",
-      "import": "./dist/package/focused/button.mjs",
-      "default": "./dist/package/focused/button.mjs"
-    },
-    "./progress-linear": {
-      "types": "./dist/package/focused/progress-linear.d.ts",
-      "import": "./dist/package/focused/progress-linear.mjs",
-      "default": "./dist/package/focused/progress-linear.mjs"
-    },
-    "./json-tree": {
-      "types": "./dist/package/focused/json-tree.d.ts",
-      "import": "./dist/package/focused/json-tree.mjs",
-      "default": "./dist/package/focused/json-tree.mjs"
-    },
+    "./bootstrap.css": "./dist/package/bootstrap.css",
     "./icons/*": {
       "types": "./dist/package/icons/*.d.ts",
       "import": "./dist/package/icons/*.mjs",
@@ -50,12 +46,7 @@
       "default": "./dist/package/lazy/framework.mjs"
     },
     "./lazy/manifest.json": "./dist/package/lazy/manifest.json",
-    "./lazy/manifest.schema.json": "./dist/package/lazy/manifest.schema.json",
-    "./components/*": {
-      "types": "./dist/package/focused/*.d.ts",
-      "import": "./dist/package/focused/*.mjs",
-      "default": "./dist/package/focused/*.mjs"
-    }
+    "./lazy/manifest.schema.json": "./dist/package/lazy/manifest.schema.json"
   },
   "files": [
     "dist/package"
@@ -64,16 +55,17 @@
     "**/*.css"
   ],
   "scripts": {
-    "dev": "node scripts/generate-focused-entries.mjs && node inside-project/dev.mjs",
-    "build:runtime": "node scripts/generate-focused-entries.mjs && node scripts/generate-lazy-icons.mjs && vite build --config vite.package.config.ts && vite build --config vite.focused.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts",
+    "dev": "node scripts/generate-lazy-components.mjs && node inside-project/dev.mjs",
+    "build:runtime": "node scripts/generate-lazy-components.mjs && node scripts/generate-lazy-icons.mjs && vite build --config vite.package.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts",
     "preview:consumer:production": "npm run build:runtime && node scripts/preview-consumer-production.mjs",
-    "build": "node scripts/generate-focused-entries.mjs && node scripts/generate-lazy-icons.mjs && vite build --config vite.package.config.ts && vite build --config vite.focused.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts && rollup --config rollup.dts.config.mjs && rollup --config rollup.components.dts.config.mjs && rollup --config rollup.lazy.dts.config.mjs && rollup --config rollup.lazy-framework.dts.config.mjs && rollup --config rollup.icons.dts.config.mjs && rollup --config rollup.lazy-icons.dts.config.mjs && node scripts/generate-icon-types.mjs && node scripts/check-icon-package.mjs",
+    "build": "node scripts/generate-lazy-components.mjs && node scripts/generate-lazy-icons.mjs && vite build --config vite.package.config.ts && vite build --config vite.lazy.config.ts && vite build --config vite.icons.config.ts && rollup --config rollup.dts.config.mjs && rollup --config rollup.consumer.dts.config.mjs && rollup --config rollup.util.dts.config.mjs && rollup --config rollup.lazy.dts.config.mjs && rollup --config rollup.lazy-framework.dts.config.mjs && rollup --config rollup.icons.dts.config.mjs && rollup --config rollup.lazy-icons.dts.config.mjs && node scripts/generate-icon-types.mjs && node scripts/check-icon-package.mjs",
     "prepack": "npm run build",
     "build:app": "vite build",
     "perf:consumer": "node scripts/measure-consumer-bundles.mjs",
     "check:package-icons": "node scripts/check-icon-package.mjs",
     "smoke:packed-consumer": "node scripts/verify-packed-consumer.mjs",
-    "verify:packed-consumer": "npm run build && npm run check:lazy-manifest && npm run smoke:packed-consumer",
+    "verify:packed-consumer": "npm run check:mcp-consumer-docs && npm run build && npm run check:lazy-manifest && npm run smoke:packed-consumer",
+    "check:mcp-consumer-docs": "node scripts/consumer-docs-manifest.mjs",
     "check:lazy-manifest": "node scripts/check-lazy-manifest.mjs",
     "check:consumer-bundle-budget": "node scripts/measure-consumer-bundles.mjs --check-budget",
     "verify:custom-form-loading": "node scripts/measure-consumer-bundles.mjs --custom-form-loading && vitest run --config vitest.config.ts tests/perf/custom-form-performance-scenarios.test.ts --silent",
