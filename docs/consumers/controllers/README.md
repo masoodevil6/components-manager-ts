@@ -259,6 +259,51 @@ document.querySelector("#app")?.replaceChildren(profileWidget.getElement());
 
 برای یک صفحه یا route، همین `profileWidget` را در محتوای صفحهٔ خود قرار دهید. می‌توانید به‌جای یک Layout، یک کامپوننت یا آرایه‌ای از محتوا برگردانید؛ برای ثبت workflow هر فرزند، نام‌های ثابت تعریف کنید.
 
+## مدیریت خطا و وضعیت پاسخ
+
+در کنترلرها، نتیجهٔ مورد انتظار مثل «رکورد پیدا نشد» را به‌صورت `RequestState` برگردانید. خطای مورد انتظار را به exception تبدیل نکنید: `state` کد وضعیت را مشخص می‌کند، `status: false` پاسخ را ناموفق می‌کند و `messages` پیام قابل‌نمایش برای کاربر را می‌دهد.
+
+برای نمونه، اگر پروفایل پیدا نشد:
+
+```ts
+const notFoundResponse = () => new Controller.Requests.RequestManager({
+  state: Framework.Consts.HttpStatusCode.NOT_FOUND,
+  status: false,
+  messages: ["پروفایل موردنظر پیدا نشد."],
+  data: {}
+}).get();
+```
+
+در شاخهٔ مربوط به نبودن پروفایل، از factory کنترلر `return notFoundResponse();` را برگردانید. وقتی کنترلر از طریق `ComponentWidget` اجرا شود، `state: NOT_FOUND` لایهٔ آمادهٔ 404 را فعال می‌کند و `status: false` باعث می‌شود پیام‌ها در دستهٔ خطا نمایش داده شوند. این دو فیلد مستقل بررسی می‌شوند؛ برای پاسخ 404 هر دو را مطابق همین الگو تنظیم کنید. در حال حاضر فقط 404 لایهٔ ویژه دارد؛ برای کدهایی مثل 403 یا 500، پیام خطا نمایش داده می‌شود اما لایهٔ ویژهٔ همان کد وجود ندارد.
+
+اگر به‌جای پاسخ ناموفق، factory خطا پرتاب کند یا Promise آن رد شود، `ComponentWidget` خطا را می‌گیرد و متن خطا را به پیام خطا تبدیل می‌کند؛ این مسیر کد HTTP را به 500 تبدیل نمی‌کند و لزوماً یک `RequestState` کامل در اختیار شما نمی‌گذارد. برای خطاهای پیش‌بینی‌پذیر، مثل دسترسی نداشتن یا ورودی نامعتبر، پاسخ وضعیت‌دار برگردانید. exception را برای خطاهای غیرمنتظره نگه دارید و پیام فنی حساس را مستقیم به کاربر نشان ندهید.
+
+404 کنترلر با 404 مسیر صفحه فرق دارد. برای مسیر ثبت‌نشده، `routerOptions.notFound` یک `HTMLElement` برمی‌گرداند و همان را به‌عنوان صفحهٔ پیدا‌نشد نمایش می‌دهد:
+
+در نمونهٔ زیر فرض شده `routes` و `controllerRenderer` را در راه‌اندازی برنامه تعریف کرده‌اید:
+
+```ts
+const root = document.querySelector<HTMLElement>("#app");
+if (!root) throw new Error("Mount element was not found");
+
+app.mount({
+  root,
+  routes,
+  controllerRenderer,
+  routerOptions: {
+    notFound: (path) => {
+      const message = document.createElement("section");
+      message.textContent = `صفحهٔ ${path} پیدا نشد.`;
+      return message;
+    }
+  }
+});
+```
+
+`routerOptions.onError` و `route.onError` برای دریافت خطاهای اجرای route، guard یا رندر هستند؛ آن‌ها خودشان صفحهٔ جایگزین نمی‌سازند. اگر لازم است این خطاها هم در رابط کاربری دیده شوند، در handler با دسترسی به mount root، نمای خطای برنامه را جایگزین کنید. این خطاها را با `notFound` اشتباه نگیرید: `notFound` زمانی اجرا می‌شود که هیچ routeای با مسیر پیدا نشود.
+
+این وضعیت‌ها در router سمت مرورگر مدیریت می‌شوند و به‌تنهایی status واقعی پاسخ HTTP سرور را تغییر نمی‌دهند. اگر سرور هم باید HTTP 404 برگرداند، آن پاسخ باید در backend یا لایهٔ server-side تولید شود.
+
 ## شکل workflow و ارسال رویداد
 
 در مثال بالا، ساختار ثبت‌شده به‌صورت مفهومی چنین است:

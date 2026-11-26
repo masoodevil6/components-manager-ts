@@ -8,6 +8,7 @@ import {createConsumerLanguage, type ConsumerLanguage} from "./language";
 import {createConsumerPages, type ConsumerPages} from "./pages";
 import {createConsumerEvents} from "./event/create";
 import type {ConsumerEvents} from "./event";
+import {createConsumerErrors, type ConsumerErrors} from "./errors";
 
 export type ConsumerMountOptions = {
     root: HTMLElement | string;
@@ -28,6 +29,7 @@ export interface ConsumerApplication {
     readonly controllers: ConsumerControllers;
     readonly pages: ConsumerPages;
     readonly events: ConsumerEvents;
+    readonly errors: ConsumerErrors;
     mount(options: ConsumerMountOptions): ClRouter;
     navigate(path: string): void;
     dispose(): void;
@@ -90,9 +92,10 @@ export const create = (options: ConsumerApplicationOptions): ConsumerApplication
         if (disposed) throw new Error(`[Framework.Consumer] Application '${id}' has been disposed.`);
     };
     const events = createConsumerEvents(assertActive);
+    const errors = createConsumerErrors({id, assertActive});
     const config = createConsumerConfig({id, assertActive});
     const language = createConsumerLanguage({id, assertActive});
-    const controllers = createConsumerControllers({id, assertActive, events: events.api});
+    const controllers = createConsumerControllers({id, assertActive, events: events.api, captureError: errors.capture});
     const pages = createConsumerPages({id, assertActive, events: events.api});
 
     const app: ConsumerApplication = {
@@ -102,6 +105,7 @@ export const create = (options: ConsumerApplicationOptions): ConsumerApplication
         controllers: controllers.api,
         pages: pages.api,
         events: events.api,
+        errors: errors.api,
         mount: (mountOptions) => {
             assertActive();
             const root = typeof mountOptions.root === "string"
@@ -134,6 +138,7 @@ export const create = (options: ConsumerApplicationOptions): ConsumerApplication
             controllers.dispose();
             config.dispose();
             language.dispose();
+            errors.dispose();
             events.dispose();
             disposed = true;
             activeConsumerIds.delete(id);

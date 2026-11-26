@@ -21,6 +21,11 @@ import { PropsType as StructurePropsType } from "../componentStructure/Props";
 import {createInlineIconSvg, renderInlineIcon} from "../componentIcon/InlineElement";
 import {Definition as FileWindowCloseIcon} from "../../../module_icons/src/fileWindowClose/Definition";
 
+const normalizeMessageItem = (message: string | MessageItem, index: number): MessageItem =>
+    typeof message === "string"
+        ? {id: `message-${index}-${message}`, text: message}
+        : message;
+
 
 /**
  * ComponentMessages — کلاس نهایی
@@ -79,11 +84,7 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
         if (config?.prop_messages && Array.isArray(config.prop_messages)) {
             config = {
                 ...config,
-                prop_messages: config.prop_messages.map((msg: string | MessageItem) =>
-                    typeof msg === "string"
-                        ? { id: Math.random().toString(36).slice(2, 11), text: msg }
-                        : msg
-                ),
+                prop_messages: config.prop_messages.map(normalizeMessageItem),
             };
         }
 
@@ -165,17 +166,24 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
     private ensureMessageEventScopes(messages: MessageItem[]): void {
         if (!this._COMPONENT_STEP) return;
         const containerStep = this._COMPONENT_STEP.messages;
-        for (const msg of messages) {
-            if (!this._MESSAGE_EVENT_SCOPES.has(msg.id)) {
-                const scope = createMessageEventScope();
-                const stepKey = `message_${msg.id}`;
+        const dispatcher = CoreEvent.getDispatcherFor(containerStep);
 
-                // SubEvent — اتصال رسمی به container
-                CoreEvent.SubEvent(containerStep, stepKey, scope.root);
+        // Message updates may arrive after an async controller/fetch completes,
+        // when the consumer's synchronous dispatcher context has already ended.
+        // Create every step and attach its scope under the container's owner.
+        CoreEvent.withDispatcher(dispatcher, () => {
+            for (const msg of messages) {
+                if (!this._MESSAGE_EVENT_SCOPES.has(msg.id)) {
+                    const scope = createMessageEventScope();
+                    const stepKey = `message_${msg.id}`;
 
-                this._MESSAGE_EVENT_SCOPES.set(msg.id, scope);
+                    // SubEvent — attach the scope to its owning runtime.
+                    CoreEvent.SubEvent(containerStep, stepKey, scope.root);
+
+                    this._MESSAGE_EVENT_SCOPES.set(msg.id, scope);
+                }
             }
-        }
+        });
         // Reuse: Messageهای موجود — هیچ کاری نیاز نیست، Scope قبلی حفظ شده
     }
 
@@ -254,11 +262,7 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
         // Plan 8.2.8 — Reconciliation قبل از render
         // syncMessageEventScopes فقط با MessageItem[] کار می‌کند — stringها در constructor نرمال‌سازی شده‌اند
         const rawMessages = prop_messages.get() as (string | MessageItem)[];
-        const messageItems: MessageItem[] = (rawMessages ?? []).map(msg =>
-            typeof msg === "string"
-                ? { id: Math.random().toString(36).slice(2, 11), text: msg }
-                : msg
-        );
+        const messageItems: MessageItem[] = (rawMessages ?? []).map(normalizeMessageItem);
         this.syncMessageEventScopes(messageItems);
 
         // Register before CoreObservable.App.for so each newly added item has
@@ -267,22 +271,14 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
             this._MESSAGE_SOURCE_UNSUBSCRIBE?.();
             this._MESSAGE_SOURCE = prop_messages;
             this._MESSAGE_SOURCE_UNSUBSCRIBE = prop_messages.subscribe(() => {
-                const latest = (prop_messages.get() ?? []).map((msg: string | MessageItem, index: number) =>
-                    typeof msg === "string"
-                        ? {id: `message-${index}-${msg}`, text: msg}
-                        : msg
-                );
+                const latest = (prop_messages.get() ?? []).map(normalizeMessageItem);
                 this.ensureMessageEventScopes(latest);
 
                 // Keep removed scopes alive until synchronous close handlers
                 // finish dispatching the per-message event.
                 if (this._MESSAGE_SYNC_TIMEOUT !== null) clearTimeout(this._MESSAGE_SYNC_TIMEOUT);
                 this._MESSAGE_SYNC_TIMEOUT = setTimeout(() => {
-                    const current = (prop_messages.get() ?? []).map((msg: string | MessageItem, index: number) =>
-                        typeof msg === "string"
-                            ? {id: `message-${index}-${msg}`, text: msg}
-                            : msg
-                    );
+                    const current = (prop_messages.get() ?? []).map(normalizeMessageItem);
                     this.syncMessageEventScopes(current);
                     this._MESSAGE_SYNC_TIMEOUT = null;
                 }, 0);
@@ -299,8 +295,12 @@ class ComponentMessages extends ComponentMessagesBase<ReturnType<typeof createMe
                 prop_messages ,
                 (item , index , context , consts) => {
 
-                    // prop_messages در constructor نرمال‌سازی شده — item همیشه MessageItem است
-                    const messageItem = item as MessageItem;
+                    // پیام‌هایی که قبل از ساخت کامپوننت آمده‌اند در constructor
+                    // نرمال می‌شوند؛ پیام‌هایی که بعداً از Observable می‌رسند
+                    // باید همان شناسه‌ای را بگیرند که subscription در Registry ثبت کرد.
+                    const messageItem: MessageItem = typeof item === "string"
+                        ? {id: `message-${index}-${item}`, text: item}
+                        : item as MessageItem;
 
                     // Plan 8.2.8 — Scope از Registry — Step نمی‌سازیم
                     const scope = this.getMessageEventScope(messageItem.id);

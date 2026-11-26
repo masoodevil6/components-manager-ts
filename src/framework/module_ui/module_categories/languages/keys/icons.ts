@@ -18,6 +18,11 @@ export const Keys = {category: {icons: {
                 name:        CreateTranslationKey() ,
                 description: CreateTranslationKey() ,
             },
+            /// Module Icons
+            moduleIcons: {
+                name:        CreateTranslationKey() ,
+                description: CreateTranslationKey() ,
+            },
             /// Status -> Boolean
             statusBoolean: {
                 name:        CreateTranslationKey() ,

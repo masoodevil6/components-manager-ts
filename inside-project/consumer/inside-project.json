@@ -9,6 +9,7 @@
   "productionPort": 5182,
   "scenarios": [
     {"id": "baseline", "title": "Empty application", "path": "baseline.html"},
+    {"id": "consumer-errors", "title": "Consumer error handling", "path": "errors.html"},
     {"id": "consumer-mixed-loading", "title": "Mixed loading consumer", "path": "consumer-mixed-loading.html"},
     {"id": "button-root", "title": "Button · Framework entry", "path": "button-root.html"},
     {"id": "button-lazy", "title": "Button · lazy subpath", "path": "button-lazy.html"},

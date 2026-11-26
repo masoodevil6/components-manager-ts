@@ -3,4 +3,5 @@ export enum CsUnits {
     PEXEL=         "px" ,
     POINT=         "pt" ,
     VH=            "vh" ,
+    DEGREE=        "deg" ,
 }

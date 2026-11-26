@@ -21,6 +21,7 @@
 | Inputs → V1 | Input Select Option | `componentInputSelectOption` | [راهنما](./fetch/inputs/v1/input-select-option.md) |
 | Inputs → V1 | Input OTP | `componentInputOtp` | [راهنما](./fetch/inputs/v1/input-otp.md) |
 | Inputs → V1 | Input Phone | `componentInputPhone` | [راهنما](./fetch/inputs/v1/input-phone.md) |
+| Inputs → V1 | Round Button | `componentButtonRound` | [راهنما](./fetch/inputs/v1/button-round.md) |
 | Inputs → V1 | Input Color | `componentInputColor` | [راهنما](./fetch/inputs/v1/input-color.md) |
 | Inputs → V1 | Input File | `componentInputFile` | [راهنما](./fetch/inputs/v1/input-file.md) |
 | Inputs → V1 | Input ACL | `componentInputAcl` | [راهنما](./fetch/inputs/v1/input-acl.md) |
@@ -63,6 +64,7 @@
 | Breadcrumb | Breadcrumb | `componentBreadcrumb` | [راهنما](./contents/breadcrumb/breadcrumb.md) |
 | Breadcrumb | Breadcrumb With Arrow | `componentBreadcrumbWithArrow` | [راهنما](./contents/breadcrumb/breadcrumb-with-arrow.md) |
 | Breadcrumb | Breadcrumb Shadow | `componentBreadcrumbShadow` | [راهنما](./contents/breadcrumb/breadcrumb-shadow.md) |
+| Titles | Magnific Title | `componentTitleMagnific` | [راهنما](./contents/titles/title-magnific.md) |
 | Windows | Window | `componentWindow` | [راهنما](./contents/windows/window.md) |
 | Windows | Window Confirm | `componentWindowConfirm` | [راهنما](./contents/windows/window-confirm.md) |
 | Table | Table | `componentTable` | [راهنما](./contents/table/table.md) |

@@ -1,5 +1,6 @@
 import * as CoreReactive   from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
+import * as CoreEvent      from "@/core_event";
 import * as CoreConfig     from "@/core_configs";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
@@ -473,25 +474,28 @@ export class ComponentButton extends ComponentButtonBase<ReturnType<typeof creat
                         stylesBind: iconWrapperStyles,
                     });
                 }
-                return new runtime.ComponentIcon(
-                    {
-                        prop_icon:        runtime.CreateIcon(
-                            prop_btnIcon ,
-                            {
-                                primaryColor:  this.getStyleBtnTitleColor(prop_btnSemantic , prop_btnTitleColor , prop_btnTitleColor_hover),
-                                size:          iconSize,
-                                strokeWidth:   iconStrokeWidth as any,
-                            }
-                        ),
-                        styles: iconWrapperStyles,
-                        prop_structureStyles: iconStructureStyles,
-                        prop_iconStyles: iconStyles,
-                        prop_iconClass:  iconClass,
-                        //prop_icon:      UiIcons.CreateIcon(UiIcons.Src.ArrowUp.Definition, { size: 24 }),
-                        prop_iconTitle: "Arrow Up",
-                    },
-                    {},
-                ).getReactiveElement()
+                return CoreEvent.withDispatcher(
+                    CoreEvent.getDispatcherFor(this.getComponentWorkflow()),
+                    () => new runtime.ComponentIcon(
+                        {
+                            prop_icon:        runtime.CreateIcon(
+                                prop_btnIcon ,
+                                {
+                                    primaryColor:  this.getStyleBtnTitleColor(prop_btnSemantic , prop_btnTitleColor , prop_btnTitleColor_hover),
+                                    size:          iconSize,
+                                    strokeWidth:   iconStrokeWidth as any,
+                                }
+                            ),
+                            styles: iconWrapperStyles,
+                            prop_structureStyles: iconStructureStyles,
+                            prop_iconStyles: iconStyles,
+                            prop_iconClass:  iconClass,
+                            //prop_icon:      UiIcons.CreateIcon(UiIcons.Src.ArrowUp.Definition, { size: 24 }),
+                            prop_iconTitle: "Arrow Up",
+                        },
+                        {},
+                    ).getReactiveElement(),
+                );
             } ,
             () => {
                 return this.renderEmptyContent(attrsDefault)

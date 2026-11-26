@@ -46,6 +46,12 @@ const ROOT_DEFINITION: TCategoryComponentDefinition = {
             description: Keys.category.components.contents.breadcrumb.description,
             components: [],
         },
+        {
+            id: "titles",
+            name: Keys.category.components.contents.titles.name,
+            description: Keys.category.components.contents.titles.description,
+            components: [],
+        },
     ],
 };
 
@@ -56,6 +62,7 @@ const GROUP_LOADERS: Record<string, () => Promise<DefinitionModule>> = {
     table: () => import("./groups/table/Definition"),
     messages: () => import("./groups/messages/Definition"),
     breadcrumb: () => import("./groups/breadcrumb/Definition"),
+    titles: () => import("./groups/titles/Definition"),
 };
 
 const DIRECT_COMPONENT_LOADERS: Array<[string, () => Promise<DirectComponentModule>]> = [

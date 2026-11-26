@@ -41,6 +41,8 @@ import {Keys as KeysComponentPositionMenu} from "./keys/components/positionMenu"
 import {Keys as KeysComponentSimples} from "./keys/components/simples";
 import {Keys as KeysComponentIcon} from "./keys/components/icon";
 import {Keys as KeysComponentButton} from "./keys/components/button";
+import {Keys as KeysComponentButtonRound} from "./keys/components/buttonRound";
+import {Keys as KeysComponentTitleMagnific} from "./keys/components/titleMagnific";
 import {Keys as KeysComponentMessages} from "./keys/components/messages";
 import {Keys as KeysComponentLabel} from "./keys/components/label";
 import {Keys as KeysComponentBorder} from "./keys/components/border";
@@ -119,6 +121,8 @@ export const Keys = {
             simples: KeysComponentSimples.category.components.simples,
             icon: KeysComponentIcon.category.components.icon,
             button: KeysComponentButton.category.components.button,
+            buttonRound: KeysComponentButtonRound.category.components.buttonRound,
+            titleMagnific: KeysComponentTitleMagnific.category.components.titleMagnific,
             messages: KeysComponentMessages.category.components.messages,
             label: KeysComponentLabel.category.components.label,
             border: KeysComponentBorder.category.components.border,

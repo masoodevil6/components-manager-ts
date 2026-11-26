@@ -1,6 +1,6 @@
 # برنامه‌ی اجرایی بهینه‌سازی Consumer تا انتشار نسخه‌ی اول
 
-**وضعیت در ۱۸ نوامبر ۲۰۲۶، پس از Run 165:** مرحله‌های ۲۱ تا ۲۴ تکمیل شدند. کاتالوگ metadata-driven در ElementCreator delta بازکردن «All» را از 503,977 به 21,714 بایت کاهش داد (95.7٪) و انتخاب ProgressLinear را به یک chunk / 2,454 بایت محدود کرد. بودجه‌ی کامل 66/66 پاس شد. Stage 25 باز است تا category، property editor و Confirm در Consumer production جداگانه سنجیده و تأیید شوند. این نتیجه درباره‌ی حجم تعامل است؛ کاهش زمان کلی صفحه یا تعامل ثابت نشده است.
+**وضعیت در ۱۸ نوامبر ۲۰۲۶، پس از Run 167:** مرحله‌های ۲۱ تا ۲۶ تکمیل شدند. Stage 26 بارگذاری دسته‌بندی ElementCreator را به metadata تولیدی per-root منتقل کرد: انتقال root `contents` از 61,707 به 5,053 بایت (91.8٪ کمتر) و شاخه‌ی `cards` از 12,105 بایت به صفر رسید؛ کد کامپوننت بعد از انتخابش درخواست شد. بودجه‌ی Consumer برابر 66/66 و audit برابر 77/77 پاس شدند. این شواهد کاهش حجم انتقال در همان تعامل را نشان می‌دهند؛ بهبود سرعت کلی صفحه یا تعامل از مقایسه‌ی buildهای متفاوت ادعا نمی‌شود. Stage 27 باز است تا fallbackهای RegistryLoader باقی‌مانده اندازه‌گیری شوند.
 
 **اسناد مرتبط:** [نقشه‌راه بهینه‌سازی Framework](./framework-optimization-roadmap.md) برای تصمیم‌ها و مراحل قبلی، و [گزارش اجرای بهینه‌سازی](../../performance-optimization-run-log.md) برای شواهد واقعی هر اجرا.
 
@@ -171,9 +171,17 @@ git diff --check
 
 تست registry پاس شد (9/9)، ElementCreator bundle budgets برابر 29/29 و full budget برابر 66/66 شد. اصلاح اندازه‌گیر فقط loader دقیق `table` را می‌شمارد و دیگر `table-responsible` هم‌نام را به گراف اضافه نمی‌کند؛ سقف 35 KiB تغییر نکرد و گراف دقیق Table برابر 33.1 KiB شد. Package/Consumer builds و lazy manifest 77/115 پاس شدند. در browser fixture، property editor پس از انتخاب placeholder بارگذاری را نشان داد و Confirm به‌صورت قابل‌اعتماد تأیید نشد؛ این بررسی به Stage 25 منتقل شد.
 
-### مرحله‌ی ۲۵: تأیید category، property editor و Confirm — باز
+### مرحله‌ی ۲۵: تأیید category، property editor و Confirm — تکمیل در Run 166
 
-هدف، اندازه‌گیری جداگانه‌ی category/branch و property editor در Consumer production و تأیید رندر نهایی کامپوننت پس از Confirm است. معیارها در roadmap اصلی ثبت شده‌اند: دو warm-up و پنج cold run، resource delta جدا برای هر تعامل، category filter و allow-list بدون regression، controls واقعی به‌جای placeholder، رندر موفق و dispose، Console بدون خطا، و build/test/budgetهای مرتبط پاس.
+با دو warm-up و پنج اجرای سرد no-store، `contents` و `contents/cards`، انتخاب `componentCardViewInfo`، Props، Confirm، render و dispose موفق شدند و Console خطایی نداشت. انتخاب component انتقالی نداشت چون پیاده‌سازی پیش از آن رسیده بود؛ این یافته به Stage 26 منتهی شد. مقادیر transfer در Run 166 ثبت شدند؛ زمان‌های تعامل ثبت نشده‌اند.
+
+### مرحله‌ی ۲۶: دسته‌بندی metadata-only و تأخیر implementation تا انتخاب — تکمیل در Run 167
+
+برای ریشه‌های RegistryLoader قابل استخراج، generator فایل‌های metadata جداگانه تولید می‌کند و index آن‌ها را lazy بار می‌کند. تست Consumer production با دو warm-up و پنج cold run نشان داد ریشه‌ی `contents` برابر 2 منبع / 5,053 بایت و شاخه‌ی `cards` برابر صفر transfer است؛ انتخاب component بعداً 3 منبع / 10,619 بایت بار کرد. Confirm/render/dispose، focused tests (13/13)، package و Consumer builds، manifest (77/115)، bundle budget (66/66)، component audit (77/77)، packed smoke و `git diff --check` پاس شدند. برای ریشه‌هایی که metadata قابل استخراج ندارند fallback فعلی باقی است.
+
+### مرحله‌ی ۲۷: سنجش fallbackهای RegistryLoader — باز
+
+فهرست کن کدام ریشه‌ها هنوز fallback دارند و بزرگ‌ترین مسیر واقعی را در Consumer production اندازه بگیر. اگر پیش از انتخاب component، تعریف‌های نامرتبط بار می‌شوند، metadata را به‌صورت عمومی گسترش بده؛ اگر انتقال زودهنگام وجود ندارد، اندازه‌گیری و دلیل توقف تغییر کد را ثبت کن. جزئیات معیارهای پذیرش در roadmap اصلی آمده است.
 
 ## روش اجرای هر نوبت
 

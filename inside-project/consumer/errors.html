@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="internal-project" content="consumer:consumer-errors">
+  <meta name="internal-project-ready" content="pending">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consumer error handling</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #20242a; background: #f5f7fa; }
+    main { max-width: 960px; margin: 0 auto; }
+    .controls, .log, .widget-host { margin-top: 16px; padding: 16px; border: 1px solid #d7dce3; border-radius: 10px; background: #fff; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    button, select { padding: 8px 12px; font: inherit; }
+    button { cursor: pointer; }
+    .log pre { max-height: 360px; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .muted { color: #586273; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Consumer error handling</h1>
+    <p class="muted">این صفحه API عمومی <code>app.errors</code> را در ویجت مادر آزمایش می‌کند: نشانگر متحرک Inside Error و پیام ComponentMessages.</p>
+    <section class="controls" aria-label="Error test controls">
+      <label><input id="show-console" type="checkbox" checked> ثبت JSON در کنسول</label>
+      <label><input id="show-page" type="checkbox" checked> نمایش پیام در ویجت</label>
+      <label for="locale">زبان پیام:</label>
+      <select id="locale">
+        <option value="en">English</option>
+        <option value="fa">فارسی</option>
+      </select>
+      <button id="known-error" type="button">ایجاد خطای ثبت‌شده</button>
+      <button id="unknown-error" type="button">ایجاد خطای ثبت‌نشده</button>
+    </section>
+    <section class="widget-host" aria-live="polite">
+      <div id="widget"></div>
+    </section>
+    <section class="log">
+      <h2>آخرین رکورد خطا</h2>
+      <pre id="log-record">برای شروع یکی از دکمه‌های خطا را بزنید.</pre>
+    </section>
+  </main>
+  <script type="module" src="./src/errors.ts"></script>
+</body>
+</html>

@@ -1,205 +1,61 @@
-# Input (`componentInput`)
+```text
+**ComponentManager از کجا شروع شد؟**
 
-فیلد ورودی تک‌خطی با label، آیکون، دکمهٔ اختیاری و callbackهای تغییر، focus و blur. نمونه را از facade lazy بارگذاری کنید تا کد این کامپوننت هنگام نیاز دریافت شود.
+بعضی پروژه‌ها با یک ایده بزرگ شروع نمی‌شوند؛ گاهی فقط می‌خواهیم کاری را که هر بار سخت و ناهماهنگ انجام می‌دهیم، بهتر کنیم.
 
-## خلاصهٔ مصرف‌کننده
+شروع ComponentManager برای من همین‌طور بود.
 
-| فیلد | مقدار |
-|---|---|
-| Component ID | `component_input` |
-| نام | `componentInput` |
-| نسخهٔ تعریف | `v1.0.0` |
-| Slug | `input` |
-| ورودی lazy | `component-manager/lazy/framework` |
-| مسیر فعلی در facade | `Framework.UI.Category.UI.Fetch.Inputs.V1.Input` |
-| روش بارگذاری | `load()` |
+در نسخه‌های اولیه، ساختار کامپوننت‌ها را در DOM تعریف می‌کردم و با JavaScript سراغ کنترل و تغییر آن‌ها می‌رفتم. این روش برای کارهای ساده قابل استفاده بود، اما وقتی رابط کاربری پیچیده‌تر می‌شد، نگهداری ساختار و هماهنگ نگه داشتن رفتار و ظاهر عناصر دردسرساز می‌شد.
 
-```json
-{
-  "componentId": "component_input",
-  "name": "componentInput",
-  "version": "v1.0.0",
-  "slug": "input",
-  "consumerEntryPoint": "component-manager/lazy/framework",
-  "consumerAccessPath": "Framework.UI.Category.UI.Fetch.Inputs.V1.Input",
-  "loadMethod": "load",
-  "methods": ["INPUT_CHANGE", "INPUT_FOCUS", "INPUT_BLUR", "CLICK_BUTTON"]
-}
+اولین جرقه جدی زمانی شکل گرفت که خارج از چارچوب تیمیار، برای شرکت تسکو باید یک صفحه اختصاصی بعد از ورود کاربر طراحی می‌کردم.
+
+کاربر باید ثبت‌نام می‌کرد و اطلاعاتی مثل جنسیت و تاریخ تولد را وارد می‌کرد. از طرفی، امکان استفاده از ماژول GUI تیمیار را نداشتم؛ صفحه کاملاً مستقل بود.
+
+چند نیاز هم برایم اهمیت داشت:
+
+- پشتیبانی از زبان فارسی و انگلیسی
+- نمایش تاریخ شمسی در فارسی و میلادی در انگلیسی
+- هماهنگی طراحی و رنگ‌بندی اجزای رابط کاربری
+- کنترل بیشتر روی رفتار و ظاهر کامپوننت‌ها
+
+نمی‌خواستم صرفاً چند کتابخانه آماده را کنار هم قرار بدهم و بعد برای هماهنگ کردن ظاهر و رفتارشان وقت بگذارم.
+
+اولین کامپوننتی که ساختم `ComponentInputDate` بود.
+
+ساخت این کامپوننت با آزمون‌وخطا و چالش‌های زیادی همراه شد، اما در نهایت به چیزی رسیدم که هم نیاز پروژه را برطرف می‌کرد و هم از نظر طراحی با سایر اجزا هماهنگ بود.
+
+بعد از آن، ایده توسعه پیدا کرد.
+
+کامپوننت‌های بیشتری ساخته شدند و این مجموعه در پروژه Forexer5.com هم مورد استفاده قرار گرفت.
+
+اما یکی از تجربه‌های جالب‌تر، ساخت ویجت‌ها بود.
+
+در داشبورد اولیه، بخشی از اطلاعات مورد نیاز باید از MetaTrader دریافت می‌شد. این درخواست‌ها زمان‌بر بودند و باعث می‌شدند کاربر برای بارگذاری کل صفحه منتظر بماند.
+
+راه‌حل این بود که داشبورد را به ویجت‌های مستقل تقسیم کنیم؛ هر ویجت بر اساس نیاز خودش و پس از آماده شدن داده‌های مربوط به آن بارگذاری شود.
+
+ایده Workflow در سمت Backend و ساختار `ComponentWidget` در سمت رابط کاربری، این امکان را فراهم کردند.
+
+در واقع، به‌جای اینکه همه بخش‌های داشبورد منتظر یکدیگر بمانند، هر بخش مسیر بارگذاری و اجرای مشخص خودش را داشت.
+
+اما با بزرگ‌تر شدن پروژه، مشکلات جدیدی هم ظاهر شدند.
+
+نگهداری ساختار سخت‌تر شده بود و حجم DOM به‌شدت افزایش پیدا می‌کرد. معماری اولیه برای پیچیدگی‌ای که به آن رسیده بودیم طراحی نشده بود.
+
+اینجا بود که تصمیم گرفتم به‌جای ادامه دادن همان مسیر، به سراغ نسخه جدید ComponentManager بروم.
+
+**نسخه جدید، یک بازطراحی جدی بود.**
+
+این بار کتابخانه را با TypeScript و با تعریف دوباره قراردادها و ساختارهای داخلی از ابتدا پیاده‌سازی کردم.
+
+تجربه پروژه‌های قبلی به من کمک کرد نیازها را بهتر بشناسم و به‌جای اضافه کردن قابلیت‌ها به‌صورت پراکنده، برای ارتباط بین اجزا، مدیریت تغییرات و توسعه‌پذیری ساختار مشخص‌تری طراحی کنم.
+
+بخشی از قابلیت‌های فعلی ComponentManager، مثل `ReactiveElement`، `Observable`، تنظیمات واکنشی در محدوده App و قراردادهای مشترک کامپوننت‌های GUI، نتیجه همین مسیر هستند.
+
+این کتابخانه از یک نیاز کوچک شروع شد، در پروژه‌های واقعی رشد کرد و با محدودیت‌های خودش روبه‌رو شد.
+
+شاید مهم‌ترین چیزی که از این مسیر یاد گرفتم این باشد:
+
+**گاهی بهترین دلیل برای بازطراحی یک سیستم، شکست آن نیست؛ بلکه رشد کردن نیازهایی است که معماری اولیه برایشان آماده نبوده است.**
+#ComponentManager #TypeScript #JavaScript #FrontendDevelopment #SoftwareArchitecture #WebDevelopment #UIEngineering #SoftwareEngineering
 ```
-
-## دسته‌بندی
-
-**Fetch Components → Inputs → V1**  
-شناسه‌ها: `fetch → inputs → v1`.
-
-## استفادهٔ پایه با lazy loading
-
-```ts
-import {Framework} from "component-manager/lazy/framework";
-import "component-manager/styles.css";
-
-async function mountEmailInput() {
-  const [createInput, fileIcon] = await Promise.all([
-    Framework.UI.Category.UI.Fetch.Inputs.V1.Input.load(),
-    Framework.Icons.FileApplication.load()
-  ]);
-  const input = createInput({
-    prop_name: "email",
-    prop_value: "",
-    prop_labelTitle: "Email",
-    prop_type: "email",
-    prop_placeholder: "name@example.com",
-    prop_icon: fileIcon
-  }, {
-    INPUT_CHANGE: (_event, _dataArgs, componentArgs) => console.log("Email:", componentArgs?.VALUE),
-    INPUT_FOCUS: () => console.log("Email field focused"),
-    INPUT_BLUR: () => console.log("Email field blurred")
-  });
-
-  document.querySelector<HTMLElement>("#app")!.append(input.getElement());
-}
-
-void mountEmailInput();
-```
-
-## رویدادها
-
-| Method | زمان اجرا | مقدار در `componentArgs` |
-|---|---|---|
-| `INPUT_CHANGE` | با تغییر متن | `VALUE` مقدار فعلی input را می‌دهد. |
-| `INPUT_FOCUS` | هنگام focus | `VALUE` مقدار فعلی input را می‌دهد. |
-| `INPUT_BLUR` | هنگام خروج از focus | `VALUE` مقدار فعلی input را می‌دهد. |
-| `CLICK_BUTTON` | در صورت نمایش دکمه و کلیک روی آن | `VALUE` مقدار جاری input را می‌دهد. |
-
-## Propهای پرکاربرد
-
-| Prop | نوع | پیش‌فرض | رفتار |
-|---|---|---:|---|
-| `prop_name` | `string \| null` | `null` | نام فیلد. |
-| `prop_value` | `string \| null` | `null` | مقدار اولیه و جاری فیلد. |
-| `prop_isDisable` | `boolean` | `false` | ورودی را غیرفعال می‌کند. |
-| `prop_title` | `string \| null` | `null` | متن کمکی/عنوان داخلی کامپوننت. |
-| `prop_type` | نوع ورودی پشتیبانی‌شده | `string` | نوع HTML ورودی؛ مانند `email`, `number`, `password`, `search`, `tel`, `url`, `date` و `time`. |
-| `prop_placeholder` | `string \| null` | `null` | متن راهنمای داخل فیلد. |
-| `prop_icon` | icon definition یا `null` | `null` | آیکون کنار ورودی؛ با `Framework.Icons...load()` بارگذاری می‌شود. |
-| `prop_btnAddStatus` | `boolean` | `false` | نمایش دکمهٔ کناری را فعال می‌کند. |
-| `prop_btnAddTitle` | `string` | `"add item"` | عنوان دکمهٔ کناری. |
-| `prop_btnAddWidth` | `number` | `120` | عرض دکمه بر حسب پیکسل. |
-| `prop_hasRules` | `boolean` | `false` | نمایش/اجرای بخش اعتبارسنجی را فعال می‌کند. |
-| `prop_listRules` | `ValidatorRule[]` | `[]` | قواعد اعتبارسنجی. در حال حاضر package ورودی lazy عمومی برای ساخت validatorها منتشر نمی‌کند. |
-
-برای کنترل ظاهر از `prop_inputClass`, `prop_inputStyles`, `prop_inputBorderColor`, `prop_inputBorderColorFocus`, `prop_inputBorderWidth` و `prop_inputBorderRadius` استفاده کنید. کلاس‌ها و `styles` عمومی، wrapper کامپوننت را هدف می‌گیرند.
-
-## به‌روزرسانی پس از ساخت
-
-```ts
-input.set("prop_value", "person@example.com");
-input.set("prop_isDisable", true);
-```
-
-## مثال‌های ثبت‌شده
-
-### Default (`input_default`)
-
-```ts
-import {Framework} from "component-manager/lazy/framework";
-import "component-manager/styles.css";
-
-async function mountInputDefault() {
-  const [createInput, icon] = await Promise.all([
-    Framework.UI.Category.UI.Fetch.Inputs.V1.Input.load(),
-    Framework.Icons.FileApplication.load()
-  ]);
-  const input = createInput({
-    prop_name: "email",
-    prop_value: "",
-    prop_labelTitle: "Email",
-    prop_type: "email",
-    prop_placeholder: "name@example.com",
-    prop_icon: icon
-  });
-
-  document.querySelector<HTMLElement>("#app")!.append(input.getElement());
-}
-
-void mountInputDefault();
-```
-
-### With icon (`input_with_icon`)
-
-```ts
-import {Framework} from "component-manager/lazy/framework";
-import "component-manager/styles.css";
-
-async function mountInputWithIcon() {
-  const [createInput, icon] = await Promise.all([
-    Framework.UI.Category.UI.Fetch.Inputs.V1.Input.load(),
-    Framework.Icons.FileSearch.load()
-  ]);
-  const input = createInput({
-    prop_name: "search",
-    prop_labelTitle: "Search",
-    prop_placeholder: "Search...",
-    prop_icon: icon
-  });
-
-  document.querySelector<HTMLElement>("#app")!.append(input.getElement());
-}
-
-void mountInputWithIcon();
-```
-
-### With add button (`input_with_add_button`)
-
-```ts
-import {Framework} from "component-manager/lazy/framework";
-import "component-manager/styles.css";
-
-async function mountInputWithAddButton() {
-  const createInput = await Framework.UI.Category.UI.Fetch.Inputs.V1.Input.load();
-  const input = createInput({
-    prop_name: "item",
-    prop_labelTitle: "New item",
-    prop_placeholder: "Item name",
-    prop_btnAddStatus: true,
-    prop_btnAddTitle: "Add"
-  }, {
-    CLICK_BUTTON: () => console.log("Add item clicked")
-  });
-
-  document.querySelector<HTMLElement>("#app")!.append(input.getElement());
-}
-
-void mountInputWithAddButton();
-```
-
-### With validation (`input_with_validation`)
-
-```ts
-import {Framework} from "component-manager/lazy/framework";
-import "component-manager/styles.css";
-
-async function mountInputWithValidationSlot() {
-  const createInput = await Framework.UI.Category.UI.Fetch.Inputs.V1.Input.load();
-  const input = createInput({
-    prop_name: "email",
-    prop_labelTitle: "Email",
-    prop_title: "Email",
-    prop_type: "email",
-    prop_placeholder: "name@example.com",
-    prop_hasRules: true
-  });
-
-  document.querySelector<HTMLElement>("#app")!.append(input.getElement());
-}
-
-void mountInputWithValidationSlot();
-```
-
-نمونهٔ داخلی `input_with_validation` از validator `NotEmpty` استفاده می‌کند. facade عمومی فعلی سازنده‌های validator را export نمی‌کند؛ بنابراین کد بالا بخش اعتبارسنجی را روشن می‌کند، اما برای اجرای قاعدهٔ واقعی باید validator سازگار را از برنامهٔ خود تأمین کنید. مستند این محدودیت را پنهان نمی‌کند.
-
-## منابع مصرف‌کننده
-
-- [راهنمای lazy framework](../../../../README.md#lazy-loading)
-- [راهنمای lazy icons](../../../../README.md#lazy-loading)
-- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md)

@@ -7,15 +7,59 @@ import {ElementCreatorMode} from "@/ui_components/lists/componentElementCreator/
 describe("ComponentElementCreator registry loading", () => {
     it("generates category paths from the registry group definitions", async () => {
         const {COMPONENT_REGISTRY_CATALOG} = await import("@/ui_components/lists/componentElementCreator/ComponentRegistryMetadata");
+        const {loadComponentRegistryCategories} = await import("@/ui_components/lists/componentElementCreator/ComponentRegistryCategories");
         const cards = COMPONENT_REGISTRY_CATALOG.filter(({categoryPath}) => categoryPath === "contents/cards");
+        const contentsCategories = await loadComponentRegistryCategories("contents");
 
         expect(cards.map(({componentId}) => componentId).sort()).toEqual([
             "component_card_row_info",
             "component_card_view_clicable",
             "component_card_view_info",
         ]);
+        expect(contentsCategories?.map(({key}) => key)).toEqual([
+            "contents",
+            "contents/cards",
+            "contents/collapse",
+            "contents/windows",
+            "contents/table",
+            "contents/messages",
+            "contents/breadcrumb",
+        ]);
         expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_progress_linear")?.categoryPath)
             .toBe("charts/progress");
+    });
+
+    it("retries generated category metadata after an import failure", async () => {
+        const component = Object.assign(() => null, {info: {id: "retry_category_component", name: "Retry category"}});
+        const creator = new ComponentElementCreator.Component({
+            prop_mode: ElementCreatorMode.SETTING_CREATE,
+        } as any);
+        const loadSettingsCategoryMetadata = vi.spyOn(creator as any, "loadSettingsCategoryMetadata")
+            .mockRejectedValueOnce(new Error("transient category chunk failure"))
+            .mockResolvedValueOnce([{key: "contents", name: "Contents"}, {key: "contents/cards", name: "Cards"}]);
+        vi.spyOn(creator as any, "loadSettingsComponentCatalog").mockResolvedValue([{
+            key: "__all__::contents/cards::retry_category_component",
+            categoryKey: "__all__",
+            categoryPath: "contents/cards",
+            name: "Retry category",
+            component,
+            componentId: "retry_category_component",
+        }]);
+
+        try {
+            (creator as any)._SETTINGS_MODE = ElementCreatorMode.SETTING_CREATE;
+            await expect((creator as any).loadRegisteredCategory("contents")).rejects.toThrow("transient category chunk failure");
+            expect((creator as any)._SETTINGS_CATEGORY_LOADS.has("contents")).toBe(false);
+
+            await expect((creator as any).loadRegisteredCategory("contents")).resolves.toBeUndefined();
+
+            expect(loadSettingsCategoryMetadata).toHaveBeenCalledTimes(2);
+            expect((creator as any)._SETTINGS_LOADED_CATEGORY_ROOTS.has("contents/cards")).toBe(true);
+            expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: any) => componentId))
+                .toEqual(["retry_category_component"]);
+        } finally {
+            creator.dispose();
+        }
     });
 
     it("shows the category id when its translated label is empty", () => {
@@ -184,7 +228,7 @@ describe("ComponentElementCreator registry loading", () => {
             }
 
             expect(loadSettingsComponentCatalog).toHaveBeenCalledOnce();
-            expect(loadUiCategoryRoot).toHaveBeenCalledOnce();
+            expect(loadUiCategoryRoot).not.toHaveBeenCalled();
             expect(loadUiCategory).not.toHaveBeenCalled();
             expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: {componentId: string}) => componentId))
                 .toEqual(["registered_chart"]);
@@ -267,7 +311,7 @@ describe("ComponentElementCreator registry loading", () => {
 
             (creator as any).handleSettingsComponentChange("contents/cards::component_card_view_info");
             expect(loadComponent).toHaveBeenCalledOnce();
-            expect(loadUiCategoryRoot).toHaveBeenCalledWith("contents");
+            expect(loadUiCategoryRoot).not.toHaveBeenCalled();
         } finally {
             creator.dispose();
         }
@@ -303,7 +347,14 @@ describe("ComponentElementCreator registry loading", () => {
             expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_placeholder")).toContain("Loading");
             expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([]);
 
-            resolveCatalog([]);
+            resolveCatalog([{
+                key: "__all__::UI/Charts/RegisteredChart::registered_chart",
+                categoryKey: "__all__",
+                categoryPath: "charts",
+                name: "Registered chart",
+                component: ChartComponent,
+                componentId: "registered_chart",
+            }]);
 
             await vi.waitFor(() => {
                 expect((creator as any)._SETTINGS_COMPONENT_SELECT.get("prop_options")).toEqual([
@@ -312,7 +363,7 @@ describe("ComponentElementCreator registry loading", () => {
             });
 
             expect(loadSettingsComponentCatalog).toHaveBeenCalledTimes(2);
-            expect(loadUiCategory).toHaveBeenCalledOnce();
+            expect(loadUiCategory).not.toHaveBeenCalled();
             expect((creator as any)._SETTINGS_SELECTED_CATEGORY).toBe("charts");
             expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_itemSelected")).toBe("charts");
         } finally {
@@ -357,39 +408,39 @@ describe("ComponentElementCreator registry loading", () => {
         }
     });
 
-    it("loads a selected nested category after its parent metadata", async () => {
-        const DirectComponent = Object.assign(() => null, {info: {id: "contents_direct", name: "Contents direct"}});
-        const NestedComponent = Object.assign(() => null, {info: {id: "contents_nested", name: "Contents nested"}});
+    it("loads a nested category through the fallback loader when no generated registry metadata exists", async () => {
+        const DirectComponent = Object.assign(() => null, {info: {id: "basic_direct", name: "Basic direct"}});
+        const NestedComponent = Object.assign(() => null, {info: {id: "basic_nested", name: "Basic nested"}});
         const creator = new ComponentElementCreator.Component({
             prop_mode: ElementCreatorMode.SETTING_CREATE,
         } as any);
         const loadSettingsComponentCatalog = vi.spyOn(creator as any, "loadSettingsComponentCatalog");
         const loadUiCategory = vi.spyOn(creator as any, "loadUiCategory").mockImplementation(async (_rootKey: string, categoryKey: string) => ({
-            Definition: categoryKey === "contents"
-                ? {id: "contents", name: "Contents", components: [DirectComponent], children: [{id: "cards", name: "Cards", components: []}]}
-                : {id: "contents", name: "Contents", components: [], children: [{id: "cards", name: "Cards", components: [NestedComponent]}]},
+            Definition: categoryKey === "basic"
+                ? {id: "basic", name: "Basic", components: [DirectComponent], children: [{id: "builder", name: "Builder", components: []}]}
+                : {id: "basic", name: "Basic", components: [], children: [{id: "builder", name: "Builder", components: [NestedComponent]}]},
         } as any));
         vi.spyOn(creator as any, "loadUiCategoryRoot").mockResolvedValue({
-            Definition: {id: "contents", name: "Contents", components: [DirectComponent], children: []},
+            Definition: {id: "basic", name: "Basic", components: [DirectComponent], children: []},
         });
 
         try {
             await (creator as any).loadSettingsComponents();
             (creator as any).prepareSettingsPageSetting();
 
-            (creator as any).handleSettingsCategoryChange("contents");
-            await vi.waitFor(() => expect(loadUiCategory).toHaveBeenCalledWith("contents", "contents"));
+            (creator as any).handleSettingsCategoryChange("basic");
+            await vi.waitFor(() => expect(loadUiCategory).toHaveBeenCalledWith("basic", "basic"));
             await vi.waitFor(() => expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: any) => componentId))
-                .toEqual(["contents_direct"]));
+                .toEqual(["basic_direct"]));
             expect((creator as any)._SETTINGS_CATEGORIES.map(({key}: {key: string}) => key))
-                .toContain("contents/cards");
+                .toContain("basic/builder");
             await vi.waitFor(() => expect((creator as any)._SETTINGS_CATEGORY_SELECT.get("prop_options")
-                .map(({id}: {id: string}) => id)).toContain("contents/cards"));
+                .map(({id}: {id: string}) => id)).toContain("basic/builder"));
 
-            (creator as any).handleSettingsCategoryChange("contents/cards");
-            await vi.waitFor(() => expect(loadUiCategory).toHaveBeenCalledWith("contents", "contents/cards"));
+            (creator as any).handleSettingsCategoryChange("basic/builder");
+            await vi.waitFor(() => expect(loadUiCategory).toHaveBeenCalledWith("basic", "basic/builder"));
             await vi.waitFor(() => expect((creator as any)._SETTINGS_REGISTERED_COMPONENTS.map(({componentId}: any) => componentId))
-                .toEqual(["contents_direct", "contents_nested"]));
+                .toEqual(["basic_direct", "basic_nested"]));
 
             expect(loadSettingsComponentCatalog).not.toHaveBeenCalled();
         } finally {
@@ -437,6 +488,46 @@ describe("ComponentElementCreator registry loading", () => {
             await vi.waitFor(() => expect((creator as any)._SETTINGS_SELECTED_COMPONENT).toBe(second.implementation));
             expect((creator as any)._SETTINGS_SELECTED_COMPONENT_KEY).toBe(second.key);
         } finally {
+            creator.dispose();
+        }
+    });
+
+    it("retries a lazy component after a failed load", async () => {
+        const implementation = Object.assign(() => null, {info: {id: "component_retry", name: "Component retry"}});
+        const loadComponent = vi.fn()
+            .mockRejectedValueOnce(new Error("transient component chunk failure"))
+            .mockResolvedValueOnce(implementation);
+        const entry = {
+            key: "__all__::UI/Fetch/Inputs/V1/component_retry::component_retry",
+            categoryKey: "__all__",
+            name: "Component retry",
+            component: Object.assign(() => null, {info: implementation.info, loadComponent}),
+            componentId: "component_retry",
+            loadComponent,
+        };
+        const creator = new ComponentElementCreator.Component({
+            prop_mode: ElementCreatorMode.SETTING_CREATE,
+        } as any);
+        (creator as any)._SETTINGS_REGISTERED_COMPONENTS = [entry];
+        (creator as any)._SETTINGS_SELECTED_CATEGORY = "__all__";
+        (creator as any)._SETTINGS_COMPONENT_CATALOG_LOADED = true;
+        (creator as any)._SETTINGS_COMPONENT_SELECT = {set: vi.fn()};
+        vi.spyOn(creator as any, "refreshSettingsTabs").mockImplementation(() => {});
+        const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        try {
+            (creator as any).handleSettingsComponentChange(entry.key);
+            await vi.waitFor(() => expect(consoleErrorSpy).toHaveBeenCalledOnce());
+            expect((creator as any)._SETTINGS_SELECTED_COMPONENT).toBeNull();
+            expect(entry.loadComponent).toBe(loadComponent);
+
+            (creator as any).handleSettingsComponentChange(entry.key);
+            await vi.waitFor(() => expect((creator as any)._SETTINGS_SELECTED_COMPONENT).toBe(implementation));
+
+            expect(loadComponent).toHaveBeenCalledTimes(2);
+            expect(entry.loadComponent).toBeUndefined();
+        } finally {
+            consoleErrorSpy.mockRestore();
             creator.dispose();
         }
     });

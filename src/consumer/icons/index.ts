@@ -17,6 +17,8 @@ const iconLoaders = {
     "treeNodeExpand": () => import("../../framework/module_ui/module_icons/src/treeNodeExpand/Definition").then((module) => module["Definition"]),
     "treeNodeCollapse": () => import("../../framework/module_ui/module_icons/src/treeNodeCollapse/Definition").then((module) => module["Definition"]),
     "eventWorkflow": () => import("../../framework/module_ui/module_icons/src/eventWorkflow/Definition").then((module) => module["Definition"]),
+    "site": () => import("../../framework/module_ui/module_icons/src/site/Definition").then((module) => module["Definition"]),
+    "insideError": () => import("../../framework/module_ui/module_icons/src/insideError/Definition").then((module) => module["Definition"]),
     "statusIsFalse": () => import("../../framework/module_ui/module_icons/src/statusIsFalse/Definition").then((module) => module["Definition"]),
     "statusIsTrue": () => import("../../framework/module_ui/module_icons/src/statusIsTrue/Definition").then((module) => module["Definition"]),
     "statusError": () => import("../../framework/module_ui/module_icons/src/statusError/Definition").then((module) => module["Definition"]),

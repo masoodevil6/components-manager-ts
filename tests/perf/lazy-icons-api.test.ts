@@ -2,12 +2,13 @@ import {describe, expect, it} from "vitest";
 import {createLazyIconLoader} from "../../src/framework/module_ui/module_icons/lazy/createLazyIconLoader";
 import {Framework, lazyIconManifest} from "../../src/consumer/icons/framework";
 import {loadLazyIcon} from "../../src/consumer/icons";
+import * as UiCategories from "../../src/framework/module_ui/module_categories";
 
 describe("lazy icon Framework API", () => {
     it("publishes the generated icon subpaths and lightweight metadata", () => {
-        expect(lazyIconManifest.publicSubpathCount).toBe(128);
-        expect(new Set(lazyIconManifest.icons.map(({slug}) => slug)).size).toBe(128);
-        expect(lazyIconManifest.iconDefinitionCount).toBe(139);
+        expect(lazyIconManifest.publicSubpathCount).toBe(129);
+        expect(new Set(lazyIconManifest.icons.map(({slug}) => slug)).size).toBe(129);
+        expect(lazyIconManifest.iconDefinitionCount).toBe(140);
         expect(Framework.Icons.FileApplication.info).toEqual({
             id: "fileApplication",
             name: "FileApplication",
@@ -16,6 +17,8 @@ describe("lazy icon Framework API", () => {
             categoryPath: ["FileApplication"],
         });
         expect(Object.isFrozen(Framework.Icons.FileApplication)).toBe(true);
+        expect(UiCategories.Icons.ModuleIcons.Definition.id).toBe("ModuleIcons");
+        expect(UiCategories.Icons.ModuleIcons.Definition.icons).toHaveLength(1);
         expect("Src" in Framework.Icons).toBe(false);
         expect("BySlug" in Framework.Icons).toBe(false);
     });
@@ -48,6 +51,17 @@ describe("lazy icon Framework API", () => {
         expect(icon.info.categoryPath).toEqual(["FileSearch"]);
         const definition = await icon.load();
         expect(typeof definition.render).toBe("function");
+    });
+
+    it("exposes the Site icon in the module icon category", async () => {
+        const icon = await Framework.Icons.Site.load();
+
+        expect(icon.ariaLabel).toBe("Site");
+        expect(icon.viewBoxX).toBe(24);
+        expect(icon.viewBoxY).toBe(24);
+        expect(typeof icon.render).toBe("function");
+        expect(lazyIconManifest.icons.find(({slug}) => slug === "site")?.frameworkPaths)
+            .toEqual(["Framework.Icons.Site"]);
     });
 
     it("rejects unknown runtime keys and permits a retry after a failed load", async () => {

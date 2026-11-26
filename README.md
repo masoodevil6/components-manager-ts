@@ -6,7 +6,7 @@
 
 ## استفاده به‌عنوان بستهٔ مصرف‌کننده
 
-نسخهٔ `0.0.1` کامپوننت‌ها را از loader تایپ‌شدهٔ Framework بارگذاری می‌کند. فایل CSS را یک‌بار از مسیر عمومی بسته import کنید:
+نسخهٔ `0.0.8` کامپوننت‌ها را از loader تایپ‌شدهٔ Framework بارگذاری می‌کند. فایل CSS را یک‌بار از مسیر عمومی بسته import کنید:
 
 ```ts
 import {Framework} from "component-manager/lazy/framework";

@@ -99,6 +99,14 @@ export const En =
             "Error icon shown for errors and failed operations."
         ],
         [
+            Keys.icons.insideError.name,
+            "Inside Error"
+        ],
+        [
+            Keys.icons.insideError.description,
+            "Animated marker for an error raised inside the component framework."
+        ],
+        [
             Keys.icons.debug.name,
             "Debug"
         ],
@@ -1053,4 +1061,6 @@ export const En =
 
         [Keys.icons.eventWorkflow.name, "Event workflow"],
         [Keys.icons.eventWorkflow.description, "Connected nodes representing an event workflow"],
+        [Keys.icons.site.name, "Site"],
+        [Keys.icons.site.description, "A globe with a web page symbol representing a site or module"],
     ]);

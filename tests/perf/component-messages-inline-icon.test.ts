@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import "./setup";
 import * as CoreConfig from "@/core_configs";
 import * as CoreLanguage from "@/core_languages";
+import * as CoreObservable from "@/core_observable";
 import * as UtilConst from "@/util_consts";
 import {Component as ComponentMessages} from "../../src/framework/module_ui/module_components/lists/componentMessages/runtime";
 import {MessageTypes} from "../../src/framework/module_ui/module_components/lists/componentMessages/Props";
@@ -26,6 +27,34 @@ afterEach(() => {
 });
 
 describe("ComponentMessages close icon", () => {
+    it("renders string messages that already exist in an observable prop at mount", () => {
+        const messages = new CoreObservable.App<string[]>(["The controller request failed."]);
+        const component = new ComponentMessages({
+            prop_type: MessageTypes.ERROR,
+            prop_messages: messages as any,
+        } as any);
+        mounted.push(component);
+        document.body.appendChild(component.getElement());
+
+        const alert = component.getElement().querySelector<HTMLElement>("[role='alert']");
+        expect(alert?.textContent).toContain("The controller request failed.");
+    });
+
+    it("renders string messages added through an observable prop", () => {
+        const messages = new CoreObservable.App<string[]>([]);
+        const component = new ComponentMessages({
+            prop_type: MessageTypes.ERROR,
+            prop_messages: messages as any,
+        } as any);
+        mounted.push(component);
+        document.body.appendChild(component.getElement());
+
+        messages.set(["The controller request failed."]);
+
+        const alert = component.getElement().querySelector<HTMLElement>("[role='alert']");
+        expect(alert?.textContent).toContain("The controller request failed.");
+    });
+
     it("keeps the per-message close callback and removes only the selected message", () => {
         vi.spyOn(console, "log").mockImplementation(() => {});
         vi.spyOn(console, "debug").mockImplementation(() => {});

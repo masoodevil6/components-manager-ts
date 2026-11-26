@@ -535,6 +535,23 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.contents.titles.title-magnific",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.titles.title-magnific",
+      "kind": "component-guide",
+      "title": "Magnific Title (`componentTitleMagnific`)",
+      "summary": "یک بنر تزئینی برای نمایش عنوان همراه آیکون است. شکل مورب و نوارهای تزئینی با SVG ساخته می‌شوند و جهت چیدمان به‌صورت پیش‌فرض از تنظیم جهت زبان پروژه پیروی می‌کند.",
+      "path": "docs/consumers/components/contents/titles/title-magnific.md",
+      "keywords": [
+        "(`componenttitlemagnific`)",
+        "components",
+        "contents",
+        "magnific",
+        "title",
+        "titles"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.contents.windows.window-confirm",
       "uri": "component-manager://consumer-docs/consumer.components.contents.windows.window-confirm",
       "kind": "component-guide",
@@ -729,6 +746,24 @@
         "inputs",
         "select",
         "simple"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.fetch.inputs.v1.button-round",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.button-round",
+      "kind": "component-guide",
+      "title": "Round Button (`componentButtonRound`)",
+      "summary": "دکمه‌ای عمودی با آیکون درون دایره و عنوان زیر آن است. از API lazy بارگذاری می‌شود و با callback CLICK به تعامل کاربر پاسخ می‌دهد.",
+      "path": "docs/consumers/components/fetch/inputs/v1/button-round.md",
+      "keywords": [
+        "(`componentbuttonround`)",
+        "button",
+        "components",
+        "fetch",
+        "inputs",
+        "round",
+        "v1"
       ],
       "entryPoint": false
     },
@@ -1048,15 +1083,15 @@
       "id": "consumer.components.fetch.inputs.v1.input",
       "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input",
       "kind": "component-guide",
-      "title": "Input (`componentInput`)",
-      "summary": "فیلد ورودی تک‌خطی با label، آیکون، دکمهٔ اختیاری و callbackهای تغییر، focus و blur. نمونه را از facade lazy بارگذاری کنید تا کد این کامپوننت هنگام نیاز دریافت شود.",
+      "title": "components\\fetch\\inputs\\v1\\input.md",
+      "summary": "بعضی پروژه‌ها با یک ایده بزرگ شروع نمی‌شوند؛ گاهی فقط می‌خواهیم کاری را که هر بار سخت و ناهماهنگ انجام می‌دهیم، بهتر کنیم.",
       "path": "docs/consumers/components/fetch/inputs/v1/input.md",
       "keywords": [
-        "(`componentinput`)",
         "components",
         "fetch",
         "input",
         "inputs",
+        "md",
         "v1"
       ],
       "entryPoint": false
@@ -1325,13 +1360,15 @@
       "id": "consumer.config.readme",
       "uri": "component-manager://consumer-docs/consumer.config.readme",
       "kind": "guide",
-      "title": "Config برای مصرف‌کننده",
-      "summary": "Consumer تنظیمات موردنیاز برنامه را از مسیر app.config در دسترس می‌گذارد. برای این API لازم نیست ورودی eager فریم‌ورک را وارد برنامه کنید.",
+      "title": "پیکربندی برنامه برای مصرف‌کننده",
+      "summary": "تنظیمات مصرف‌کننده از facade برنامه در app.config در دسترس است. این راهنما محل تنظیم و خواندن مقدارها، تفاوت تنظیمات مشترک با state اختصاصی برنامه، و رفتار زبان و جهت را توضیح می‌دهد.",
       "path": "docs/consumers/config/README.md",
       "keywords": [
         "config",
         "برای",
-        "مصرف‌کننده"
+        "برنامه",
+        "مصرف‌کننده",
+        "پیکربندی"
       ],
       "entryPoint": false
     },
@@ -1349,6 +1386,22 @@
         "ساخت",
         "مصرف‌کنندگان",
         "کنترلر"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.errors.readme",
+      "uri": "component-manager://consumer-docs/consumer.errors.readme",
+      "kind": "guide",
+      "title": "مدیریت خطا برای مصرف‌کنندگان",
+      "summary": "هر ConsumerApplication یک API خطای مستقل در app.errors دارد. با آن کاتالوگ خطاهای برنامه را ثبت کنید، خطای ثبت‌شده را با شناسه بسازید و سیاست لاگ و نمایش آن را تعیین کنید.",
+      "path": "docs/consumers/errors/README.md",
+      "keywords": [
+        "errors",
+        "برای",
+        "خطا",
+        "مدیریت",
+        "مصرف‌کنندگان"
       ],
       "entryPoint": false
     },
@@ -2208,6 +2261,21 @@
         "loading",
         "loadings",
         "vertical"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.module-icons.site",
+      "uri": "component-manager://consumer-docs/consumer.icons.module-icons.site",
+      "kind": "icon-guide",
+      "title": "Site (`Site`)",
+      "summary": "این آیکون کرهٔ زمین را همراه با نماد یک صفحهٔ وب نشان می‌دهد و برای نمایش سایت یا ماژول‌های سایت مناسب است.",
+      "path": "docs/consumers/icons/module-icons/site.md",
+      "keywords": [
+        "(`site`)",
+        "icons",
+        "module",
+        "site"
       ],
       "entryPoint": false
     },
@@ -3851,6 +3919,20 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.mcp.readme",
+      "uri": "component-manager://consumer-docs/consumer.mcp.readme",
+      "kind": "guide",
+      "title": "MCP برای مصرف‌کنندگان",
+      "summary": "بستهٔ component-manager یک فرمان MCP محلی و فقط‌خواندنی ارائه می‌کند. این MCP به AI host اجازه می‌دهد راهنماهای مصرف‌کننده، metadata کامپوننت‌ها و آیکون‌ها را جست‌وجو کند. این ابزار API اجرای برنامه یا factoryهای UI را اجرا نمی‌کند.",
+      "path": "docs/consumers/mcp/README.md",
+      "keywords": [
+        "mcp",
+        "برای",
+        "مصرف‌کنندگان"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.pages.readme",
       "uri": "component-manager://consumer-docs/consumer.pages.readme",
       "kind": "guide",
@@ -3864,6 +3946,80 @@
         "صفحه",
         "مسیر",
         "مصرف‌کنندگان"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.project-visions.diagram-component-manager",
+      "uri": "component-manager://consumer-docs/consumer.project-visions.diagram-component-manager",
+      "kind": "guide",
+      "title": "چشم‌انداز همان پروژه با ComponentManager در Diagram",
+      "summary": "این سند همان پنل نمونهٔ نسخهٔ API مستقیم را با لایهٔ ComponentManager موجود در پروژهٔ Diagram ترسیم می‌کند. کدها طرح معماری‌اند؛ پروژه‌ای ساخته یا اجرا نمی‌شود.",
+      "path": "docs/consumers/project-visions/diagram-component-manager.md",
+      "keywords": [
+        "component",
+        "componentmanager",
+        "diagram",
+        "manager",
+        "project",
+        "visions",
+        "با",
+        "در",
+        "همان",
+        "پروژه",
+        "چشم‌انداز"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.project-visions.direct-consumer-api",
+      "uri": "component-manager://consumer-docs/consumer.project-visions.direct-consumer-api",
+      "kind": "guide",
+      "title": "چشم‌انداز پروژهٔ نمونه با API مستقیم Consumer",
+      "summary": "این سند یک پروژهٔ کوچکِ فرضی را با API فعلی component-manager/consumer ترسیم می‌کند. پروژه و کدها برای مقایسهٔ معماری هستند؛ در این سند برنامه‌ای ساخته یا اجرا نمی‌شود.",
+      "path": "docs/consumers/project-visions/direct-consumer-api.md",
+      "keywords": [
+        "api",
+        "consumer",
+        "direct",
+        "project",
+        "visions",
+        "با",
+        "مستقیم",
+        "نمونه",
+        "پروژهٔ",
+        "چشم‌انداز"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.reactivity.readme",
+      "uri": "component-manager://consumer-docs/consumer.reactivity.readme",
+      "kind": "guide",
+      "title": "ReactiveElement و Observable برای مصرف‌کننده",
+      "summary": "از ReactiveElement برای ساختن عنصرهای DOM و از Observable برای نگهداری state و واکنش به تغییر آن استفاده کنید. هر دو از ورودی اصلی component-manager در دسترس‌اند؛ component-manager/consumer فقط APIهای برنامه و registryها را می‌دهد و ورودی‌های component-manager/lazy/ برای بارگذاری کامپوننت‌ها و آیکون‌ها هستند.",
+      "path": "docs/consumers/reactivity/README.md",
+      "keywords": [
+        "observable",
+        "reactiveelement",
+        "reactivity",
+        "برای",
+        "مصرف‌کننده"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.styles.readme",
+      "uri": "component-manager://consumer-docs/consumer.styles.readme",
+      "kind": "guide",
+      "title": "شخصی‌سازی استایل کتابخانه",
+      "summary": "مصرف‌کننده می‌تواند ظاهر کتابخانه را در سه سطح تنظیم کند: تغییر tokenهای سراسری CSS، محدودکردن یک theme به بخشی از صفحه، یا تنظیم prop و style یک نمونهٔ کامپوننت. CSS پایهٔ کتابخانه را یک‌بار وارد کنید و فایل override خود را بعد از آن بارگذاری کنید:",
+      "path": "docs/consumers/styles/README.md",
+      "keywords": [
+        "styles",
+        "استایل",
+        "شخصی‌سازی",
+        "کتابخانه"
       ],
       "entryPoint": false
     },

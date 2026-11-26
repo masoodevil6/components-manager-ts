@@ -27,4 +27,8 @@ export const Keys = {category: {components: {contents: {
                     name: CreateTranslationKey(),
                     description: CreateTranslationKey(),
                 },
+                titles: {
+                    name: CreateTranslationKey(),
+                    description: CreateTranslationKey(),
+                },
             }}}};

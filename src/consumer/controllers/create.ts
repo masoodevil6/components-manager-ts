@@ -9,15 +9,17 @@ import type {
 import type {ConsumerControllerDefinition, ConsumerControllers} from "./types";
 import type {ConsumerEvents} from "../event";
 import {prefixConsumerId} from "../ids";
+import type {FrameworkErrorSource} from "../../framework/module_core/module_errors";
 
 type CreateConsumerControllersOptions = {
     id: string;
     assertActive: () => void;
     events: ConsumerEvents;
+    captureError: (error: unknown, source?: FrameworkErrorSource) => Error;
 };
 
 /** Creates controller and category registry access scoped to one consumer application. */
-export const createConsumerControllers = ({id, assertActive, events}: CreateConsumerControllersOptions) => {
+export const createConsumerControllers = ({id, assertActive, events, captureError}: CreateConsumerControllersOptions) => {
     const controllerNamespace = `${id}.controllers`;
     const categoryNamespaces = new Set<string>();
     const registeredControllerIds = new Set<string>();
@@ -65,7 +67,20 @@ export const createConsumerControllers = ({id, assertActive, events}: CreateCons
             return ControllerManager.listByCategory(category, includeDescendants);
         },
         listWorkflowNodes: (localId) => ControllerManager.listWorkflowNodes(controllerId(localId)),
-        create: (localId, params) => ControllerManager.create(controllerId(localId), params),
+        create: (localId, params) => {
+            assertActive();
+            const fullId = controllerId(localId);
+            const source = {kind: "controller", phase: "execute", controllerId: fullId};
+            try {
+                const result = ControllerManager.create(fullId, params);
+                if (result && typeof (result as Promise<unknown>).then === "function") {
+                    return Promise.resolve(result).catch((error) => {throw captureError(error, source);});
+                }
+                return result;
+            } catch (error) {
+                throw captureError(error, source);
+            }
+        },
     };
 
     return {

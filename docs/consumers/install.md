@@ -22,7 +22,7 @@ http://localhost:3000/api/packages/masoodevil6/npm/
 
 - نسخهٔ Gitea باید از Package Registry و NPM پشتیبانی کند؛ Package Registry از Gitea 1.17 به بعد موجود است.
 - در Gitea یک Personal Access Token بسازید که مجوز `package` داشته باشد. برای انتشار دسترسی خواندن و نوشتن لازم است؛ برای نصب از بستهٔ خصوصی، دسترسی خواندن کافی است.
-- پیش از انتشار، در صفحهٔ Packages مالک Gitea بررسی کنید که نام و نسخهٔ `component-manager@0.0.1` قبلاً ثبت نشده باشد. Gitea اجازهٔ انتشار دوبارهٔ همان نام و نسخه را نمی‌دهد؛ برای انتشار جدید، شمارهٔ نسخه را افزایش دهید.
+- پیش از انتشار، در صفحهٔ Packages مالک Gitea بررسی کنید که نام و نسخهٔ `component-manager@0.0.12` قبلاً ثبت نشده باشد. Gitea اجازهٔ انتشار دوبارهٔ همان نام و نسخه را نمی‌دهد؛ برای انتشار جدید، شمارهٔ نسخه را افزایش دهید.
 
 جزئیات رسمی در [راهنمای NPM Package Registry گیتیا](https://docs.gitea.com/usage/packages/npm/) آمده است.
 
@@ -58,14 +58,14 @@ npm publish --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 اسکریپت `prepack` در `package.json` هنگام انتشار build را اجرا می‌کند. پس از انتشار، وجود نسخه را بررسی کنید:
 
 ```powershell
-npm view component-manager@0.0.1 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
+npm view component-manager@0.0.12 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
 انتشار یک نسخه در registry اقدامی جدا از بررسی محلی است؛ پس از انتشار، همان نام و نسخه را نمی‌توان دوباره منتشر کرد.
 
 ## انتشار نسخهٔ جدید
 
-هر انتشار باید شمارهٔ نسخهٔ تازه‌ای داشته باشد. برای نمونه، پس از انتشار `0.0.1`، انتشار اصلاح بعدی می‌تواند `0.0.2` باشد. برای انتخاب نوع افزایش نسخه، سیاست نسخه‌گذاری پروژه را دنبال کنید: `patch` برای اصلاحات، `minor` برای قابلیت‌های سازگار و `major` برای تغییرات ناسازگار.
+هر انتشار باید شمارهٔ نسخهٔ تازه‌ای داشته باشد. برای نمونه، پس از انتشار `0.0.11`، انتشار اصلاح بعدی می‌تواند `0.0.12` باشد. برای انتخاب نوع افزایش نسخه، سیاست نسخه‌گذاری پروژه را دنبال کنید: `patch` برای اصلاحات، `minor` برای قابلیت‌های سازگار و `major` برای تغییرات ناسازگار.
 
 پیش از شروع، تغییرات را بازبینی کنید، یادداشت‌های انتشار را در `CHANGELOG.md` به‌روز کنید و مطمئن شوید working tree آمادهٔ ساخت release است. سپس از ریشهٔ پروژه نوع افزایش نسخه را اجرا کنید. فرمان زیر نسخهٔ patch را افزایش می‌دهد و `package.json` و `package-lock.json` را به‌روز می‌کند:
 
@@ -85,10 +85,10 @@ npm pack --dry-run --ignore-scripts
 npm publish --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
-`npm publish` اسکریپت `prepack` پروژه را اجرا می‌کند و خروجی buildشده را منتشر می‌کند. نسخهٔ منتشرشده را با شمارهٔ جدید بررسی کنید؛ برای نمونه، پس از افزایش patch از `0.0.1` به `0.0.2`:
+`npm publish` اسکریپت `prepack` پروژه را اجرا می‌کند و خروجی buildشده را منتشر می‌کند. نسخهٔ منتشرشده را با شمارهٔ جدید بررسی کنید؛ برای نمونه، پس از افزایش patch از `0.0.11` به `0.0.12`:
 
 ```powershell
-npm view component-manager@0.0.2 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
+npm view component-manager@0.0.12 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
 در صورت push سورس به Gitea، commit و tag مربوط به همان نسخه را نیز جداگانه push کنید. این کار انتشار npm package را جایگزین نمی‌کند؛ `npm publish` همچنان لازم است.

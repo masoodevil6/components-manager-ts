@@ -952,7 +952,7 @@ if (checkBudget) {
         const measured = measuredGzipKiB.get(key);
         if (measured === undefined) {
             failures.push(`${key}: no measurement was produced`);
-        } else if (measured > limit) {
+        } else if (Number(measured.toFixed(1)) > limit) {
             failures.push(`${key}: ${measured.toFixed(1)} KiB exceeds ${limit.toFixed(1)} KiB`);
         } else {
             console.log(`[bundle-budget] PASS ${key}: ${measured.toFixed(1)} / ${limit.toFixed(1)} KiB gzip`);

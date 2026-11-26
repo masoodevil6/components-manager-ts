@@ -9,6 +9,7 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(projectRoot, "dist/package");
 const iconsOutputRoot = join(packageRoot, "icons");
 const packageJson = JSON.parse(readFileSync(join(projectRoot, "package.json"), "utf8"));
+const packageLock = JSON.parse(readFileSync(join(projectRoot, "package-lock.json"), "utf8"));
 const iconExport = packageJson.exports["./icons/*"];
 const iconManifestExport = packageJson.exports["./icons/manifest.json"];
 const iconManifestSchemaExport = packageJson.exports["./icons/manifest.schema.json"];
@@ -27,7 +28,7 @@ function packageName(specifier) {
     return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
-assert.equal(packageJson.version, "0.0.1", "package.json must match the prepared release version");
+assert.equal(packageJson.version, packageLock.packages[""]?.version, "package.json and package-lock.json versions must match");
 assert.equal(packageJson.exports["."].import, packageJson.module, "root ESM export and module field must agree");
 assert.equal(packageJson.exports["."].types, packageJson.types, "root types export and types field must agree");
 assert.equal(stylesheetExport, "./dist/package/component-manager.css", "consumer CSS must have a stable public subpath");

@@ -68,6 +68,12 @@
 |---|---|---|---|
 | EventWorkflow | Event workflow | `Framework.Icons.EventWorkflow.load()` | [راهنما](workflow/event-workflow.md) |
 
+## Module Icons
+
+| Icon | Registered title | Lazy path | Guide |
+|---|---|---|---|
+| Site | Site | `Framework.Icons.Site.load()` | [راهنما](module-icons/site.md) |
+
 ## Symbols
 
 ### Symbols → Arrows

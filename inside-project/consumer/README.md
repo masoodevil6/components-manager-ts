@@ -1,6 +1,6 @@
 # مصرف‌کنندهٔ آزمایشی
 
-این پروژه سناریوهای Button، ElementCreator، ProgressLinear، JSON Tree، Table، InputListSelector و CustomForm را از ورودی اصلی یا loaderهای lazy اجرا می‌کند. برای ساخت کتابخانه و گزارش اندازهٔ JavaScript اولیه، از ریشه به‌ترتیب `npm run build` و `npm run perf:consumer` را اجرا کنید. گزارش هر صفحه را در build جدا می‌سنجد و HTML و CSS را در اندازه‌ها نمی‌شمارد.
+این پروژه سناریوهای Consumer error handling، Button، ElementCreator، ProgressLinear، JSON Tree، Table، InputListSelector و CustomForm را از ورودی اصلی یا loaderهای lazy اجرا می‌کند. برای ساخت کتابخانه و گزارش اندازهٔ JavaScript اولیه، از ریشه به‌ترتیب `npm run build` و `npm run perf:consumer` را اجرا کنید. گزارش هر صفحه را در build جدا می‌سنجد و HTML و CSS را در اندازه‌ها نمی‌شمارد.
 
 ```ts
 import {Framework} from "component-manager/lazy/framework";

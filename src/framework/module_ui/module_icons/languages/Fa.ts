@@ -95,6 +95,14 @@ export const Fa =
             "آیکون خطا برای نمایش خطا یا عملیات ناموفق."
         ],
         [
+            Keys.icons.insideError.name,
+            "خطای داخلی"
+        ],
+        [
+            Keys.icons.insideError.description,
+            "نشانگر متحرک خطایی که درون کامپوننت یا فریم‌ورک رخ داده است."
+        ],
+        [
             Keys.icons.debug.name,
             "دیباگ"
         ],
@@ -1045,4 +1053,6 @@ export const Fa =
         [Keys.icons.programmingRuby.description, "آیکون زبان برنامه‌نویسی روبی"],
         [Keys.icons.eventWorkflow.name, "جریان کار رویداد"],
         [Keys.icons.eventWorkflow.description, "گره‌های متصل برای نمایش جریان رویداد"],
+        [Keys.icons.site.name, "وب‌سایت"],
+        [Keys.icons.site.description, "کرهٔ زمین همراه با نماد صفحهٔ وب برای نمایش یک سایت یا ماژول"],
     ]);

@@ -1,7 +1,10 @@
 import {describe, expect, it} from "vitest";
 import "./setup";
 import * as UiIcons from "@/ui_icons";
+import * as CoreEvent from "@/core_event";
 import * as ComponentButton from "../../src/framework/module_ui/module_components/lists/componentButton/runtime";
+import {Consumer} from "../../src/consumer";
+import {Get_ComponentWorkflowChildren} from "../../src/framework/module_core/module_components/tools/workflow/ComponentWorkflowComposition";
 
 describe("ComponentButton lazy icon", () => {
     it("does not request icon code when no icon is configured", () => {
@@ -34,6 +37,34 @@ describe("ComponentButton lazy icon", () => {
             expect(button.getElement().querySelector("svg")).not.toBeNull();
         } finally {
             button.dispose();
+        }
+    });
+
+    it("creates the lazy icon workflow inside the button's consumer event runtime", async () => {
+        const app = Consumer.create({id: "test.component-button-consumer-runtime"});
+        let button: InstanceType<typeof ComponentButton.Component> | null = null;
+
+        app.events.run(() => {
+            button = new ComponentButton.Component({
+                prop_btnTitle: "Save",
+                prop_btnIcon: UiIcons.Src.ArrowUp.Definition,
+            } as any);
+            document.body.appendChild(button.getElement());
+        });
+
+        try {
+            const runtimePromise = (button as any)._BUTTON_ICON_RUNTIME_PROMISE as Promise<unknown>;
+            expect(runtimePromise).toBeInstanceOf(Promise);
+            await runtimePromise;
+
+            const ownerWorkflow = button!.getComponentWorkflow();
+            const childWorkflows = Get_ComponentWorkflowChildren(ownerWorkflow);
+            expect(childWorkflows).toHaveLength(1);
+            expect(CoreEvent.getDispatcherFor(childWorkflows[0][1])).toBe(CoreEvent.getDispatcherFor(ownerWorkflow));
+            expect(button!.getElement().querySelector("svg")).not.toBeNull();
+        } finally {
+            button?.dispose();
+            app.dispose();
         }
     });
 

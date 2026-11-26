@@ -4,6 +4,10 @@ import * as CoreConfig from "@/core_configs";
 import * as UtilTools from "@/util_tools";
 import * as UiIcons from "@/ui_icons";
 import * as CoreComponents from "@/core_components";
+import * as CoreEvent from "@/core_event";
+import * as UtilConst from "@/util_consts";
+import * as UtilStyle from "@/util_styles";
+import {handleFrameworkError} from "../../../../module_core/module_errors";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentWidgetBase} from "./ComponentWidgetBase";
 import type {ControllerRequest, PropsConfigType, WidgetFetchConfig} from "./Props";
@@ -13,6 +17,7 @@ import {MethodsConfigType} from "./Methods";
 import {createWidgetStep} from "./Step";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import {PropsType as StructurePropsType} from "../componentStructure/Props";
+import {Definition as InsideErrorIcon} from "../../../module_icons/src/insideError/Definition";
 import * as ComponentBorder from "../componentBorder/runtime";
 import {renderInlineIcon} from "../componentIcon/InlineElement";
 import {MessageTypes} from "../componentMessages/Props";
@@ -27,6 +32,7 @@ type WidgetFeedbackRuntime = {
 export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof createWidgetStep>>{
     private readonly _IS_LOADING = new CoreObservable.App(false);
     private readonly _SHOW_404 = new CoreObservable.App(false);
+    private readonly _SHOW_INTERNAL_ERROR = new CoreObservable.App(false);
     private readonly _MESSAGES = new CoreObservable.App<unknown[]>([]);
     private readonly _MESSAGE_TYPE = new CoreObservable.App(MessageTypes.CUSTOM);
     private readonly _SOURCE_CONTENT = new CoreObservable.App<any>(null);
@@ -167,6 +173,25 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
     private renderBody(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
         const bind = this._COMPONENT_PROPS_BIND;
         if (!this._FEEDBACK_CONTENT.get()) this._FEEDBACK_CONTENT.set(CoreReactive.App.section({children: []}));
+        const widgetStyles = data.prop_widgetStyles ?? bind.prop_widgetStyles;
+        const widgetMinHeight = data.prop_widgetMinHeight ?? bind.prop_widgetMinHeight;
+        const widgetHeight = data.prop_widgetHeight ?? bind.prop_widgetHeight;
+        const borderStructureStyles = data.prop_componentBorderStructureStyles ?? bind.prop_componentBorderStructureStyles;
+        const borderStyles = data.prop_componentBorderStyles ?? bind.prop_componentBorderStyles;
+        const bodyHeight = CoreObservable.App.computed(
+            (height: string | null, widgetStyle: Record<string, string>, structureStyle: Record<string, string> | null, borderStyle: Record<string, string>) => {
+                if (height || borderStyle?.height) return "100%";
+                return structureStyle?.height ?? widgetStyle?.height ?? null;
+            },
+            [widgetHeight, widgetStyles, borderStructureStyles, borderStyles],
+            this.getScope(),
+        );
+        const bodyMinHeight = CoreObservable.App.computed(
+            (minHeight: string | null, widgetStyle: Record<string, string>, structureStyle: Record<string, string> | null, borderStyle: Record<string, string>) =>
+                minHeight ?? structureStyle?.["min-height"] ?? structureStyle?.minHeight ?? widgetStyle?.["min-height"] ?? widgetStyle?.minHeight ?? borderStyle?.["min-height"] ?? borderStyle?.minHeight ?? null,
+            [widgetMinHeight, widgetStyles, borderStructureStyles, borderStyles],
+            this.getScope(),
+        );
         const content = data.prop_layoutContent ?? bind.prop_layoutContent;
         const moreShow = data.prop_btnMore_show ?? bind.prop_btnMore_show;
         const moreIcon = data.prop_btnMore_icon ?? bind.prop_btnMore_icon;
@@ -202,7 +227,8 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
 
         return CoreReactive.App.section({
             attrs: {...attrsDefault},
-            styles: {position: "relative", width: "100%", height: "100%"},
+            styles: {position: "relative", width: "100%"},
+            stylesBind: {height: bodyHeight, minHeight: bodyMinHeight},
             children: [
                 this.normalizeContent(content),
                 this._SOURCE_CONTENT.map((sourceContent) => this.normalizeContent(sourceContent), this.getScope()),
@@ -242,31 +268,66 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
 
     private mountFeedbackRuntime(runtime: WidgetFeedbackRuntime): void {
         if (this._DISPOSED || this._FEEDBACK_MOUNTED) return;
-        const messages = new runtime.Messages.Component({
-            prop_messages: this._MESSAGES as any,
-            prop_type: this._MESSAGE_TYPE as any,
-        } as any);
-        const loading = new runtime.Loading.Component({
-            prop_show: this._IS_LOADING as any,
-            prop_structureClass: ["position-absolute"],
-            prop_structureStyles: {position: "absolute", left: "0", top: "0", width: "100%", height: "100%"},
-        } as any);
-        const webCode = new runtime.WebCode.Component({
-            prop_show: this._SHOW_404 as any,
-            prop_structureClass: ["position-absolute"],
-            prop_structureStyles: {position: "absolute", left: "0", top: "0", width: "100%", height: "100%", overflow: "hidden"},
-        } as any, {
-            RETRY_CLICK: (event) => {
-                const currentController = this.readValue<ControllerRequest>(this._COMPONENT_PROPS_BIND.prop_controller);
-                const currentFetch = this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
-                this.executeMethod("RETRY_CLICK", event, {FETCH: currentFetch} as any);
-                if (currentController != null) void this.runController(event);
-                else void this.fetchWidget(event);
-            },
-        } as any);
-        this._CHILDREN.push(messages as any, loading as any, webCode as any);
-        this._FEEDBACK_MOUNTED = true;
-        this._FEEDBACK_CONTENT.set(CoreReactive.App.section({children: [messages.getReactiveElement(), webCode.getReactiveElement(), loading.getReactiveElement()]}));
+        const dispatcher = CoreEvent.getDispatcherFor(this._COMPONENT_WORKFLOW);
+        CoreEvent.withDispatcher(dispatcher, () => {
+            const showErrorCode = CoreObservable.App.computed(
+                (show404: boolean, showInternalError: boolean) => show404 || showInternalError,
+                [this._SHOW_404, this._SHOW_INTERNAL_ERROR],
+                this.getScope(),
+            );
+            const errorCodeIcon = CoreObservable.App.computed(
+                (showInternalError: boolean) => showInternalError ? InsideErrorIcon : UiIcons.Src.WebCode404.Definition,
+                [this._SHOW_INTERNAL_ERROR],
+                this.getScope(),
+            );
+            const errorCodeBackground = CoreObservable.App.computed(
+                (showInternalError: boolean) => showInternalError
+                    ? "transparent"
+                    : UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_4),
+                [this._SHOW_INTERNAL_ERROR],
+                this.getScope(),
+            );
+            const messagesStructureStyles = CoreObservable.App.computed(
+                (show404: boolean, showInternalError: boolean) => show404 || showInternalError ? ({
+                    position: "absolute",
+                    left: "0",
+                    right: "0",
+                    bottom: "0",
+                    zIndex: String(UtilStyle.Css_ZIndex(UtilConst.ZIndex.popup) + 1),
+                    padding: "var(--paddingMedium)",
+                }) : {},
+                [this._SHOW_404, this._SHOW_INTERNAL_ERROR],
+                this.getScope(),
+            );
+            const messages = new runtime.Messages.Component({
+                prop_messages: this._MESSAGES as any,
+                prop_type: this._MESSAGE_TYPE as any,
+                prop_structureStyles: messagesStructureStyles as any,
+            } as any);
+            const loading = new runtime.Loading.Component({
+                prop_show: this._IS_LOADING as any,
+                prop_structureClass: ["position-absolute"],
+                prop_structureStyles: {position: "absolute", inset: "0"},
+            } as any);
+            const webCode = new runtime.WebCode.Component({
+                prop_show: showErrorCode as any,
+                prop_icon: errorCodeIcon as any,
+                prop_background: errorCodeBackground as any,
+                prop_structureClass: ["position-absolute"],
+                prop_structureStyles: {position: "absolute", inset: "0", overflow: "hidden"},
+            } as any, {
+                RETRY_CLICK: (event) => {
+                    const currentController = this.readValue<ControllerRequest>(this._COMPONENT_PROPS_BIND.prop_controller);
+                    const currentFetch = this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
+                    this.executeMethod("RETRY_CLICK", event, {FETCH: currentFetch} as any);
+                    if (currentController != null) void this.runController(event);
+                    else void this.fetchWidget(event);
+                },
+            } as any);
+            this._CHILDREN.push(messages as any, loading as any, webCode as any);
+            this._FEEDBACK_MOUNTED = true;
+            this._FEEDBACK_CONTENT.set(CoreReactive.App.section({children: [messages.getReactiveElement(), webCode.getReactiveElement(), loading.getReactiveElement()]}));
+        });
     }
 
     private normalizeContent(content: any): any {
@@ -298,6 +359,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         const sourceData = config.data;
         const request = this.toFetchRequest(sourceData);
         this._SHOW_404.set(false);
+        this._SHOW_INTERNAL_ERROR.set(false);
         this.setMessages([], MessageTypes.CUSTOM);
         this.executeMethod("BEFORE_FETCH", event, {REQUEST_DATA: sourceData} as any);
 
@@ -315,12 +377,13 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
             onResponse: (resultExp, response, requestData) => {
                 if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
                 this._SHOW_404.set(false);
+                this._SHOW_INTERNAL_ERROR.set(false);
                 this.executeMethod("RESPONSE", event, {RESULT_EXP: resultExp, RESPONSE: response, REQUEST_DATA: requestData} as any);
                 void this.executeResponseSource(response as RequestState, requestData, requestId);
             },
             onError: (error) => {
                 if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
-                this.setMessages([error instanceof Error ? error.message : "The request failed."], MessageTypes.ERROR);
+                this.presentCaughtError(error, {kind: "componentWidget", phase: "fetch"}, "The request failed.");
             },
         });
         this.executeMethod("GET_RESPONSE", event, {PROMISE: promise} as any);
@@ -335,6 +398,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         const requestId = ++this._REQUEST_ID;
         const requestData = this.readValue<unknown>(this._COMPONENT_PROPS_BIND.prop_requestData);
         this._SHOW_404.set(false);
+        this._SHOW_INTERNAL_ERROR.set(false);
         this.setMessages([], MessageTypes.CUSTOM);
         this._IS_LOADING.set(true);
         const promise = Promise.resolve().then(() => typeof controller === "function" ? controller() : controller);
@@ -346,6 +410,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
                 throw new TypeError("prop_controller must provide a RequestState response.");
             }
             this._SHOW_404.set(response.state === 404);
+            this._SHOW_INTERNAL_ERROR.set(false);
             const messages = response.messages.length ? response.messages : response.status ? [] : ["The controller request failed."];
             this.setMessages(messages, response.status ? MessageTypes.SUCCESS : MessageTypes.ERROR);
             this.executeMethod("RESPONSE", event, {RESULT_EXP: response.data, RESPONSE: response, REQUEST_DATA: requestData} as any);
@@ -353,7 +418,8 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         } catch (error) {
             if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
             this._SHOW_404.set(false);
-            this.setMessages([error instanceof Error ? error.message : "The controller request failed."], MessageTypes.ERROR);
+            this._SHOW_INTERNAL_ERROR.set(false);
+            this.presentCaughtError(error, {kind: "componentWidget", phase: "controller"}, "The controller request failed.");
         } finally {
             if (requestId === this._REQUEST_ID && !this._DISPOSED) this._IS_LOADING.set(false);
         }
@@ -403,8 +469,22 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
             }
         } catch (error) {
             if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
-            this.setMessages([error instanceof Error ? error.message : "Could not execute the response source."], MessageTypes.ERROR);
+            this.presentCaughtError(error, {kind: "componentWidget", phase: "response-source"}, "Could not execute the response source.");
         }
+    }
+
+    private presentCaughtError(error: unknown, source: Record<string, unknown>, fallbackMessage: string): void {
+        this._IS_LOADING.set(false);
+        const handled = handleFrameworkError(error, source);
+        if (handled) {
+            this._SHOW_404.set(false);
+            this._SHOW_INTERNAL_ERROR.set(handled.showPage);
+            this.setMessages(handled.showPage ? [handled.message] : [], handled.showPage ? MessageTypes.ERROR : MessageTypes.CUSTOM);
+            return;
+        }
+        this._SHOW_404.set(false);
+        this._SHOW_INTERNAL_ERROR.set(true);
+        this.setMessages([error instanceof Error ? error.message : fallbackMessage], MessageTypes.ERROR);
     }
 
     private setMessages(messages: unknown[], type: MessageTypes): void {

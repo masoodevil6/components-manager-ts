@@ -2,13 +2,17 @@
 
 | موضوع | راهنما | برای چه کاری؟ |
 | --- | --- | --- |
-| تنظیمات برنامه | [خلاصهٔ کاربردی](#consumer-config) · [راهنمای کامل](./config/README.md) | تنظیمات سراسری و stateهای اختصاصی مصرف‌کننده |
+| تنظیمات برنامه | [خلاصهٔ کاربردی](#consumer-config) · [راهنمای کامل Config](./config/README.md) | تنظیم locale و جهت، اندازهٔ پایه، فونت و state اختصاصی برنامه |
+| استایل و پوسته | [راهنمای شخصی‌سازی](./styles/README.md) | تغییر theme tokenها، استایل یک نمونهٔ کامپوننت و محدوده‌کردن پوسته به بخشی از صفحه |
 | ابزارهای Util | [خلاصهٔ کاربردی](#consumer-util) · [راهنمای کامل](./util/README.md) | ثابت‌ها، محاسبه‌های اندازه و استایل، و استانداردهای style |
+| ساخت عنصر واکنشی و Observable | [راهنمای کامل](./reactivity/README.md) | ساخت DOM با `ReactiveElement` و اتصال state واکنشی با `Observable` |
 | زبان و ترجمه‌ها | [خلاصهٔ کاربردی](#consumer-language) · [راهنمای کامل](./language/README.md) | تعریف کلید نمادین، ترجمه و locale |
 | کنترلرها | [خلاصهٔ کاربردی](#consumer-controllers) · [راهنمای کامل](./controllers/README.md) | ثبت دسته‌بندی و کنترلر، ساخت پاسخ و workflow |
+| خطاها | [راهنمای مدیریت خطا](./errors/README.md) | ثبت کاتالوگ خطا، پرتاب خطای شناسه‌دار، لاگ JSON و نمایش در ComponentWidget |
 | صفحه‌ها و مسیرها | [خلاصهٔ کاربردی](#consumer-pages) · [راهنمای کامل](./pages/README.md) | اتصال controllerها به route و slotهای صفحه |
 | رویدادها و Workflow | [راهنمای رویدادها](./event/README.md) | ساخت Step، اتصال گره‌ها و ارسال درخواست بین کامپوننت‌ها، کنترلرها و صفحه‌ها |
 | نصب و انتشار | [install.md](./install.md) | نصب بسته از Gitea، تنظیم registry و token، انتشار و نسخه‌دهی |
+| MCP برای ابزارهای هوش مصنوعی | [راهنمای MCP مصرف‌کننده](./mcp/README.md) | اتصال محلی stdio برای جست‌وجوی راهنماها و metadata بسته |
 | بارگذاری کامپوننت و آیکون | [بخش بارگذاری lazy](#lazy-loading) | انتخاب loader مناسب و واردکردن کامپوننت یا آیکون در زمان نیاز |
 | مستندات کامپوننت‌ها | [components/README.md](./components/README.md) | فهرست کامپوننت‌ها بر اساس دسته‌بندی و نمونهٔ استفاده |
 | مستندات آیکون‌ها | [icons/README.md](./icons/README.md) | فهرست آیکون‌ها بر اساس دسته‌بندی و نمونهٔ استفاده |
@@ -30,6 +34,10 @@ const app = Consumer.create({id: "acme.store"});
 
 این facade registryهای مختص برنامه را می‌سازد؛ factoryهای UI جداگانه از loaderهای `lazy` بارگذاری می‌شوند. شناسه‌های محلی زیر `id` برنامه scope می‌شوند؛ شناسهٔ دو برنامهٔ هم‌زمان نباید یکسان یا تو‌در‌تو باشد (برای نمونه `shop` و `shop.admin`) تا پاک‌سازی هر برنامه فقط scope خودش را دربر بگیرد. در پایان عمر برنامه `app.dispose()` را صدا بزنید. `component-manager/bootstrap.css` کلاس‌های layout و utility مورد استفاده‌ی کامپوننت‌ها را فراهم می‌کند؛ اگر برنامه از قبل Bootstrap CSS را بارگذاری کرده است، این import لازم نیست.
 
+برای تغییر رنگ‌ها و مقیاس‌های پیش‌فرض کتابخانه، CSS variables را در stylesheet خود override کنید؛ برای تغییر ظاهر یک نمونه از propهای همان کامپوننت استفاده کنید. ترتیب import و مثال‌ها در [راهنمای استایل مصرف‌کننده](./styles/README.md) آمده است.
+
+برای ساخت مستقیم عنصرهای DOM واکنشی و stateهای `Observable` از ورودی اصلی `component-manager` استفاده کنید؛ این API در ورودی‌های `consumer` و `lazy` صادر نمی‌شود. راهنمای ساخت عنصر، bindingها و چرخهٔ عمر در [ReactiveElement و Observable](./reactivity/README.md) آمده است.
+
 <a id="consumer-util"></a>
 
 ## استفاده از utilityهای فریم‌ورک
@@ -40,7 +48,7 @@ const app = Consumer.create({id: "acme.store"});
 
 ## تنظیمات مشترک و Config
 
-از `app.config` برای تنظیم اندازه، فونت، جهت و stateهای پیکربندی خود برنامه استفاده کنید. این مقادیر میان ورودی‌های اصلی، consumer و lazy در همان صفحه همگام می‌مانند. تنظیم locale را از `app.language.setLocale(...)` انجام دهید تا زبان و جهت راست‌به‌چپ هماهنگ بمانند. راهنمای کامل و مثال‌ها در [Config مصرف‌کننده](./config/README.md) آمده است.
+تنظیمات استاندارد را از `app.config.Settings` بخوانید؛ برای locale از `app.language.setLocale(...)` استفاده کنید تا زبان و جهت با هم تغییر کنند. stateهای اختصاصی برنامه را با `app.config.state(...)` بسازید. راهنمای کامل، مقدارهای آغازین و مثال‌ها در [راهنمای Config مصرف‌کننده](./config/README.md) آمده است.
 
 <a id="consumer-language"></a>
 

@@ -4,13 +4,16 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, w
 import {tmpdir} from "node:os";
 import {dirname, join, resolve, sep} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
+import {Client} from "@modelcontextprotocol/client";
+import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const temporaryRoot = mkdtempSync(join(tmpdir(), "component-manager-0.0.1-consumer-"));
+const temporaryRoot = mkdtempSync(join(tmpdir(), "component-manager-consumer-"));
 const packageOutput = join(temporaryRoot, "package");
 const consumerRoot = join(temporaryRoot, "consumer");
 const installedPackage = join(consumerRoot, "node_modules", "component-manager");
 const packageMetadata = JSON.parse(readFileSync(join(projectRoot, "package.json"), "utf8"));
+const packageLock = JSON.parse(readFileSync(join(projectRoot, "package-lock.json"), "utf8"));
 
 function run(command, args, cwd, label) {
     const result = spawnSync(command, args, {cwd, encoding: "utf8", maxBuffer: 32 * 1024 * 1024});
@@ -30,7 +33,7 @@ function findFiles(directory, extension, output = []) {
 }
 
 try {
-    assert.equal(packageMetadata.version, "0.0.1", "packed consumer smoke should validate the prepared 0.0.1 package");
+    assert.equal(packageMetadata.version, packageLock.packages[""]?.version, "package.json and package-lock.json versions must match");
     assert.ok(process.env.npm_execpath, "Run this check with npm so npm_execpath is available.");
     mkdirSync(packageOutput, {recursive: true});
     mkdirSync(installedPackage, {recursive: true});
@@ -69,6 +72,44 @@ try {
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./lazy/manifest.schema.json"])), "lazy manifest schema is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./icons/manifest.json"])), "icon discovery manifest is missing from the tarball");
     assert.ok(existsSync(join(installedPackage, packedManifest.exports["./icons/manifest.schema.json"])), "icon discovery schema is missing from the tarball");
+    assert.ok(packedManifest.bin?.["component-manager-mcp"], "MCP CLI command is missing from package metadata");
+    const mcpCli = join(installedPackage, packedManifest.bin["component-manager-mcp"]);
+    assert.ok(existsSync(mcpCli), "MCP CLI is missing from the tarball");
+
+    const mcpClient = new Client({name: "component-manager-packed-smoke", version: "1.0.0"});
+    try {
+        await mcpClient.connect(new StdioClientTransport({command: process.execPath, args: [mcpCli]}));
+        const {tools} = await mcpClient.listTools();
+        const toolNames = new Set(tools.map(({name}) => name));
+        for (const name of ["search_consumer_docs", "read_consumer_doc", "search_components", "get_component", "search_icons"]) {
+            assert.ok(toolNames.has(name), `MCP tool ${name} is missing from the packed server`);
+        }
+
+        const docSearch = await mcpClient.callTool({name: "search_consumer_docs", arguments: {query: "componentInputGroup"}});
+        const docSearchText = docSearch.content.find(({type}) => type === "text")?.text ?? "[]";
+        const matchingDocs = JSON.parse(docSearchText);
+        assert.ok(matchingDocs.some(({id}) => id.includes("input-group")), "MCP docs search did not find the InputGroup consumer guide");
+        const inputGroupDoc = matchingDocs.find(({id}) => id.includes("input-group"));
+        const readDoc = await mcpClient.callTool({name: "read_consumer_doc", arguments: {id: inputGroupDoc.id}});
+        assert.match(readDoc.content.find(({type}) => type === "text")?.text ?? "", /componentInputGroup/);
+
+        const componentSearch = await mcpClient.callTool({name: "search_components", arguments: {query: "componentInputGroup"}});
+        const components = JSON.parse(componentSearch.content.find(({type}) => type === "text")?.text ?? "[]");
+        assert.ok(components.length > 0, "MCP component search did not find componentInputGroup");
+        const componentDetails = await mcpClient.callTool({name: "get_component", arguments: {component: components[0].slug}});
+        const componentDetailsText = componentDetails.content.find(({type}) => type === "text")?.text ?? "{}";
+        assert.match(componentDetailsText, /propsSchema/);
+        assert.doesNotMatch(componentDetailsText, /sourceFiles/, "MCP component details must not expose source-tree paths");
+
+        const iconSearch = await mcpClient.callTool({name: "search_icons", arguments: {query: "fileSearch"}});
+        assert.match(iconSearch.content.find(({type}) => type === "text")?.text ?? "[]", /fileSearch/);
+        const {resources} = await mcpClient.listResources();
+        assert.ok(resources.some(({uri}) => uri === "component-manager://consumer-docs/consumer.index"), "consumer guide resources are not registered");
+        const indexResource = await mcpClient.readResource({uri: "component-manager://discovery/consumer-documents"});
+        assert.match(indexResource.contents[0]?.text ?? "", /consumer\.index/);
+    } finally {
+        await mcpClient.close();
+    }
 
     mkdirSync(join(consumerRoot, "src"), {recursive: true});
     writeFileSync(join(consumerRoot, "package.json"), JSON.stringify({name: "packed-consumer-smoke", private: true, type: "module"}, null, 2));
@@ -231,7 +272,7 @@ try {
     ].join("\n"));
     run(process.execPath, [runtimeSmokeFile], consumerRoot, "packed consumer runtime smoke");
 
-    console.log(`[package-smoke] ${packageMetadata.name}@${packageMetadata.version} packed (${packResult.size} bytes); root, consumer, lazy component/icon declarations, build output, and runtime passed`);
+    console.log(`[package-smoke] ${packageMetadata.name}@${packageMetadata.version} packed (${packResult.size} bytes); root, consumer, lazy component/icon APIs, MCP stdio tools/resources, build output, and runtime passed`);
 } finally {
     const temporaryPrefix = resolve(tmpdir()) + sep;
     const absoluteTemporaryRoot = resolve(temporaryRoot);

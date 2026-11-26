@@ -2,8 +2,8 @@
   "version": 1,
   "apiVersion": 1,
   "entryPoint": "component-manager/lazy/icons",
-  "publicSubpathCount": 128,
-  "iconDefinitionCount": 139,
+  "publicSubpathCount": 130,
+  "iconDefinitionCount": 141,
   "icons": [
     {
       "slug": "arrowChevronDown",
@@ -526,6 +526,16 @@
       ]
     },
     {
+      "slug": "insideError",
+      "exportPath": "component-manager/icons/insideError",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.InsideError"
+      ]
+    },
+    {
       "slug": "loading",
       "exportPath": "component-manager/icons/loading",
       "exports": [
@@ -847,6 +857,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.ShapePlay"
+      ]
+    },
+    {
+      "slug": "site",
+      "exportPath": "component-manager/icons/site",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.Site"
       ]
     },
     {

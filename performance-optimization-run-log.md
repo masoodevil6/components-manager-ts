@@ -1620,3 +1620,34 @@
 - Browser follow-up: selection changed to `componentProgressLinear` and loaded the matching chunk, but the fixture's property area still displayed `Loading property controls...`; the final Confirm-to-render path was not verified. Stage 25 will measure and investigate that path.
 - Validation: `tests/perf/component-element-creator-registry.test.ts` passed 9/9; the ElementCreator budget subset passed 29/29; the full Consumer bundle budget passed 66/66 after the exact Table-loader matcher fix (Table deferred graph 33.1/35 KiB). Package build, Consumer production build, and lazy manifest validation (77 components / 115 paths) passed. `git diff --check` is run after these documentation updates.
 - Changed for this run: the lazy component generator/catalog, ElementCreator registry handling and regression suite, Consumer bundle-graph measurement, Consumer budget file, roadmap, release plan, and this log. Existing staged, unstaged, deleted and untracked work was preserved. Nothing was staged, committed, reset, reverted, cleaned, pushed, or connected to a database.
+
+## Run 166 — 2026-11-18
+
+- Status: Stage 25's Consumer interaction path is confirmed; Stage 26 targets the early category/branch payload.
+- Browser method: Consumer production preview, cache disabled/no-store, two warm-ups and five cold runs. The flow selected `contents` → `cards` → `componentCardViewInfo`, opened Props, confirmed, rendered one host and disposed it. Props showed the appropriate empty state; Console warnings/errors were empty.
+- Transfer evidence: initial navigation 94,415 bytes; opening Settings 33,563 bytes; selecting `contents` 61,707 bytes; selecting `cards` 12,105 bytes across 5 resources. Selecting `componentCardViewInfo` transferred 0 bytes because its implementation had already loaded before selection. Confirm completed successfully.
+- Timing limitation: interaction timing samples were not retained for this run; no timing claim is made. The observation that implementation code arrived early motivated Stage 26.
+- Repository handling: existing staged, unstaged and untracked changes were preserved. Nothing was staged, committed, reset, reverted, cleaned, or pushed.
+
+## Run 167 — 2026-11-18
+
+- Status: Stage 26's generated per-root category metadata path is implemented and accepted. For roots represented in the generated metadata index, category and branch selection no longer imports the aggregate RegistryLoader; the selected component implementation remains deferred until selection. Unsupported roots continue to use the existing fallback.
+- Implementation: `scripts/generate-lazy-components.mjs` derives root category paths and translation keys from current RegistryLoader source and emits separate `ComponentRegistryCategories{Root}.ts` files plus a small lazy index. `ComponentElementCreator` loads category metadata on demand, combines it with the component catalog, and retains the RegistryLoader fallback. Regression tests cover category equivalence and failed-load retry behavior.
+- Browser method: Consumer production preview on port 5182, cache disabled/no-store, two warm-ups and five cold runs. The flow selected `contents` → `cards` → `componentCardViewInfo`, opened Props, confirmed, rendered one host and disposed it. Every run had an empty appropriate Props state, one host and no Console warning/error.
+
+| Measurement | Median / max elapsed | Transfer / resources | Decoded bytes |
+| --- | ---: | ---: | ---: |
+| Initial navigation | DOM Ready 95.6 / 112.8 ms; Page Load 134.6 / 274.4 ms | 102,182 bytes / 25 | 453,081 |
+| Open Settings | 752.3 / 1,801.2 ms | 36,003 bytes / 13 | 124,603 |
+| Open “All” selector | 639.5 / 650.6 ms | 10,941 bytes / 4 | 36,208 |
+| Select `contents` root | 718.8 / 754.7 ms | 5,053 bytes / 2 | 42,354 |
+| Select `cards` branch | 543.4 / 546.8 ms | 0 bytes / 0 | 0 |
+| Select `componentCardViewInfo` | 649.0 / 654.9 ms | 10,619 bytes / 3 | 39,453 |
+| Open Props | 653.2 / 672.1 ms | 7,153 bytes / 3 | 24,934 |
+| Confirm | 534.7 / 542.2 ms | 0 bytes / 0 | 0 |
+
+- Result: compared with Run 166, the `contents` root transfer fell from 61,707 to 5,053 bytes (91.8% lower). The `cards` branch fell from 12,105 bytes / 5 resources to 0 / 0 (100% lower). Root plus branch before choosing a component fell from 73,812 to 5,053 bytes (93.2% lower). The chosen component then requested its own 10,619 bytes across 3 resources. The category root now requests only the generated registry catalog and its per-root category metadata; it no longer requests the aggregate RegistryLoader or the full set of category language keys.
+- Timing and initial-load limits: Run 167's initial transfer is 7,767 bytes above Run 166, and initial DOM/Page Load samples differ. These are different builds, so no initial-load or timing improvement is attributed to this change. Settings had a 1,801.2 ms maximum outlier. The conclusion is limited to the repeatable transfer deltas above.
+- Validation: `tests/perf/component-element-creator-registry.test.ts` passed 13/13; `npm run build` and the Consumer production build passed; `npm run check:lazy-manifest` passed (77 components / 115 category paths); `npm run check:consumer-bundle-budget` passed all 66 gzip ceilings; `npm run audit:components` passed all 77 isolated entries; `npm run smoke:packed-consumer` passed (2,264,236-byte package); and `git diff --check` passed. Budget comparisons were aligned to the one-decimal precision used by declared ceilings and reports; no ceiling value was raised.
+- Next: Stage 27 measures the largest remaining RegistryLoader fallback root in a no-store production browser run and only extends generated metadata if that path still transfers unrelated definitions before component selection.
+- Repository handling: existing staged, unstaged and untracked changes were preserved. Nothing was staged, committed, reset, reverted, cleaned, or pushed.

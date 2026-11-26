@@ -13,6 +13,13 @@ export type {
 } from "./application";
 export type {ConsumerEvents} from "./event";
 export type {
+    ConsumerCustomErrorDefinition,
+    ConsumerErrorEntryDefinition,
+    ConsumerErrorFamilyDefinition,
+    ConsumerErrorRegistration,
+    ConsumerErrors,
+} from "./errors";
+export type {
     ConsumerConfig,
     ConsumerConfigReadonlySetting,
     ConsumerConfigSetting,

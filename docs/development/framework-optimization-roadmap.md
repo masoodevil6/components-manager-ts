@@ -1,6 +1,6 @@
 # نقشه‌راه توسعه: بهینه‌سازی Framework، API بارگذاری تنبل و آمادگی MCP
 
-**وضعیت:** Stage 25 در Run 166 تأیید شد: مسیر category/branch، Props، Confirm و dispose در Consumer production بدون خطای Console کار کردند. انتقال اولیه 94,415 بایت بود؛ بازکردن Settings میانه‌ی 33,563 بایت، انتخاب `contents` برابر 61,707 بایت و انتخاب شاخه‌ی `cards` برابر 12,105 بایت داشت. مشاهده شد که انتخاب component پس از شاخه‌ی cards انتقالی نداشت، چون کد آن پیش‌تر رسیده بود. Stage 26 باز است تا مسیرهای دسته‌بندی از همان registry به catalog فراداده نگاشت شوند و کد کامپوننت فقط بعد از انتخاب آن بار شود.
+**وضعیت:** Stage 26 در Run 167 تکمیل شد. با metadata تولیدیِ جدا برای هر ریشه، انتخاب `contents` از 61,707 به 5,053 بایت رسید (91.8٪ کمتر) و انتخاب شاخه‌ی `cards` از 12,105 بایت به صفر رسید؛ کد کامپوننت فقط پس از انتخاب خودش درخواست شد. مسیر Confirm/render/dispose و بررسی‌های build، manifest، بودجه، audit و packed consumer پاس شدند. Stage 27 باز است تا مسیرهای باقی‌مانده‌ای که هنوز به RegistryLoader برمی‌گردند با اندازه‌گیری واقعی بررسی شوند.
 **تاریخ ثبت:** ۱۸ نوامبر ۲۰۲۶
 **سند ثبت نتایج اجرا:** [`performance-optimization-run-log.md`](../../performance-optimization-run-log.md)
 **دستورکار ادامه تا انتشار نسخه‌ی اول:** [`consumer-optimization-release-plan.md`](./consumer-optimization-release-plan.md)
@@ -429,9 +429,9 @@ Smoke script اکنون typecheck/build می‌کند و در runtime از tarba
 
 این مرحله ابتدا باید مسیر فعلی را به‌صورت قابل‌تکرار اندازه بگیرد؛ تنها اگر browser یا test شواهدی از مشکل بدهد، همان مشکل با تغییر حداقلی اصلاح شود.
 
-**نتیجه در Run 166:** با دو warm-up و پنج اجرای سرد، fixture مصرف‌کننده در حالت no-store آزمایش شد. انتخاب `contents` و `contents/cards`، انتخاب `componentCardViewInfo`، بازکردن Props، Confirm، render شدن یک host و dispose با موفقیت انجام شدند؛ بخش Props پیام خالی مناسب نشان داد و خطای Console ثبت نشد. جزئیات زمان و transfer در run log است. مسیر شاخه‌ی cards در حال حاضر 5 منبع / 12,105 بایت می‌آورد، و انتخاب component بعدی 0 بایت است؛ این مشاهده مبنای مرحله‌ی ۲۶ است.
+**نتیجه در Run 166:** با دو warm-up و پنج اجرای سرد، fixture مصرف‌کننده در حالت no-store آزمایش شد. انتخاب `contents` و `contents/cards`، انتخاب `componentCardViewInfo`، بازکردن Props، Confirm، render شدن یک host و dispose با موفقیت انجام شدند؛ بخش Props پیام خالی مناسب نشان داد و خطای Console ثبت نشد. transfer ثبت‌شده برای شاخه‌ی cards برابر 5 منبع / 12,105 بایت بود و انتخاب component انتقالی نداشت، چون پیاده‌سازی زودتر رسیده بود. زمان‌های تعامل این اجرا ثبت نشده‌اند.
 
-### مرحله‌ی ۲۶: فهرست دسته‌بندی metadata-only و بارگیری پس از انتخاب — باز
+### مرحله‌ی ۲۶: فهرست دسته‌بندی metadata-only و بارگیری پس از انتخاب — تکمیل در Run 167
 
 **هدف:** هزینه‌ی انتخاب category و branch را از import تعریف‌ها و پیاده‌سازی کامپوننت‌ها جدا کن. مسیرهای `categoryKey` باید از RegistryLoader و category Definitionهای موجود به‌صورت تولیدی استخراج شوند؛ mapping دستی برای componentها اضافه نشود. ComponentElementCreator باید گزینه‌های دسته‌بندی را از metadata نشان دهد و loader هر کامپوننت را تا انتخاب همان کامپوننت به تعویق بیندازد.
 
@@ -444,6 +444,22 @@ Smoke script اکنون typecheck/build می‌کند و در runtime از tarba
 5. package build، Consumer production build، lazy manifest، consumer bundle budget، audit اجزای مجزا، packed-consumer smoke و `git diff --check` پاس شوند. سقف‌ها بدون شواهد تغییر نکنند.
 
 **محدوده:** فقط گراف تنظیمات ComponentElementCreator و metadata generator؛ API عمومی sync/lazy و رفتار ساخت و render component تغییر نمی‌کند. اگر مسیر دسته‌ای از اطلاعات تولیدی قابل استخراج نباشد، اجرای آن به loader فعلی برمی‌گردد و مورد در run log ثبت می‌شود.
+
+**نتیجه در Run 167:** generator برای ریشه‌های قابل استخراج، فایل metadata جداگانه می‌سازد و index سبک آن‌ها را lazy بار می‌کند. در Consumer production و no-store، ریشه‌ی `contents` به 2 منبع / 5,053 بایت رسید؛ در مقایسه با Run 166 این 91.8٪ کمتر است. شاخه‌ی `cards` هیچ منبع تازه‌ای نخواست (از 5 / 12,105 بایت به صفر) و انتخاب `componentCardViewInfo` بعداً 3 منبع / 10,619 بایت درخواست کرد. Confirm و render و dispose موفق بودند و Console warning/error نداشت. کاهش انتقال ریشه و شاخه ادعا می‌شود؛ initial transfer و زمان تعامل بین buildهای مختلف مقایسه‌پذیر نیستند و برای آن‌ها ادعای بهبود نداریم.
+
+**اعتبارسنجی:** تست focused برابر 13/13، package build، Consumer production build، lazy manifest با 77 کامپوننت / 115 مسیر، بودجه‌ی Consumer برابر 66/66، audit برابر 77/77، packed-consumer smoke و `git diff --check` پاس شدند. مقایسه‌گر بودجه به دقت یک رقم اعشار هم‌راستا شد؛ هیچ سقفی افزایش داده نشد.
+
+### مرحله‌ی ۲۷: بررسی مسیرهای باقی‌مانده‌ی RegistryLoader — باز
+
+**هدف:** پیش از گسترش بیشتر کد metadata، مشخص کن کدام ریشه‌ها یا شاخه‌های `ComponentElementCreator` هنوز به fallback مبتنی بر RegistryLoader می‌رسند و آیا آن مسیر واقعاً بایت یا منابع غیرضروری را پیش از انتخاب کامپوننت بار می‌کند.
+
+**معیارهای پذیرش:**
+
+1. مسیرهای پشتیبانی‌شده با metadata و مسیرهای fallback از کد و تست‌ها فهرست شوند؛ mapping دستی برای componentها اضافه نشود.
+2. بزرگ‌ترین fallback قابل دسترس در Consumer production با no-store، دو warm-up و پنج اجرای سرد اندازه‌گیری شود؛ درخواست‌های root، branch و component جدا باشند.
+3. فقط اگر شواهد نشان دهد تعریف‌ها/پیاده‌سازی‌های نامرتبط پیش از انتخاب بار می‌شوند، metadata generation به‌صورت عمومی گسترش یابد؛ در غیر این صورت نتیجه‌ی اندازه‌گیری و تصمیم عدم تغییر کد ثبت شود.
+4. فیلتر category، شاخه‌های تو در تو، allow-list و انتخاب/رندر component در تست‌های focused بدون regression بمانند.
+5. در صورت تغییر کد، package و Consumer build، lazy manifest، بودجه، audit، packed-consumer smoke و `git diff --check` دوباره پاس شوند.
 
 ## بررسی‌ها و دستورهای پایه
 

@@ -54,6 +54,20 @@ import {Schemas    as ButtonSchemas}           from "./componentButton/Schemas";
 import {Methods    as ButtonMethods}           from "./componentButton/Methods";
 import {Examples   as ButtonExamples}          from "./componentButton/examples";
 // --------------------------------
+import {Component as ComponentButtonRoundClass} from "./componentButtonRound";
+import {Definition as ButtonRoundDefinition} from "./componentButtonRound/Definition";
+import {Props as ButtonRoundProps} from "./componentButtonRound/Props";
+import {Schemas as ButtonRoundSchemas} from "./componentButtonRound/Schemas";
+import {Methods as ButtonRoundMethods} from "./componentButtonRound/Methods";
+import {Examples as ButtonRoundExamples} from "./componentButtonRound/examples";
+// --------------------------------
+import {Component as ComponentTitleMagnificClass} from "./componentTitleMagnific";
+import {Definition as TitleMagnificDefinition} from "./componentTitleMagnific/Definition";
+import {Props as TitleMagnificProps} from "./componentTitleMagnific/Props";
+import {Schemas as TitleMagnificSchemas} from "./componentTitleMagnific/Schemas";
+import {Methods as TitleMagnificMethods} from "./componentTitleMagnific/Methods";
+import {Examples as TitleMagnificExamples} from "./componentTitleMagnific/examples";
+// --------------------------------
 import {Component as ComponentStructureClass}      from "./componentStructure";
 import {Definition as StructureDefinition}        from "./componentStructure/Definition";
 import {Props      as StructureProps}             from "./componentStructure/Props";
@@ -444,6 +458,25 @@ CoreComponents.ComponentManager.register({
     methods:     ButtonMethods,
     examples:    ButtonExamples,
     constructor: ComponentButtonClass as any,
+});
+
+// Register ComponentButtonRound in Component Manager
+CoreComponents.ComponentManager.register({
+    definition: ButtonRoundDefinition,
+    props: ButtonRoundProps,
+    schemas: ButtonRoundSchemas,
+    methods: ButtonRoundMethods,
+    examples: ButtonRoundExamples,
+    constructor: ComponentButtonRoundClass as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: TitleMagnificDefinition,
+    props: TitleMagnificProps,
+    schemas: TitleMagnificSchemas,
+    methods: TitleMagnificMethods,
+    examples: TitleMagnificExamples,
+    constructor: ComponentTitleMagnificClass as any,
 });
 
 
@@ -1069,6 +1102,8 @@ CoreComponents.ComponentManager.register({
 export * as ComponentStructure   from "./componentStructure";
 export * as ComponentIcon        from "./componentIcon";
 export * as ComponentButton      from "./componentButton";
+export * as ComponentButtonRound from "./componentButtonRound";
+export * as ComponentTitleMagnific from "./componentTitleMagnific";
 export * as ComponentMessages    from "./componentMessages";
 export * as ComponentBorder      from "./componentBorder";
 export * as ComponentLabel       from "./componentLabel";

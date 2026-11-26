@@ -48,6 +48,10 @@ export const Keys = {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
         },
+        insideError: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
         debug: {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
@@ -139,6 +143,10 @@ export const Keys = {
             description: CreateTranslationKey() ,
         },
         eventWorkflow: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        site: {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
         },

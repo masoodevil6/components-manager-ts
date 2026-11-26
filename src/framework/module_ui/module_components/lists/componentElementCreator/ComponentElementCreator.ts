@@ -36,7 +36,7 @@ import {Schemas} from "./Schemas";
 import type {SchemasType as ElementCreatorSchemasType} from "./Schemas";
 import {Definition} from "./Definition";
 import {createElementCreatorStep} from "./Step";
-import type {ComponentRegistryCatalogEntry} from "./ComponentRegistryMetadata";
+import type {ComponentRegistryCatalogEntry, ComponentRegistryCategoryEntry} from "./ComponentRegistryMetadata";
 import {
     CSS_STYLE_PROPERTIES,
     CSS_STYLE_PROPERTY_SET,
@@ -988,6 +988,12 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         );
     }
 
+    private loadSettingsCategoryMetadata(rootKey: string): Promise<readonly ComponentRegistryCategoryEntry[] | null> {
+        return import("./ComponentRegistryCategories").then(({loadComponentRegistryCategories}) =>
+            loadComponentRegistryCategories(rootKey),
+        );
+    }
+
     private loadUiCategoryRoot(categoryKey: string): Promise<UiCategoryDefinitionModule> {
         const load = UI_CATEGORY_LOADERS[categoryKey];
         if (!load) return Promise.reject(new Error(`Unknown UI component category: ${categoryKey}`));
@@ -1026,7 +1032,18 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         if (inFlight) return inFlight;
 
         const generation = this._SETTINGS_REGISTRY_GENERATION;
-        const pending = this.loadUiCategoryRoot(rootKey).then(async (module) => {
+        const pending = this.loadSettingsCategoryMetadata(rootKey).then(async (categoryMetadata) => {
+            if (this._DISPOSED || generation !== this._SETTINGS_REGISTRY_GENERATION || !this._SETTINGS_MODE) return;
+
+            if (categoryMetadata) {
+                const catalogEntries = await this.loadSettingsComponentCatalog();
+                if (this._DISPOSED || generation !== this._SETTINGS_REGISTRY_GENERATION || !this._SETTINGS_MODE) return;
+                this.appendSettingsCategoryMetadata(rootKey, categoryMetadata);
+                this.appendSettingsCategoryCatalogEntries(rootKey, catalogEntries, true);
+                return;
+            }
+
+            const module = await this.loadUiCategoryRoot(rootKey);
             if (this._DISPOSED || generation !== this._SETTINGS_REGISTRY_GENERATION || !this._SETTINGS_MODE) return;
 
             const rootDefinition = module.Definition;
@@ -1064,14 +1081,32 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         return pending;
     }
 
-    private appendSettingsCategoryCatalogEntries(categoryKey: string, catalogEntries: ComponentRegistryCatalogEntry[]): void {
+    private appendSettingsCategoryMetadata(rootKey: string, categoryMetadata: readonly ComponentRegistryCategoryEntry[]): void {
+        const seen = new Set(this._SETTINGS_CATEGORIES.map((category) => category.key));
+        for (const category of categoryMetadata) {
+            if (category.key !== rootKey && !category.key.startsWith(`${rootKey}/`)) continue;
+            this._SETTINGS_LOADED_CATEGORY_ROOTS.add(category.key);
+            if (category.key === rootKey || seen.has(category.key)) continue;
+            const fallback = category.key.split("/").at(-1) ?? category.key;
+            this._SETTINGS_CATEGORIES.push({key: category.key, name: this.resolveSettingsLabel(category.name, fallback)});
+            seen.add(category.key);
+        }
+        this._SETTINGS_LOADED_CATEGORY_ROOTS.add(rootKey);
+    }
+
+    private appendSettingsCategoryCatalogEntries(
+        categoryKey: string,
+        catalogEntries: readonly ComponentRegistryCatalogEntry[],
+        includeDescendants = false,
+    ): void {
         const seen = new Set(this._SETTINGS_REGISTERED_COMPONENTS.map((entry) => entry.key));
         for (const entry of catalogEntries) {
-            if (entry.categoryPath !== categoryKey) continue;
-            const key = `${categoryKey}::${entry.componentId}`;
+            const entryCategoryKey = entry.categoryPath;
+            if (entryCategoryKey !== categoryKey && !(includeDescendants && entryCategoryKey.startsWith(`${categoryKey}/`))) continue;
+            const key = `${entryCategoryKey}::${entry.componentId}`;
             if (seen.has(key)) continue;
             seen.add(key);
-            this._SETTINGS_REGISTERED_COMPONENTS.push({...entry, key, categoryKey});
+            this._SETTINGS_REGISTERED_COMPONENTS.push({...entry, key, categoryKey: entryCategoryKey});
         }
     }
 

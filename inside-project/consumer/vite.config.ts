@@ -31,6 +31,7 @@ export default defineConfig({
     base: productionPreview ? manifest.productionPreviewBase : manifest.previewBase,
     resolve: {alias: [
         ...iconAliases,
+        {find: /^component-manager\/consumer$/, replacement: resolve(libraryRoot, "dist/package/consumer.mjs")},
         {find: /^component-manager\/styles\.css$/, replacement: resolve(libraryRoot, "dist/package/component-manager.css")},
         {find: /^component-manager\/bootstrap\.css$/, replacement: resolve(libraryRoot, "dist/package/bootstrap.css")},
         {find: /^component-manager\/lazy$/, replacement: resolve(libraryRoot, "dist/package/lazy/index.mjs")},

@@ -332,6 +332,48 @@ function collectImportedComponents(file, object, categoryPath, categoryBySlug) {
     }
 }
 
+const registryCategoryMetadataByRoot = new Map();
+
+function collectRegistryCategoryMetadata(file, object, rootId, parentPath = []) {
+    if (!object || !ts.isObjectLiteralExpression(object)) return;
+    const source = getTypeScriptSource(file);
+    const id = getStringProperty(object, "id", source);
+    if (!id) return;
+
+    const path = [...parentPath, id].join("/");
+    const nameProperty = getObjectProperty(object, "name");
+    const nameInitializer = nameProperty && ts.isPropertyAssignment(nameProperty)
+        ? unwrapExpression(nameProperty.initializer)
+        : null;
+    let nameExpression = JSON.stringify(id);
+    if (nameInitializer && ts.isPropertyAccessExpression(nameInitializer)) {
+        const expression = nameInitializer.getText(source);
+        if (expression.startsWith("Keys.category.components.")) {
+            nameExpression = expression.replace(/^Keys\./, "CategoryKeys.");
+        }
+    } else if (nameInitializer && ts.isStringLiteral(nameInitializer)) {
+        nameExpression = JSON.stringify(nameInitializer.text);
+    }
+
+    let categories = registryCategoryMetadataByRoot.get(rootId);
+    if (!categories) {
+        categories = new Map();
+        registryCategoryMetadataByRoot.set(rootId, categories);
+    }
+    categories.set(path, {key: path, nameExpression});
+
+    const childrenProperty = getObjectProperty(object, "children");
+    if (!childrenProperty || !ts.isPropertyAssignment(childrenProperty)) return;
+    const children = unwrapExpression(childrenProperty.initializer);
+    if (!children || !ts.isArrayLiteralExpression(children)) return;
+    for (const child of children.elements) {
+        const childObject = unwrapExpression(child);
+        if (childObject && ts.isObjectLiteralExpression(childObject)) {
+            collectRegistryCategoryMetadata(file, childObject, rootId, [...parentPath, id]);
+        }
+    }
+}
+
 function addRegistryLoaderCategoryOverrides(categoryBySlug) {
     const uiCategoryDirectory = dirname(categoryRootFile);
     for (const file of collectFiles(uiCategoryDirectory).filter((candidate) => candidate.endsWith("RegistryLoader.ts"))) {
@@ -340,6 +382,8 @@ function addRegistryLoaderCategoryOverrides(categoryBySlug) {
         const rootId = getStringProperty(root, "id", source);
         const groups = getVariableObject(source, "GROUP_LOADERS");
         if (!rootId || !groups) continue;
+
+        collectRegistryCategoryMetadata(file, root, rootId);
 
         for (const property of groups.properties) {
             if (!ts.isPropertyAssignment(property) || !(ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) continue;
@@ -352,6 +396,7 @@ function addRegistryLoaderCategoryOverrides(categoryBySlug) {
             const definition = getVariableObject(groupSource, "Definition");
             const groupId = getStringProperty(definition, "id", groupSource) ?? groupName;
             collectImportedComponents(groupFile, definition, `${rootId}/${groupId}`, categoryBySlug);
+            collectRegistryCategoryMetadata(groupFile, definition, rootId, [rootId]);
         }
     }
 }
@@ -737,6 +782,10 @@ const componentRegistryMetadataFile = join(
     root,
     "src/framework/module_ui/module_components/lists/componentElementCreator/ComponentRegistryMetadata.ts",
 );
+const componentRegistryCategoryIndexFile = join(
+    root,
+    "src/framework/module_ui/module_components/lists/componentElementCreator/ComponentRegistryCategories.ts",
+);
 const componentRegistryLoaderRows = lazyComponents.map((entry) => {
     const componentImport = relativeImport(componentRegistryCatalogFile, entry.classFile);
     const definitionImport = relativeImport(componentRegistryCatalogFile, entry.definitionFile);
@@ -767,6 +816,55 @@ const componentRegistryMetadataRows = [...componentRegistryLeavesById.values()].
     const key = `__all__::${path.join("/")}::${componentId}`;
     return `    Object.freeze({key: ${JSON.stringify(key)}, categoryKey: "__all__", categoryPath: ${JSON.stringify(categoryPath)}, name: ${JSON.stringify(name)}, componentId: ${JSON.stringify(componentId)}, component: createLazyComponentReference(${JSON.stringify(componentId)}, ${JSON.stringify(name)}, ${JSON.stringify(version)}, ${JSON.stringify(entry.slug)}), loadComponent: () => import(${JSON.stringify(relativeImport(componentRegistryMetadataFile, componentRegistryCatalogFile))}).then(({loadCatalogComponent}) => loadCatalogComponent(${JSON.stringify(entry.slug)}))}),`;
 });
+const componentRegistryCategoryFiles = new Map();
+for (const [rootId, categories] of registryCategoryMetadataByRoot) {
+    const categoryFile = join(
+        dirname(componentRegistryMetadataFile),
+        `ComponentRegistryCategories${rootId.charAt(0).toUpperCase()}${rootId.slice(1)}.ts`,
+    );
+    const keyFile = join(
+        root,
+        "src/framework/module_ui/module_categories/languages/keys/components",
+        `${rootId}.ts`,
+    );
+    if (!existsSync(keyFile)) {
+        throw new Error(`Could not resolve translation keys for generated category metadata root ${rootId} (${keyFile}).`);
+    }
+    const categoryTypeImport = relativeImport(categoryFile, componentRegistryMetadataFile);
+    const categoryRows = [...categories.values()].map(({key, nameExpression}) =>
+        `    Object.freeze({key: ${JSON.stringify(key)}, name: ${nameExpression}}),`,
+    );
+    const categorySource = [
+        `/** Generated category metadata for ${rootId}; edit the RegistryLoader and category keys to change it. */`,
+        `import {Keys as CategoryKeys} from ${JSON.stringify(relativeImport(categoryFile, keyFile))};`,
+        `import type {ComponentRegistryCategoryEntry} from ${JSON.stringify(categoryTypeImport)};`,
+        "",
+        "export const CATEGORY_METADATA: readonly ComponentRegistryCategoryEntry[] = Object.freeze([",
+        ...categoryRows,
+        "]);",
+        "",
+    ].join("\n");
+    writeFileSync(categoryFile, categorySource);
+    componentRegistryCategoryFiles.set(rootId, categoryFile);
+}
+const componentRegistryCategoryLoaderRows = [...componentRegistryCategoryFiles].map(([rootId, categoryFile]) =>
+    `    ${JSON.stringify(rootId)}: () => import(${JSON.stringify(relativeImport(componentRegistryCategoryIndexFile, categoryFile))}).then(({CATEGORY_METADATA}) => CATEGORY_METADATA),`,
+);
+const componentRegistryCategoryIndexSource = [
+    "/** Generated lazy category metadata loaders for ComponentElementCreator. */",
+    `import type {ComponentRegistryCategoryEntry} from ${JSON.stringify(relativeImport(componentRegistryCategoryIndexFile, componentRegistryMetadataFile))};`,
+    "",
+    "const categoryLoaders: Record<string, () => Promise<readonly ComponentRegistryCategoryEntry[]>> = {",
+    ...componentRegistryCategoryLoaderRows,
+    "};",
+    "",
+    "export function loadComponentRegistryCategories(rootKey: string): Promise<readonly ComponentRegistryCategoryEntry[] | null> {",
+    "    const loader = categoryLoaders[rootKey];",
+    "    return loader ? loader() : Promise.resolve(null);",
+    "}",
+    "",
+].join("\n");
+writeFileSync(componentRegistryCategoryIndexFile, componentRegistryCategoryIndexSource);
 const componentRegistryCatalogSource = [
     "/** Generated on-demand component loaders for ComponentElementCreator; edit the component registry to change the available set. */",
     `import {MtCreateComponentFactory} from ${JSON.stringify(relativeImport(componentRegistryCatalogFile, join(root, "src/framework/module_ui/module_categories/basic/methods/MtCreateComponentFactory.ts")))};`,
@@ -799,6 +897,7 @@ writeFileSync(componentRegistryCatalogFile, componentRegistryCatalogSource);
 const componentRegistryMetadataSource = [
     "/** Generated metadata-only catalog for ComponentElementCreator; edit the public UI category exports to change its entries. */",
     "export type ComponentRegistryCatalogEntry = Readonly<{key: string; categoryKey: string; categoryPath: string; name: string; componentId: string; component: Function; loadComponent: () => Promise<Function>}>;",
+    "export type ComponentRegistryCategoryEntry = Readonly<{key: string; name: unknown}>;",
     "",
     "function createLazyComponentReference(id: string, name: string, version: string | null, slug: string): Function {",
     "    const reference = (() => { throw new Error(`Component ${id} must be loaded before it can be created.`); }) as Function & {info?: unknown; loadComponent?: () => Promise<Function>};",
