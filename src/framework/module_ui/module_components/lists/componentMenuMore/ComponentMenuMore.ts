@@ -1,5 +1,6 @@
 import * as CoreComponents from "@/core_components";
 import * as CoreConfig from "@/core_configs";
+import * as CoreEvent from "@/core_event";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
 import * as UtilConst from "@/util_consts";
@@ -16,7 +17,7 @@ import {Definition as ArrowChevronDownIcon} from "../../../module_icons/src/arro
 import {Definition as ArrowChevronLeftIcon} from "../../../module_icons/src/arrowChevronLeft/Definition";
 import {Definition as ArrowChevronRightIcon} from "../../../module_icons/src/arrowChevronRight/Definition";
 import type {IconDefinition} from "../../../module_icons/basic/interface";
-import {MenuMoreDirection, MenuMoreOrientation, Props, type MenuMoreEntry, type MenuMoreGroup, type MenuMoreItem, type PropsType, type PropsConfigType} from "./Props";
+import {MenuMoreDirection, MenuMoreOrientation, Props, type MenuMoreCustomContent, type MenuMoreCustomEntry, type MenuMoreEntry, type MenuMoreGroup, type MenuMoreItem, type PropsType, type PropsConfigType} from "./Props";
 import {Schemas, type SchemasType} from "./Schemas";
 import {Methods, type MethodsType, type MethodsConfigType} from "./Methods";
 
@@ -34,6 +35,8 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
     private _FLOAT_MENU_LEVELS = new Map<ComponentFloatMenuType, number>();
     private _HOVER_FLOAT_MENUS: ComponentFloatMenuType[] = [];
     private _BUTTONS: ComponentButton[] = [];
+    private _CUSTOM_CONTENT_COMPONENTS = new Set<{dispose: () => void}>();
+    private _CUSTOM_WORKFLOW_SLOTS = new Set<string>();
     private _HOVER_HIDE_TIMEOUT: ReturnType<typeof setTimeout> | null = null;
     private _ITEM_HOVER_TIMEOUTS = new Set<ReturnType<typeof setTimeout>>();
     private _SUBMENU_RUNTIME: MenuMoreSubmenuRuntime | null = null;
@@ -153,11 +156,14 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
 
         const rootContent = CoreObservable.App.computed((list: MenuMoreItem[], _submenuRuntimeVersion: number) => {
             this.disposeTreeChildren();
-            return CoreReactive.App.section({
-                attrs: {role: "menubar"},
-                stylesBind: layoutStyles as any,
-                children: this.renderMenuEntries(list ?? [], 1, {orientation, fullWidth, direction: resolvedDirection, rtl}),
-            });
+            return CoreEvent.withDispatcher(
+                CoreEvent.getDispatcherFor(this.getComponentWorkflow()),
+                () => CoreReactive.App.section({
+                    attrs: {role: "menubar"},
+                    stylesBind: layoutStyles as any,
+                    children: this.renderMenuEntries(list ?? [], 1, {orientation, fullWidth, direction: resolvedDirection, rtl}),
+                }),
+            );
         }, [items, this._SUBMENU_RUNTIME_READY], this.getScope());
 
         this._ROOT_BORDER = new ComponentBorder({
@@ -222,19 +228,23 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
 
     private ensureSubmenuRuntime(): void {
         if (this._SUBMENU_RUNTIME || this._SUBMENU_RUNTIME_PROMISE || this._DISPOSED) return;
-        this._SUBMENU_RUNTIME_PROMISE = import("./SubmenuRuntime")
-            .then((runtime) => {
+        this._SUBMENU_RUNTIME_PROMISE = import("./SubmenuRuntime");
+        void this._SUBMENU_RUNTIME_PROMISE.then(
+            (runtime) => {
                 this._SUBMENU_RUNTIME_PROMISE = null;
-                if (this._DISPOSED) return runtime;
+                if (this._DISPOSED) return;
                 this._SUBMENU_RUNTIME = runtime;
-                this._SUBMENU_RUNTIME_READY.set(this._SUBMENU_RUNTIME_READY.get() + 1);
-                return runtime;
-            })
-            .catch((error) => {
+                try {
+                    this._SUBMENU_RUNTIME_READY.set(this._SUBMENU_RUNTIME_READY.get() + 1);
+                } catch (error) {
+                    console.error("ComponentMenuMore loaded submenu support but could not render the submenu", error);
+                }
+            },
+            (error) => {
                 this._SUBMENU_RUNTIME_PROMISE = null;
                 console.error("ComponentMenuMore could not load submenu support", error);
-                return null;
-            });
+            },
+        );
     }
 
     private renderTreeItem(
@@ -245,14 +255,14 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
     ): CoreReactive.App {
         if (!item) return CoreReactive.App.section({});
         if (this.isMenuGroup(item)) return this.renderGroup(item, level, layout, isLastGroup);
-        if (item.separator) {
+        if ("separator" in item && item.separator) {
             const separatorStyles = CoreObservable.App.computed((orientation: MenuMoreOrientation) => orientation === MenuMoreOrientation.HORIZONTAL
                 ? {width: "1px", alignSelf: "stretch", marginInline: "var(--marginSmall)", backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_2)}
                 : {height: "1px", marginBlock: "var(--marginSmall)", backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_2)}, [layout.orientation], this.getScope());
             return CoreReactive.App.part("div", {attrs: {role: "separator"}, stylesBind: separatorStyles as any});
         }
 
-        const hasChildren = !!item.children?.length;
+        const hasChildren = this.isCustomSubmenu(item) || !!("children" in item && item.children?.length);
         // renderOption owns the ComponentFloatMenu wrapper for items with children.
         // Wrapping it again here produced two float menus for each submenu level.
         return this.renderOption(item, level, hasChildren, layout);
@@ -315,13 +325,50 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         return "type" in entry && entry.type === "group";
     }
 
+    private isCustomSubmenu(entry: MenuMoreItem | MenuMoreCustomEntry): entry is MenuMoreCustomEntry {
+        return "type" in entry && entry.type === "custom";
+    }
+
+    private normalizeCustomContent(content: MenuMoreCustomContent, id: string): any {
+        if (content == null || content === false) return null;
+        if (Array.isArray(content)) return content.map((item) => this.normalizeCustomContent(item, id));
+        if (typeof content === "string" || typeof content === "number") {
+            return CoreReactive.App.span({props: {textContent: String(content)}});
+        }
+        if (content instanceof CoreReactive.App) return content;
+        if (typeof HTMLElement !== "undefined" && content instanceof HTMLElement) return content;
+        if (typeof SVGElement !== "undefined" && content instanceof SVGElement) return content;
+
+        const component = content as {
+            getComponentWorkflow?: () => unknown;
+            getReactiveElement?: () => CoreReactive.App;
+            getElement?: () => HTMLElement | SVGElement;
+            dispose?: () => void;
+        };
+        if (typeof component.getComponentWorkflow === "function" && typeof component.getReactiveElement === "function") {
+            const slotName = `custom:${id}`;
+            this._CUSTOM_WORKFLOW_SLOTS.add(slotName);
+            return this.renderWorkflowSlot(component, slotName);
+        }
+        if (typeof component.getReactiveElement === "function") {
+            if (typeof component.dispose === "function") this._CUSTOM_CONTENT_COMPONENTS.add(component as {dispose: () => void});
+            return component.getReactiveElement();
+        }
+        if (typeof component.getElement === "function") {
+            if (typeof component.dispose === "function") this._CUSTOM_CONTENT_COMPONENTS.add(component as {dispose: () => void});
+            return component.getElement();
+        }
+        return null;
+    }
+
     private renderOption(
-        item: MenuMoreItem,
+        item: MenuMoreItem | MenuMoreCustomEntry,
         level: number,
         hasChildren: boolean,
         layout: {orientation: CoreObservable.App<MenuMoreOrientation>; fullWidth: CoreObservable.App<boolean>; direction: CoreObservable.App<MenuMoreDirection>; rtl: CoreObservable.App<boolean>},
     ): CoreReactive.App {
         let itemFloatMenu: ComponentFloatMenuType | null = null;
+        const customEntry = this.isCustomSubmenu(item) ? item : null;
         const sizeName = CoreConfig.Settings.SizeName.observable();
         const verticalItemLayout = CoreObservable.App.computed(
             (orientation: MenuMoreOrientation) => level > 1 || orientation === MenuMoreOrientation.VERTICAL,
@@ -414,7 +461,7 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
                     if (!itemFloatMenu && item.openOn === "click") this._PENDING_OPEN_SUBMENU_ID = item.id;
                     return;
                 }
-                this.executeMethod("SELECT_ITEM", event, {ITEM: item});
+                if (!this.isCustomSubmenu(item)) this.executeMethod("SELECT_ITEM", event, {ITEM: item});
                 this._FLOAT_MENUS.forEach((menu) => menu.setShow(false));
             },
         } as any);
@@ -508,13 +555,28 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
             ],
         });
         if (!hasChildren) return trigger;
+        if (!this._SUBMENU_RUNTIME) {
+            this.ensureSubmenuRuntime();
+            return trigger;
+        }
 
         const bodyStyles = CoreObservable.App.computed((isRtl: boolean) => ({
             display: "flex",
             flexDirection: "column",
-            minWidth: "10rem",
+            minWidth: customEntry ? "0" : "10rem",
+            ...(customEntry ? {
+                width: customEntry.width,
+                height: customEntry.height,
+                maxWidth: "calc(100vw - 1rem)",
+                maxHeight: "calc(100vh - 1rem)",
+                overflow: customEntry.scrollMode === "menu" ? "auto" : "visible",
+                boxSizing: "border-box",
+            } : {}),
             direction: isRtl ? "rtl" : "ltr",
         }), [layout.rtl], this.getScope());
+        const bodyChildren = customEntry
+            ? [this.normalizeCustomContent(customEntry.render({id: customEntry.id, close: () => itemFloatMenu?.setShow(false)}), customEntry.id)]
+            : this.renderMenuEntries((item as MenuMoreItem).children!, level + 1, layout);
         const body = CoreReactive.App.section({
             attrs: {role: "menu"},
             stylesBind: bodyStyles as any,
@@ -529,7 +591,7 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
                 },
                 mouseleave: () => scheduleItemHoverReset(),
             },
-            children: this.renderMenuEntries(item.children!, level + 1, layout),
+            children: bodyChildren,
         });
         const floatDirection = CoreObservable.App.computed((orientation: MenuMoreOrientation, direction: MenuMoreDirection, isRtl: boolean) => {
             if (level === 1 && orientation === MenuMoreOrientation.HORIZONTAL) return "bottom";
@@ -569,11 +631,6 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
             ? {display: "inline-block", width: "auto", height: MENU_ITEM_HEIGHT}
             : {display: "block", width: "100%", height: MENU_ITEM_HEIGHT},
         [horizontalRootItem, layout.fullWidth], this.getScope());
-        if (!this._SUBMENU_RUNTIME) {
-            this.ensureSubmenuRuntime();
-            return trigger;
-        }
-
         const floatMenu = new this._SUBMENU_RUNTIME.ComponentFloatMenu({
             classList: ["position-relative", "d-inline-block"],
             styles: floatComponentStyles as any,
@@ -588,12 +645,13 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
             prop_floatArrowWidth: 0,
             prop_floatDistance: 0,
             prop_floatWidth: "max-content",
-            prop_floatMinWidth: "10rem",
+            prop_floatMinWidth: customEntry?.width ?? "10rem",
             prop_floatUsePortal: true,
             ...this.getFloatMenuBorderConfig(),
             prop_floatStyles: floatStyles,
             prop_floatShowControlWithSelf: openOnClick,
         } as any);
+        if (customEntry) floatMenu.setPortalContentScrollable(customEntry.scrollMode === "menu");
         itemFloatMenu = floatMenu;
         this._FLOAT_MENUS.push(floatMenu);
         this._FLOAT_MENU_LEVELS.set(floatMenu, level);
@@ -722,6 +780,10 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         this.clearHoverHideTimeout();
         this._ITEM_HOVER_TIMEOUTS.forEach((timeout) => clearTimeout(timeout));
         this._ITEM_HOVER_TIMEOUTS.clear();
+        this._CUSTOM_WORKFLOW_SLOTS.forEach((slotName) => this.clearWorkflowChildSlot(slotName));
+        this._CUSTOM_WORKFLOW_SLOTS.clear();
+        this._CUSTOM_CONTENT_COMPONENTS.forEach((component) => component.dispose());
+        this._CUSTOM_CONTENT_COMPONENTS.clear();
         this._FLOAT_MENUS.forEach((menu) => menu.dispose());
         this._FLOAT_MENU_LEVELS.clear();
         this._BUTTONS.forEach((button) => button.dispose());

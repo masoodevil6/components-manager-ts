@@ -4,7 +4,8 @@ export {
     Json ,
     Attrs ,
     Replace,
-    Fetch
+    Fetch,
+    Data
 } from "./methods";
 export * as Render from "./render";
 export type {Interface_ComponentRender, ComponentRenderSelectOption, ComponentRenderSelectValue} from "./render";

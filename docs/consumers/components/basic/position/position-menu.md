@@ -40,6 +40,16 @@ const menu = await Framework.UI.Category.UI.Basic.Position.PositionMenu.load({
 document.querySelector<HTMLElement>("#app")!.append(menu.getElement());
 ```
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CLICK_OPEN` | بازکردن منو | پس از کلیک برای باز یا بسته‌کردن منو فراخوانی می‌شود. | `componentArgs.IS_OPEN (وضعیت بازبودن)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `CLICK_ACCEPT` | تأیید انتخاب | پس از تأیید انتخاب فراخوانی می‌شود. | `componentArgs.BODY (محتوای بدنه)` | `boolean`؛ `true` منو را می‌بندد، در غیر این صورت باز می‌ماند. |
+| `CLICK_REJECT` | رد انتخاب | پس از رد انتخاب فراخوانی می‌شود. | `componentArgs.BODY (محتوای بدنه)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## رویدادها و Propها
 
 | رویداد | اطلاعات callback |
@@ -54,7 +64,12 @@ document.querySelector<HTMLElement>("#app")!.append(menu.getElement());
 | `prop_menuIsOpen` | `boolean` | `false` | وضعیت اولیهٔ منو. |
 | `prop_menuBodyWidth`, `prop_menuBodyHeight` | `string \| null` | `null` | ابعاد body. |
 | `prop_menuBorderWidth` | اندازه یا `number` | `S` | ضخامت قاب. |
-| `prop_menuBackgroundColor`, `prop_menuBorderColor` | `string \| null` | `null` | رنگ‌های منو. |
+| `prop_menuBackgroundColor` | `string \| null` | `ColorMain.PRIMARY / ColorGrade.GRADE_1` | رنگ پس‌زمینهٔ پنل اصلی منو. |
+| `prop_menuBackgroundColor_body` | `string \| null` | `ColorMain.SHAN / ColorGrade.GRADE_1` | رنگ پس‌زمینهٔ محتوای بدنه که با `ComponentBorder` نمایش داده می‌شود. |
+| `prop_menuBorderColor` | `string \| null` | `null` | رنگ حاشیهٔ پنل اصلی منو. |
+| `prop_menuBorderColor_body` | `string \| null` | `null` | رنگ حاشیهٔ قاب محتوای بدنه. |
+| `prop_menuBorderWidth_body` | اندازه، `number` یا `null` | `S` | ضخامت حاشیهٔ بدنه؛ عدد بر حسب پیکسل است و `null` یا صفر حاشیه را حذف می‌کند. |
+| `prop_menuBorderRadiusTopLeft_body`, `prop_menuBorderRadiusBottomLeft_body`, `prop_menuBorderRadiusTopRight_body`, `prop_menuBorderRadiusBottomRight_body` | اندازه، `number` یا `null` | `null` | شعاع هر گوشه به‌صورت جداگانه؛ اندازه از گزینه‌های سیستم، عدد بر حسب پیکسل و `null` برابر اندازهٔ جاری config است. |
 | `prop_menuBtnAcceptHas`, `prop_menuBtnRejectHas` | `boolean` | `true` | نمایش دکمه‌های accept/reject. |
 | `prop_menuBtnAcceptTitle`, `prop_menuBtnRejectTitle` | `string \| null` | `null` | عنوان دکمه‌ها. |
 | `prop_menuBtnAcceptIcon`, `prop_menuBtnRejectIcon` | آیکون یا `null` | `null` | آیکون دکمه‌ها. |
@@ -88,3 +103,18 @@ document.querySelector<HTMLElement>("#app")!.append(menu.getElement());
 ## منابع
 
 - [Lazy framework](../../../README.md#lazy-loading) · [Component discovery](../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |

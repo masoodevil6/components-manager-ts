@@ -104,6 +104,13 @@ export class ComponentInput extends ComponentInputBase<ReturnType<typeof createI
             display: "flex",
             flexDirection: "row",
             alignItems: "stretch",
+            height: UtilStyle.Css_SizeCalc(
+                UtilStyle.Css_Padding(sizeName) as any,
+                UtilConst.Operation.ADD,
+                UtilStyle.Css_Height(sizeName) as any,
+                UtilConst.Operation.ADD,
+                UtilStyle.Css_Padding(sizeName) as any,
+            ),
             backgroundColor: bg,
             borderRadius: UtilStyle.Css_BorderRadius(sizeName),
         }), [background, sizeName], this.getScope());
@@ -218,10 +225,10 @@ export class ComponentInput extends ComponentInputBase<ReturnType<typeof createI
             prop_inputBorderRadius: borderRadius as any,
             prop_inputType: type as any,
             prop_inputPlaceholder: placeholder as any,
-            prop_inputBorderTopLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && !isRtl) && !(withButton && !!isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
-            prop_inputBorderBottomLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && !isRtl) && !(withButton && !!isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
-            prop_inputBorderTopRightRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && !!isRtl) && !(withButton && !isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
-            prop_inputBorderBottomRightRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && !!isRtl) && !(withButton && !isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
+            prop_inputBorderTopLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && !isRtl) && !(withButton && isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
+            prop_inputBorderBottomLeftRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && !isRtl) && !(withButton && isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
+            prop_inputBorderTopRightRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && isRtl) && !(withButton && !isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
+            prop_inputBorderBottomRightRadiusHas: CoreObservable.App.computed((isRtl: boolean, withIcon: boolean, withButton: boolean) => !(withIcon && isRtl) && !(withButton && !isRtl), [rtl, hasIcon, hasButton], this.getScope()) as any,
             styles: CoreObservable.App.computed((width) => ({width, flex: "0 0 auto", minWidth: "0"}), [inputWidth], this.getScope()) as any,
             prop_structureStyles: {width: "100%", minWidth: "0"},
         } as any, {

@@ -291,6 +291,8 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const prop_valueType          = data?.["prop_valueType"]          ?? bind.prop_valueType;
         const prop_valueRow           = data?.["prop_valueRow"]           ?? bind.prop_valueRow;
         const prop_valueCol           = data?.["prop_valueCol"]           ?? bind.prop_valueCol;
+        const prop_valueCol_backgroundColor = data?.["prop_valueCol_backgroundColor"] ?? bind.prop_valueCol_backgroundColor;
+        const prop_valueCol_textColor = data?.["prop_valueCol_textColor"] ?? bind.prop_valueCol_textColor;
         const prop_tableItemBodyClass = data?.["prop_tableItemBodyClass"] ?? bind.prop_tableItemBodyClass;
         const prop_tableItemBodyStyles = data?.["prop_tableItemBodyStyles"] ?? bind.prop_tableItemBodyStyles;
         const prop_tableItemBodyHoverStyles = data?.["prop_tableItemBodyHoverStyles"] ?? bind.prop_tableItemBodyHoverStyles;
@@ -302,7 +304,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const directionRtl            = CoreConfig.Settings.DirectionRtl.observable();
 
         const bodyRows = CoreObservable.App.computed(
-            (order, header, tableData, valueType, valueRow, valueCol, itemBodyClass, itemBodyStyles, itemBodyHoverStyles, hasColNumber, rowOptions, rowOptionsColor, rowOptionsItemColor, size, isRtl) => {
+            (order, header, tableData, valueType, valueRow, valueCol, valueColBackgroundColor, valueColTextColor, itemBodyClass, itemBodyStyles, itemBodyHoverStyles, hasColNumber, rowOptions, rowOptionsColor, rowOptionsItemColor, size, isRtl) => {
                 if (!header || !Array.isArray(header)) return [];
                 const orderedHeader = this.fn_getOrderedHeader(order, header);
                 if (!tableData || !Array.isArray(tableData)) return [];
@@ -346,15 +348,19 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                                 className: ["p-0", "text-center"],
                                 children: [
                                     CoreReactive.App.span({
-                                        className: ["p-0", "text-center", ...(itemBodyClass || []), isColSelected ? "selected_table_col" : ""],
+                                        className: ["p-0", "text-center", "cursor-pointer", ...(itemBodyClass || []), isColSelected ? "selected_table_col" : ""],
                                         stylesBind: CoreObservable.App.computed(
-                                            (baseStyles: Record<string, string>, hoverStyles: Record<string, string>, isHovered: boolean) => ({
+                                            (baseStyles: Record<string, string>, hoverStyles: Record<string, string>, isHovered: boolean, selectedBackgroundColor: string, selectedTextColor: string, selectedSize: UtilConst.Sizes) => ({
                                                 display: "block",
                                                 width: "100%",
+                                                cursor: "pointer",
                                                 ...(baseStyles ?? {}),
                                                 ...(isHovered ? (hoverStyles ?? {}) : {}),
+                                                ...(isColSelected && selectedBackgroundColor ? {backgroundColor: selectedBackgroundColor} : {}),
+                                                ...(isColSelected && selectedTextColor ? {color: selectedTextColor} : {}),
+                                                ...(isColSelected ? {borderRadius: UtilStyle.Css_BorderRadius(selectedSize)} : {}),
                                             }),
-                                            [itemBodyStyles, itemBodyHoverStyles, isRowHovered],
+                                            [itemBodyStyles, itemBodyHoverStyles, isRowHovered, valueColBackgroundColor, valueColTextColor, prop_size],
                                             this.getScope(),
                                         ) as any,
                                         on: {
@@ -384,7 +390,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                 }
                 return rows;
             },
-            [prop_order, prop_header, prop_data, prop_valueType, prop_valueRow, prop_valueCol, prop_tableItemBodyClass, prop_tableItemBodyStyles, prop_tableItemBodyHoverStyles, prop_hasColNumber, prop_rowOptions, prop_rowOptionsColor, prop_rowOptionsItemColor, prop_size, directionRtl],
+            [prop_order, prop_header, prop_data, prop_valueType, prop_valueRow, prop_valueCol, prop_valueCol_backgroundColor, prop_valueCol_textColor, prop_tableItemBodyClass, prop_tableItemBodyStyles, prop_tableItemBodyHoverStyles, prop_hasColNumber, prop_rowOptions, prop_rowOptionsColor, prop_rowOptionsItemColor, prop_size, directionRtl],
             this.getScope(),
         );
 

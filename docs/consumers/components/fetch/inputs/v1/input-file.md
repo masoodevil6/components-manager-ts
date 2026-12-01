@@ -31,6 +31,15 @@ document.querySelector<HTMLElement>("#app")!.append(fileInput.getElement());
 
 `prop_maxSize` بر حسب ۱۰۰۰ بایت (KB ده‌دهی) سنجیده می‌شود؛ مقدار `10240` حدود 10 MB را نشان می‌دهد. `prop_accept` از الگوی HTML `accept` مانند `.pdf,image/*` پیروی می‌کند.
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CHANGE_FILES` | تغییر فایل‌ها | پس از انتخاب یا تغییر فایل‌های ورودی فراخوانی می‌شود. | `dataArgs.FILES (فایل‌ها)`<br>`dataArgs.VALID_FILES`<br>`dataArgs.INVALID_FILES` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `DELETE_FILE` | حذف فایل | پس از حذف فایل انتخاب‌شده فراخوانی می‌شود. | `dataArgs.FILE_NAME` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Propهای اصلی
 
 | Prop | نوع | پیش‌فرض | کاربرد |
@@ -72,3 +81,35 @@ document.querySelector<HTMLElement>("#app")!.append(fileInput.getElement());
 ## منابع
 
 - [Lazy framework](../../../../README.md#lazy-loading) · [Component discovery](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_title` | عنوان اعتبارسنجی | string \| null | عنوانی که در پیام‌های اعتبارسنجی استفاده می‌شود |
+| `prop_textValidateSize` | File size validation text | string | Message shown when a file is too large |
+| `prop_textValidateAccept` | File type validation text | string | Message shown for an unsupported file type |
+| `prop_borderColor` | Drop zone border color | string \| null | Default drop zone border color |
+| `prop_borderColorHover` | Drop zone hover color | string \| null | Drop zone border color while dragging files |
+| `prop_textColor` | Drop zone text color | string \| null | Color of the drop zone hint |
+| `prop_deleteBody` | Delete confirmation message | string | Message shown before deleting a file |
+| `prop_deleteBtnCancel` | Cancel button text | string | Text on the cancel button |
+| `prop_deleteBtnAccept` | Delete button text | string | Text on the delete button |
+| `prop_backgroundColor_itemFile` | Accepted file background | string \| null | Background of accepted file rows |
+| `prop_backgroundColor_itemFile_invalid` | Rejected file background | string \| null | Background of rejected file rows |
+| `prop_color_itemFile` | File text color | string \| null | Text color of accepted file rows |
+| `prop_color_itemFile_icons` | File action icon color | string \| null | Color of file action icons |
+| `prop_hasRules` | اعتبارسنجی | boolean | اعتبارسنجی ورودی را فعال می‌کند |
+| `prop_isAbsoluteRule` | اعتبارسنجی شناور | boolean | پیام‌های اعتبارسنجی را به‌صورت شناور نمایش می‌دهد |
+| `prop_listRules` | قواعد اعتبارسنجی | ValidatorRule[] | فهرست قواعد اعتبارسنجی ورودی |
+| `prop_msgRules` | پیام‌های اعتبارسنجی | Record<string, string> \| null | پیام‌های سفارشی قواعد اعتبارسنجی |

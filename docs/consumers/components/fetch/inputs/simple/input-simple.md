@@ -67,6 +67,16 @@ void mountEmailInput();
 
 ورودی ساده مقدار خالی را هنگام تغییر به `null` تبدیل می‌کند. برای استایل خود input از `prop_inputClass` و `prop_inputStyles` استفاده کنید؛ `classList` و `styles` به wrapper کامپوننت مربوط‌اند.
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `INPUT_CHANGE` | تغییر ورودی | هنگام تغییر مقدار ورودی فراخوانی می‌شود. | `componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `INPUT_FOCUS` | تمرکز ورودی | هنگامی که ورودی تمرکز می‌گیرد فراخوانی می‌شود. | `componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `INPUT_BLUR` | خروج از ورودی | هنگامی که ورودی تمرکز را از دست می‌دهد فراخوانی می‌شود. | `componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## رویدادها
 
 | Method | زمان اجرا | `componentArgs` |
@@ -100,10 +110,10 @@ void mountEmailInput();
 | `prop_inputBorderColorFocus` | `string \| null` | `null` | رنگ border هنگام focus؛ null از رنگ پیش‌فرض focus استفاده می‌کند. |
 | `prop_inputBorderWidth` | `UtilConst.Sizes` | `Medium` | اندازهٔ استاندارد ضخامت border. |
 | `prop_inputBorderRadius` | `UtilConst.Sizes \| null` | `Medium` | اندازهٔ استاندارد گوشه‌ها؛ null گوشه‌ها را حذف می‌کند. |
-| `prop_inputBorderTopLeftRadiusHas` | `boolean` | `true` | نمایش شعاع گوشهٔ بالا-چپ. |
-| `prop_inputBorderTopRightRadiusHas` | `boolean` | `true` | نمایش شعاع گوشهٔ بالا-راست. |
-| `prop_inputBorderBottomLeftRadiusHas` | `boolean` | `true` | نمایش شعاع گوشهٔ پایین-چپ. |
-| `prop_inputBorderBottomRightRadiusHas` | `boolean` | `true` | نمایش شعاع گوشهٔ پایین-راست. |
+| `prop_inputBorderTopLeftRadiusHas` | `boolean \| null` | `true` | نمایش گردی گوشهٔ بالا-چپ؛ در حالت پیش‌فرض گرد است. |
+| `prop_inputBorderTopRightRadiusHas` | `boolean \| null` | `true` | نمایش گردی گوشهٔ بالا-راست؛ در حالت پیش‌فرض گرد است. |
+| `prop_inputBorderBottomLeftRadiusHas` | `boolean \| null` | `true` | نمایش گردی گوشهٔ پایین-چپ؛ در حالت پیش‌فرض گرد است. |
+| `prop_inputBorderBottomRightRadiusHas` | `boolean \| null` | `true` | نمایش گردی گوشهٔ پایین-راست؛ در حالت پیش‌فرض گرد است. |
 | `prop_inputBorderTopHas` | `boolean` | `true` | نمایش border بالا. |
 | `prop_inputBorderRightHas` | `boolean` | `true` | نمایش border راست. |
 | `prop_inputBorderBottomHas` | `boolean` | `true` | نمایش border پایین. |
@@ -153,3 +163,16 @@ void mountInputSimpleDefault();
 
 - [راهنمای lazy framework](../../../../README.md#lazy-loading)
 - [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |

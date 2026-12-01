@@ -420,6 +420,7 @@ import {Methods    as MouseScrollerMethods}           from "./componentMouseScro
 import {Examples   as MouseScrollerExamples}          from "./componentMouseScroller/examples";
 import * as Workflow from "./componentWorkflow";
 import * as InputAcl from "./componentInputAcl";
+import * as InputDate from "./componentInputDate";
 import * as CardViewInfo from "./componentCardViewInfo";
 import * as CardRowInfo from "./componentCardRowInfo";
 import * as CardViewClicable from "./componentCardViewClicable";
@@ -907,6 +908,15 @@ CoreComponents.ComponentManager.register({
 });
 
 CoreComponents.ComponentManager.register({
+    definition: InputDate.Definition,
+    props: InputDate.Props,
+    schemas: InputDate.Schemas,
+    methods: InputDate.Methods,
+    examples: InputDate.Examples,
+    constructor: InputDate.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
     definition:  InputColorDefinition,
     props:       InputColorProps,
     schemas:     InputColorSchemas,
@@ -1153,6 +1163,7 @@ export * as ComponentDraggableOrdersY from "./componentDraggableOrdersY";
 export * as ComponentListSelectedScroller from "./componentListSelectedScroller";
 export * as ComponentInputListSelector from "./componentInputListSelector";
 export * as ComponentInputAcl from "./componentInputAcl";
+export * as ComponentInputDate from "./componentInputDate";
 export * as ComponentLoading       from "./componentLoading";
 export * as ComponentSidebar       from "./componentSidebar";
 export * as ComponentMouseScroller from "./componentMouseScroller";

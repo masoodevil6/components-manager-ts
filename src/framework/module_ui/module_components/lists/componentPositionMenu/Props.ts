@@ -2,6 +2,7 @@ import * as CoreComponents from "@/core_components";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import {Keys} from "../../../module_categories/languages/keys/components/positionMenu";
 import * as UtilConst        from "@/util_consts";
+import * as UtilStyle        from "@/util_styles";
 import type {
     ExtractPropsType,
     ExtractPropsConfigType,
@@ -20,9 +21,16 @@ export const Props = {
 
     prop_menuBackgroundColor: Define_ComponentProp<string | null>({
         prop:         "prop_menuBackgroundColor",
-        default:      null,
+        default:      UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
         name:         Keys.category.components.positionMenu.props.menuBackgroundColor.name,
         description:  Keys.category.components.positionMenu.props.menuBackgroundColor.description,
+    }),
+
+    prop_menuBackgroundColor_body: Define_ComponentProp<string | null>({
+        prop:         "prop_menuBackgroundColor_body",
+        default:      UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
+        name:         Keys.category.components.positionMenu.props.menuBackgroundColor_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBackgroundColor_body.description,
     }),
 
     prop_menuBorderColor: Define_ComponentProp<string | null>({
@@ -30,6 +38,48 @@ export const Props = {
         default:      null,
         name:         Keys.category.components.positionMenu.props.menuBorderColor.name,
         description:  Keys.category.components.positionMenu.props.menuBorderColor.description,
+    }),
+
+    prop_menuBorderColor_body: Define_ComponentProp<string | null>({
+        prop:         "prop_menuBorderColor_body",
+        default:      null,
+        name:         Keys.category.components.positionMenu.props.menuBorderColor_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBorderColor_body.description,
+    }),
+
+    prop_menuBorderWidth_body: Define_ComponentProp<UtilConst.Sizes | number | null>({
+        prop:         "prop_menuBorderWidth_body",
+        default:      UtilConst.Sizes.S,
+        name:         Keys.category.components.positionMenu.props.menuBorderWidth_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBorderWidth_body.description,
+    }),
+
+    prop_menuBorderRadiusTopLeft_body: Define_ComponentProp<UtilConst.Sizes | number | null>({
+        prop:         "prop_menuBorderRadiusTopLeft_body",
+        default:      null,
+        name:         Keys.category.components.positionMenu.props.menuBorderRadiusTopLeft_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBorderRadiusTopLeft_body.description,
+    }),
+
+    prop_menuBorderRadiusBottomLeft_body: Define_ComponentProp<UtilConst.Sizes | number | null>({
+        prop:         "prop_menuBorderRadiusBottomLeft_body",
+        default:      null,
+        name:         Keys.category.components.positionMenu.props.menuBorderRadiusBottomLeft_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBorderRadiusBottomLeft_body.description,
+    }),
+
+    prop_menuBorderRadiusTopRight_body: Define_ComponentProp<UtilConst.Sizes | number | null>({
+        prop:         "prop_menuBorderRadiusTopRight_body",
+        default:      null,
+        name:         Keys.category.components.positionMenu.props.menuBorderRadiusTopRight_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBorderRadiusTopRight_body.description,
+    }),
+
+    prop_menuBorderRadiusBottomRight_body: Define_ComponentProp<UtilConst.Sizes | number | null>({
+        prop:         "prop_menuBorderRadiusBottomRight_body",
+        default:      null,
+        name:         Keys.category.components.positionMenu.props.menuBorderRadiusBottomRight_body.name,
+        description:  Keys.category.components.positionMenu.props.menuBorderRadiusBottomRight_body.description,
     }),
 
     /// --- Menu Content ---

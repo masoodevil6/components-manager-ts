@@ -6,7 +6,14 @@ export const Keys = {category: {components: {positionMenu: {
 
                 props: {
                     menuBackgroundColor:  { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBackgroundColor_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     menuBorderColor:      { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBorderColor_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBorderWidth_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBorderRadiusTopLeft_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBorderRadiusBottomLeft_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBorderRadiusTopRight_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    menuBorderRadiusBottomRight_body: { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     menuSelector:         { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     menuBody:             { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     menuBodyWidth:        { name: CreateTranslationKey() , description: CreateTranslationKey() },

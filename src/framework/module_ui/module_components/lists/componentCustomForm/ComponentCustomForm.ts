@@ -1120,7 +1120,7 @@ export class ComponentCustomForm extends ComponentCustomFormBase<ReturnType<type
     private getFormOptions(): CustomFormFormOptions {
         const source = this.readValue<CustomFormFormOptions>(this.get("prop_customFormFormOptions")) ?? {};
         const allowed = [
-            "prop_url", "prop_data", "prop_controller", "prop_showErrorStepper", "prop_runFetch",
+            "prop_url", "prop_fetchHeaders", "prop_data", "prop_controller", "prop_showErrorStepper", "prop_runFetch",
             "prop_btnSubmit", "prop_btnSubmitBackground", "prop_btnSubmitBackgroundHover", "prop_btnSubmitColor",
             "prop_formClass", "prop_formStyles", "prop_formsMinHeight", "prop_btnformClass", "prop_btnformStyles",
         ] as const;

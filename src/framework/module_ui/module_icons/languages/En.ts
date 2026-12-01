@@ -91,6 +91,22 @@ export const En =
             "Cross mark icon used to show a false or rejected status."
         ],
         [
+            Keys.icons.checked.name,
+            "Checked"
+        ],
+        [
+            Keys.icons.checked.description,
+            "Checkbox icon showing that an option is selected."
+        ],
+        [
+            Keys.icons.unchecked.name,
+            "Unchecked"
+        ],
+        [
+            Keys.icons.unchecked.description,
+            "Checkbox icon showing that an option is not selected."
+        ],
+        [
             Keys.icons.statusError.name,
             "Error"
         ],
@@ -796,6 +812,58 @@ export const En =
             "Icon for hamburger menu and navigation"
         ],
         [
+            Keys.icons.menuHamburger.name,
+            "Hamburger Menu"
+        ],
+        [
+            Keys.icons.menuHamburger.description,
+            "Three horizontal lines used to open or identify a navigation menu"
+        ],
+        [
+            Keys.icons.menuSidebar.name,
+            "Sidebar Menu"
+        ],
+        [
+            Keys.icons.menuSidebar.description,
+            "A compact sidebar panel with three stacked menu lines"
+        ],
+        [
+            Keys.icons.menuFloat.name,
+            "Floating Menu"
+        ],
+        [
+            Keys.icons.menuFloat.description,
+            "Four evenly spaced squares arranged in a two-by-two grid"
+        ],
+        [
+            Keys.icons.menuNested.name,
+            "Nested Menu"
+        ],
+        [
+            Keys.icons.menuNested.description,
+            "A parent menu item with indented child items"
+        ],
+        [
+            Keys.icons.menuLanguage.name,
+            "Language Selector"
+        ],
+        [
+            Keys.icons.menuLanguage.description,
+            "A globe with multilingual glyphs for choosing the interface language"
+        ],
+        [Keys.icons.languagePersian.name, "Persian"],
+        [Keys.icons.languagePersian.description, "Persian language code FA drawn as SVG vector strokes"],
+        [Keys.icons.languageEnglish.name, "English"],
+        [Keys.icons.languageEnglish.description, "English language code EN drawn as SVG vector strokes"],
+        [Keys.icons.languageArabic.name, "Arabic"],
+        [Keys.icons.languageArabic.description, "Arabic language code AR drawn as SVG vector strokes"],
+        [Keys.icons.languageSpanish.name, "Spanish"],
+        [Keys.icons.languageSpanish.description, "Spanish language code ES drawn as SVG vector strokes"],
+        [Keys.icons.languageFrench.name, "French"],
+        [Keys.icons.languageFrench.description, "French language code FR drawn as SVG vector strokes"],
+        [Keys.icons.languageChinese.name, "Chinese"],
+        [Keys.icons.languageChinese.description, "Chinese language code ZH drawn as SVG vector strokes"],
+        [
             Keys.icons.fileSetting.name,
             "Settings"
         ],
@@ -1002,6 +1070,14 @@ export const En =
             "Icon for locked open state"
         ],
         [
+            Keys.icons.inputAcl.name,
+            "ACL Selector"
+        ],
+        [
+            Keys.icons.inputAcl.description,
+            "A searchable access-list selector icon"
+        ],
+        [
             Keys.icons.paymentWallet1.name,
             "Wallet 1"
         ],
@@ -1063,4 +1139,70 @@ export const En =
         [Keys.icons.eventWorkflow.description, "Connected nodes representing an event workflow"],
         [Keys.icons.site.name, "Site"],
         [Keys.icons.site.description, "A globe with a web page symbol representing a site or module"],
+        [Keys.icons.panelDatabaseModuleGroup.name, "Database Module Group"],
+        [Keys.icons.panelDatabaseModuleGroup.description, "A database cylinder for the database module group."],
+        [Keys.icons.panelUserModuleGroup.name, "User Module Group"],
+        [Keys.icons.panelUserModuleGroup.description, "A group of user silhouettes for user-related modules."],
+        [Keys.icons.panelSettingModuleGroup.name, "Settings Module Group"],
+        [Keys.icons.panelSettingModuleGroup.description, "A gear and center hub representing application settings."],
+        [Keys.icons.panelDebugModuleGroup.name, "Debug Module Group"],
+        [Keys.icons.panelDebugModuleGroup.description, "A bug symbol for debugging and diagnostics tools."],
+        [Keys.icons.panelProjectModuleGroup.name, "Project Module Group"],
+        [Keys.icons.panelProjectModuleGroup.description, "A three-dimensional project cube."],
+        [Keys.icons.panelHierarchyModuleGroup.name, "Hierarchy Module Group"],
+        [Keys.icons.panelHierarchyModuleGroup.description, "Connected parent and child nodes for hierarchical data."],
+        [Keys.icons.panelCategoryModuleGroup.name, "Category Module Group"],
+        [Keys.icons.panelCategoryModuleGroup.description, "A four-tile grid for category collections."],
+        [Keys.icons.panelFileManagerModuleGroup.name, "File Manager Module Group"],
+        [Keys.icons.panelFileManagerModuleGroup.description, "A clipboard and document representing file management."],
+        [Keys.icons.panelMusicModuleGroup.name, "Music Module Group"],
+        [Keys.icons.panelMusicModuleGroup.description, "A musical note for music-related modules."],
+        [Keys.icons.panelSiteModuleGroup.name, "Site Module Group"],
+        [Keys.icons.panelSiteModuleGroup.description, "A globe paired with a small web page for site modules."],
+        [Keys.icons.panelSitesModuleGroup.name, "Sites Module Group"],
+        [Keys.icons.panelSitesModuleGroup.description, "A globe with two location points representing a collection of sites."],
+        [Keys.icons.panelSeoGroup.name, "SEO Module Group"],
+        [Keys.icons.panelSeoGroup.description, "A search lens and rising chart for site optimization."],
+        [Keys.icons.panelDocumentModuleGroup.name, "Document Module Group"],
+        [Keys.icons.panelDocumentModuleGroup.description, "An open book representing documentation and reference material."],
+        [Keys.icons.panelTableDiagram.name, "Table Diagram"],
+        [Keys.icons.panelTableDiagram.description, "Database tables connected by relationship lines."],
+        [Keys.icons.panelDatabaseCreate.name, "Create Database"],
+        [Keys.icons.panelDatabaseCreate.description, "A database cylinder with an add mark."],
+        [Keys.icons.panelUsers.name, "Users"],
+        [Keys.icons.panelUsers.description, "Several user silhouettes for the users module."],
+        [Keys.icons.panelUserPosts.name, "User Posts"],
+        [Keys.icons.panelUserPosts.description, "A profile card with post lines."],
+        [Keys.icons.panelUserLogins.name, "User Logins"],
+        [Keys.icons.panelUserLogins.description, "An archive tray with a sign-in arrow for login records."],
+        [Keys.icons.panelSettingLogin.name, "Login and Authentication"],
+        [Keys.icons.panelSettingLogin.description, "A user silhouette protected by a lock."],
+        [Keys.icons.panelSettingStructure.name, "Structure Settings"],
+        [Keys.icons.panelSettingStructure.description, "A structured briefcase with an organized internal layout."],
+        [Keys.icons.panelSettingLanguage.name, "Language Settings"],
+        [Keys.icons.panelSettingLanguage.description, "A globe with latitude and longitude lines for language settings."],
+        [Keys.icons.panelDebugLog.name, "Error Log"],
+        [Keys.icons.panelDebugLog.description, "A log document with diagnostic lines and an alert marker."],
+        [Keys.icons.panelProjects.name, "Projects"],
+        [Keys.icons.panelProjects.description, "A microchip with connected pins representing projects."],
+        [Keys.icons.panelProjectManagers.name, "Project Managers"],
+        [Keys.icons.panelProjectManagers.description, "A project building paired with a manager silhouette."],
+        [Keys.icons.panelHierarchies.name, "Hierarchies"],
+        [Keys.icons.panelHierarchies.description, "A branching tree of parent and child nodes."],
+        [Keys.icons.panelCategories.name, "Categories"],
+        [Keys.icons.panelCategories.description, "A set of three dimensional blocks for category groups."],
+        [Keys.icons.panelFileManager.name, "File Manager"],
+        [Keys.icons.panelFileManager.description, "A folder with a document for file management."],
+        [Keys.icons.panelMusicSinger.name, "Singers"],
+        [Keys.icons.panelMusicSinger.description, "A singer silhouette beside a microphone."],
+        [Keys.icons.panelMusicMusic.name, "Music"],
+        [Keys.icons.panelMusicMusic.description, "Two connected musical notes for the music library."],
+        [Keys.icons.panelSitesModule.name, "Sites Module"],
+        [Keys.icons.panelSitesModule.description, "A globe with multiple site markers for the sites module."],
+        [Keys.icons.panelSeoSiteMapModule.name, "Site Map"],
+        [Keys.icons.panelSeoSiteMapModule.description, "A branching site map showing page relationships."],
+        [Keys.icons.panelSeoSiteSeoModule.name, "Site SEO"],
+        [Keys.icons.panelSeoSiteSeoModule.description, "A globe, search lens, and rising trend for site SEO."],
+        [Keys.icons.panelDocumentSiteUrlModule.name, "Site URLs"],
+        [Keys.icons.panelDocumentSiteUrlModule.description, "A document and linked address symbol for site URLs."],
     ]);

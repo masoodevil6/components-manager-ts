@@ -2,6 +2,7 @@ import * as CoreLanguage                   from "@/core_languages"
 import * as UiIcons                        from "@/ui_icons"
 // ------------------------------
 import {Definition as BooleanDefinition}   from "./boolean";
+import {Definition as StatusIconDefinition} from "./statusIcon";
 import {Definition as VisitDefinition}     from "./visit";
 import {Definition as LightDefinition}     from "./light";
 import {Definition as PinDefinition}       from "./pin";
@@ -21,6 +22,7 @@ export const Definition : TCategoryIconDefinition = {
     icons:           [StatusTheme],
     children:        [
         BooleanDefinition ,
+        StatusIconDefinition,
         VisitDefinition ,
         LightDefinition,
         PinDefinition ,

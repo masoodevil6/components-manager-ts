@@ -66,6 +66,10 @@ export interface CheckBoxControlOptions {
     borderIconBackgroundSelected: ObservableValue;
     borderIconBackgroundUnSelected: ObservableValue;
     borderIconBackgroundDisable: ObservableValue;
+    borderTopLeftRadiusHas: ObservableValue;
+    borderTopRightRadiusHas: ObservableValue;
+    borderBottomLeftRadiusHas: ObservableValue;
+    borderBottomRightRadiusHas: ObservableValue;
     icon: ObservableValue;
     iconClass: ObservableValue;
     iconStyles: ObservableValue;
@@ -93,10 +97,11 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         (value: any, disabled: boolean, selected: any, unselected: any, disabledColor: any) => disabled ? disabledColor : (value ? selected : unselected),
         [options.value, options.isDisable, options.borderIconBackgroundSelected, options.borderIconBackgroundUnSelected, options.borderIconBackgroundDisable], scope,
     );
-    const borderStyles = CoreObservable.App.computed((base: Record<string, any>, width: any, radius: any) => {
+    const borderStyles = CoreObservable.App.computed((base: Record<string, any>, width: any, radius: any, topLeftRadiusHas: boolean, topRightRadiusHas: boolean, bottomLeftRadiusHas: boolean, bottomRightRadiusHas: boolean) => {
         const toCss = (value: any, convert: (size: any) => any) => typeof value === "number" ? UtilStyle.Css_SizeUnit(value, UtilConst.Units.PEXEL) : convert(value);
         const borderWidth = toCss(width, UtilStyle.Css_BorderWidth);
         const borderRadius = toCss(radius, UtilStyle.Css_BorderRadius);
+        const radiusFor = (hasRadius: boolean) => UtilStyle.Style_Important(hasRadius ? borderRadius : UtilStyle.Css_SizeUnit(0, UtilConst.Units.PEXEL));
         return {
             ...(base ?? {}),
             width: UtilStyle.Css_SizeUnit(100, UtilConst.Units.PERCENT),
@@ -107,12 +112,12 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
             "border-right-width": UtilStyle.Style_Important(borderWidth),
             "border-bottom-width": UtilStyle.Style_Important(borderWidth),
             "border-left-width": UtilStyle.Style_Important(borderWidth),
-            "border-top-left-radius": UtilStyle.Style_Important(borderRadius),
-            "border-top-right-radius": UtilStyle.Style_Important(borderRadius),
-            "border-bottom-left-radius": UtilStyle.Style_Important(borderRadius),
-            "border-bottom-right-radius": UtilStyle.Style_Important(borderRadius),
+            "border-top-left-radius": radiusFor(topLeftRadiusHas),
+            "border-top-right-radius": radiusFor(topRightRadiusHas),
+            "border-bottom-left-radius": radiusFor(bottomLeftRadiusHas),
+            "border-bottom-right-radius": radiusFor(bottomRightRadiusHas),
         };
-    }, [options.borderIconStyles, options.borderIconWidth, options.borderIconRadius], scope);
+    }, [options.borderIconStyles, options.borderIconWidth, options.borderIconRadius, options.borderTopLeftRadiusHas, options.borderTopRightRadiusHas, options.borderBottomLeftRadiusHas, options.borderBottomRightRadiusHas], scope);
 
     const iconInstance = CoreObservable.App.computed((value: any, icon: any) => {
         if (!value) return null;
@@ -199,6 +204,10 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         prop_content: position.getReactiveElement(),
         prop_borderClass: options.borderIconClass,
         prop_borderStyles: borderStyles,
+        prop_borderTopLeftRadiusHas: options.borderTopLeftRadiusHas,
+        prop_borderTopRightRadiusHas: options.borderTopRightRadiusHas,
+        prop_borderBottomLeftRadiusHas: options.borderBottomLeftRadiusHas,
+        prop_borderBottomRightRadiusHas: options.borderBottomRightRadiusHas,
         prop_borderOpacity: options.borderIconOpacity,
         prop_borderColor: borderColor,
         prop_contentBackgroundColor: backgroundColor,

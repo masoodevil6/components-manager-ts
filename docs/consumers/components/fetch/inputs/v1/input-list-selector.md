@@ -64,6 +64,18 @@ async function mountColumnSelector() {
 void mountColumnSelector();
 ```
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CLICK_ICON` | کلیک آیکون | پس از کلیک روی آیکون عملیاتی فراخوانی می‌شود. | — | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `CLICK_ACCEPT` | تأیید انتخاب | پس از تأیید انتخاب فراخوانی می‌شود. | `componentArgs.COLUMNS (ستون‌ها)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `CLICK_REJECT` | رد انتخاب | پس از رد انتخاب فراخوانی می‌شود. | — | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `CALLBACK_COL_SELECTOR` | تأیید انتخاب ستون‌ها | پس از تأیید انتخاب ستون‌ها، نتیجهٔ انتخاب را اعلام می‌کند. | `componentArgs.ORDER`<br>`componentArgs.IS_COMPLETE` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `DELETE_SELECTED_ITEM` | حذف آیتم انتخاب‌شده | پس از حذف مورد انتخاب‌شده فراخوانی می‌شود. | `componentArgs.LIST`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Callbackها
 
 | Method | زمان اجرا | اطلاعات callback |
@@ -170,3 +182,24 @@ void mountIconOnlySelector();
 - [Lazy framework](../../../../README.md#lazy-loading)
 - [Lazy icons](../../../../README.md#lazy-loading)
 - [Component discovery برای MCP](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_inputBackgroundColor` | رنگ پس‌زمینه ورودی | string \| null | رنگ پس‌زمینه بخش اصلی انتخاب‌گر |
+| `prop_menuBackgroundColor` | رنگ پس‌زمینه منو | string \| null | رنگ پس‌زمینه منوی شناور |
+| `prop_menuBorderColor` | رنگ حاشیه منو | string \| null | رنگ حاشیه منوی شناور |
+| `prop_labelTooltipDescription` | متن توضیحات | string \| null | محتوای tooltip؛ مقدار null آن را مخفی می‌کند |
+| `prop_backgroundColorIcon` | رنگ پس‌زمینه آیکون | string \| null | رنگ پس‌زمینه آیکون انتخاب‌گر |
+| `prop_colorIcon` | رنگ آیکون | string \| null | رنگ آیکون انتخاب‌گر |

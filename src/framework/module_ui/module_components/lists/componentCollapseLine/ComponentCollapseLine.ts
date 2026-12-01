@@ -158,15 +158,18 @@ export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<
         const color = data?.["prop_lineBackground"] ?? bind.prop_lineBackground;
         const thickness = data?.["prop_collapseLineThickness"] ?? bind.prop_collapseLineThickness;
         const isCenter = data?.["prop_isCenter"] ?? bind.prop_isCenter;
+        const sizeName = CoreConfig.Settings.SizeName.observable();
         const lineStyles = CoreObservable.App.computed(
-            (lineColor: string | null, lineThickness: string | number, centered: boolean) => ({
+            (lineColor: string | null, lineThickness: string | number, centered: boolean, currentSizeName: any) => ({
                 display: "block",
                 flex: centered || !isLineStart ? "1 1 auto" : "0 0 0",
                 minWidth: "0",
-                height: typeof lineThickness === "number" ? `${lineThickness}px` : lineThickness,
+                height: isLineStart
+                    ? typeof lineThickness === "number" ? `${lineThickness}px` : lineThickness
+                    : UtilStyle.Css_BorderWidth(currentSizeName),
                 backgroundColor: lineColor ?? "transparent",
             }),
-            [color, thickness, isCenter],
+            [color, thickness, isCenter, sizeName],
             this.getScope(),
         );
 

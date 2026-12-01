@@ -40,6 +40,16 @@ const output = createConsole({
 document.querySelector<HTMLElement>("#app")!.append(output.getElement());
 ```
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CLEAR` | پاک‌سازی | پس از پاک‌شدن خروجی کنسول فراخوانی می‌شود. | `dataArgs.COUNT`<br>`componentArgs.ENTRIES` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `ENTRY` | ثبت ورودی کنسول | هنگام افزوده‌شدن رکورد جدید فراخوانی می‌شود. | `dataArgs.ENTRY`<br>`dataArgs.LEVEL`<br>`componentArgs.ENTRIES` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `FILTER_CHANGE` | تغییر فیلتر | هنگام تغییر فیلتر سطح پیام فراخوانی می‌شود. | `dataArgs.LEVEL` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Props
 
 | Prop | نوع | پیش‌فرض | کاربرد |
@@ -123,3 +133,48 @@ document.querySelector<HTMLElement>("#app")!.append(output.getElement());
 ## منابع
 
 - [راهنمای lazy framework](../../../README.md#lazy-loading) · [Component discovery برای MCP](../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_componentBorderAppend` | افزودن | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود، در غیر این صورت جایگزین می‌کند |
+| `prop_componentBorderClassList` | کلاس‌ها | string[] | لیست کلاس‌های CSS اعمال شده روی کامپوننت |
+| `prop_componentBorderElementStyles` | استایل‌ها | Record<string, any> | استایل‌های CSS اعمال شده روی کامپوننت |
+| `prop_componentBorderShow` | نمایش | boolean | وضعیت نمایش یا مخفی بودن کامپوننت |
+| `prop_componentBorderStructureClass` | کلاس‌های ساختار | string[] \| null | لیست کلاس‌های CSS اعمال شده روی لایه ساختار |
+| `prop_componentBorderStructureStyles` | استایل‌های ساختار | Record<string, string> \| null | استایل‌های CSS اعمال شده روی لایه ساختار |
+| `prop_componentBorderContentSize` | اندازه محتوا | DefaultOf<typeof BorderProps.prop_contentSize> | اندازه استاندارد محتوا |
+| `prop_componentBorderContentColor` | رنگ محتوا | DefaultOf<typeof BorderProps.prop_contentColor> | رنگ متن محتوا |
+| `prop_componentBorderContentColorHover` | رنگ محتوا (hover) | DefaultOf<typeof BorderProps.prop_contentColor_hover> | رنگ متن محتوا در حالت hover |
+| `prop_componentBorderContentBackgroundColor` | رنگ پس‌زمینه محتوا | DefaultOf<typeof BorderProps.prop_contentBackgroundColor> | رنگ پس‌زمینه محتوای داخل حاشیه |
+| `prop_componentBorderContentBackgroundColorHover` | رنگ پس‌زمینه محتوا (hover) | DefaultOf<typeof BorderProps.prop_contentBackgroundColor_hover> | رنگ پس‌زمینه محتوا در حالت hover |
+| `prop_componentBorderColor` | رنگ حاشیه | DefaultOf<typeof BorderProps.prop_borderColor> | رنگ حاشیه اصلی |
+| `prop_componentBorderColorHover` | رنگ حاشیه (hover) | DefaultOf<typeof BorderProps.prop_borderColor_hover> | رنگ حاشیه در حالت hover |
+| `prop_componentBorderClass` | کلاس حاشیه | string[] | کلاس‌های CSS اضافی حاشیه |
+| `prop_componentBorderStyles` | استایل حاشیه | DefaultOf<typeof BorderProps.prop_borderStyles> | استایل‌های CSS اضافی حاشیه |
+| `prop_componentBorderType` | نوع حاشیه | DefaultOf<typeof BorderProps.prop_borderType> | نوع خط حاشیه: solid یا dashed |
+| `prop_componentBorderOpacity` | شفافیت حاشیه | DefaultOf<typeof BorderProps.prop_borderOpacity> | درصد شفافیت حاشیه (0-100) |
+| `prop_componentBorderArrowType` | نوع فلش | DefaultOf<typeof BorderProps.prop_borderArrowType> | جهت فلش حاشیه: top، right، bottom یا left |
+| `prop_componentBorderArrowWidth` | عرض فلش | DefaultOf<typeof BorderProps.prop_borderArrowWidth> | عرض فلش حاشیه به پیکسل |
+| `prop_componentBorderArrowPosition` | موقعیت فلش | DefaultOf<typeof BorderProps.prop_borderArrowPosition> | موقعیت فلش روی حاشیه |
+| `prop_componentBorderMinWidth` | حداقل عرض | DefaultOf<typeof BorderProps.prop_minWidth> | حداقل عرض حاشیه |
+| `prop_componentBorderWidth` | عرض | DefaultOf<typeof BorderProps.prop_width> | عرض حاشیه |
+| `prop_componentBorderTopLeftRadiusHas` | گوشه بالا-چپ | DefaultOf<typeof BorderProps.prop_borderTopLeftRadiusHas> | فعال بودن radius گوشه بالا-چپ |
+| `prop_componentBorderTopRightRadiusHas` | گوشه بالا-راست | DefaultOf<typeof BorderProps.prop_borderTopRightRadiusHas> | فعال بودن radius گوشه بالا-راست |
+| `prop_componentBorderBottomLeftRadiusHas` | گوشه پایین-چپ | DefaultOf<typeof BorderProps.prop_borderBottomLeftRadiusHas> | فعال بودن radius گوشه پایین-چپ |
+| `prop_componentBorderBottomRightRadiusHas` | گوشه پایین-راست | DefaultOf<typeof BorderProps.prop_borderBottomRightRadiusHas> | فعال بودن radius گوشه پایین-راست |
+| `prop_componentBorderTopHas` | حاشیه بالا | DefaultOf<typeof BorderProps.prop_borderTopHas> | فعال بودن حاشیه بالا |
+| `prop_componentBorderRightHas` | حاشیه راست | DefaultOf<typeof BorderProps.prop_borderRightHas> | فعال بودن حاشیه راست |
+| `prop_componentBorderBottomHas` | حاشیه پایین | DefaultOf<typeof BorderProps.prop_borderBottomHas> | فعال بودن حاشیه پایین |
+| `prop_componentBorderLeftHas` | حاشیه چپ | DefaultOf<typeof BorderProps.prop_borderLeftHas> | فعال بودن حاشیه چپ |

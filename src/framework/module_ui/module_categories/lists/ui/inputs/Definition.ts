@@ -19,6 +19,7 @@ import {InputPhone} from "./inputPhone"
 import {InputColor} from "./inputColor"
 import {InputFile} from "./inputFile"
 import {InputAcl} from "./inputAcl"
+import {InputDate} from "./inputDate"
 import {ButtonRound} from "./buttonRound"
 
 export const Definition : UICategories.TCategoryComponentDefinition = {
@@ -46,6 +47,7 @@ export const Definition : UICategories.TCategoryComponentDefinition = {
         InputColor,
         InputFile,
         InputAcl,
+        InputDate,
         ButtonRound,
 
     ],

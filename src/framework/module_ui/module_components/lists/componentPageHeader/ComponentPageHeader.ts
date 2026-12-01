@@ -1,4 +1,5 @@
 import * as CoreComponents from "@/core_components";
+import * as CoreEvent from "@/core_event";
 import * as CoreObservable from "@/core_observable";
 import * as CoreReactive from "@/core_reactive";
 import * as CoreConfig from "@/core_configs";
@@ -169,7 +170,8 @@ export class ComponentPageHeader extends ComponentPageHeaderBase<ReturnType<type
         if (!ComponentMenuMore) return null;
 
         if (!this._OPTIONS_MENU) {
-            this._OPTIONS_MENU = new ComponentMenuMore.Component({
+            const dispatcher = CoreEvent.getDispatcherFor(this.getComponentWorkflow());
+            this._OPTIONS_MENU = CoreEvent.withDispatcher(dispatcher, () => new ComponentMenuMore.Component({
                 prop_orientation: this._COMPONENT_PROPS_BIND.prop_menuOrientation,
                 prop_direction: this._COMPONENT_PROPS_BIND.prop_menuDirection,
                 prop_items: menuItems,
@@ -187,7 +189,7 @@ export class ComponentPageHeader extends ComponentPageHeaderBase<ReturnType<type
                     const item = args.ITEM;
                     this.executeMethod("SELECT_OPTION", event, {NAME: item.action ?? item.id, ITEM: item});
                 },
-            } as any);
+            } as any));
             this._CHILDREN.push(this._OPTIONS_MENU as any);
         }
 
@@ -207,20 +209,23 @@ export class ComponentPageHeader extends ComponentPageHeaderBase<ReturnType<type
         if (this._MENU_MORE_RUNTIME) return Promise.resolve(this._MENU_MORE_RUNTIME);
         if (this._MENU_MORE_RUNTIME_PROMISE) return this._MENU_MORE_RUNTIME_PROMISE;
 
-        this._MENU_MORE_RUNTIME_PROMISE = import("../componentMenuMore/runtime")
-            .then((runtime) => {
-                this._MENU_MORE_RUNTIME_PROMISE = null;
-                if (this._DISPOSED) return null;
-                this._MENU_MORE_RUNTIME = runtime;
+        const runtimePromise = import("../componentMenuMore/runtime").catch((error) => {
+            this._MENU_MORE_RUNTIME_PROMISE = null;
+            console.error("ComponentPageHeader could not load options menu support", error);
+            return null;
+        });
+        this._MENU_MORE_RUNTIME_PROMISE = runtimePromise;
+        void runtimePromise.then((runtime) => {
+            if (this._MENU_MORE_RUNTIME_PROMISE === runtimePromise) this._MENU_MORE_RUNTIME_PROMISE = null;
+            if (!runtime || this._DISPOSED) return;
+            this._MENU_MORE_RUNTIME = runtime;
+            try {
                 this._MENU_MORE_RUNTIME_READY.set(this._MENU_MORE_RUNTIME_READY.get() + 1);
-                return runtime;
-            })
-            .catch((error) => {
-                this._MENU_MORE_RUNTIME_PROMISE = null;
-                console.error("ComponentPageHeader could not load options menu support", error);
-                return null;
-            });
+            } catch (error) {
+                console.error("ComponentPageHeader loaded options menu support but could not render the menu", error);
+            }
+        });
 
-        return this._MENU_MORE_RUNTIME_PROMISE;
+        return runtimePromise;
     }
 }

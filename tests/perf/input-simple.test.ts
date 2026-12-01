@@ -62,4 +62,16 @@ describe("ComponentInputSimple", () => {
         expect((root.querySelector("input") as HTMLInputElement).disabled).toBe(true);
         inputSimple.dispose();
     });
+
+    it("keeps every corner rounded by default", () => {
+        const inputSimple = UiCategory.UI.Simples.InputSimple({});
+        const root = inputSimple.getElement() as HTMLElement;
+        document.body.appendChild(root);
+        const border = root.querySelector('[data-part-name="part-border"]') as HTMLElement;
+        expect(border.style.borderTopLeftRadius).toBe("var(--borderRadiusMedium)");
+        expect(border.style.borderBottomLeftRadius).toBe("var(--borderRadiusMedium)");
+        expect(border.style.borderTopRightRadius).toBe("var(--borderRadiusMedium)");
+        expect(border.style.borderBottomRightRadius).toBe("var(--borderRadiusMedium)");
+        inputSimple.dispose();
+    });
 });

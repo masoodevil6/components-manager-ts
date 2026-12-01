@@ -70,9 +70,65 @@
 
 ## Module Icons
 
+آیکون‌های پروژهٔ Diagram Relations در دو زیرگروه ثبت شده‌اند. export عمومی قبلی `Site` حفظ شده است.
+
+| شناسهٔ مصرف‌کننده | Export | عنوان | مسیر lazy | راهنما |
+|---|---|---|---|---|
+| _PANEL_DATABASE_MODULE_GROUP | PanelDatabaseModuleGroup | Database Module Group | `Framework.Icons.PanelDatabaseModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USER_MODULE_GROUP | PanelUserModuleGroup | User Module Group | `Framework.Icons.PanelUserModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SETTING_MODULE_GROUP | PanelSettingModuleGroup | Settings Module Group | `Framework.Icons.PanelSettingModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_DEBUG_MODULE_GROUP | PanelDebugModuleGroup | Debug Module Group | `Framework.Icons.PanelDebugModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_PROJECT_MODULE_GROUP | PanelProjectModuleGroup | Project Module Group | `Framework.Icons.PanelProjectModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_HIERARCHY_MODULE_GROUP | PanelHierarchyModuleGroup | Hierarchy Module Group | `Framework.Icons.PanelHierarchyModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_CATEGORY_MODULE_GROUP | PanelCategoryModuleGroup | Category Module Group | `Framework.Icons.PanelCategoryModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_FILE_MANAGER_MODULE_GROUP | PanelFileManagerModuleGroup | File Manager Module Group | `Framework.Icons.PanelFileManagerModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_MUSIC_MODULE_GROUP | PanelMusicModuleGroup | Music Module Group | `Framework.Icons.PanelMusicModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SITE_MODULE_GROUP | PanelSiteModuleGroup | Site Module Group | `Framework.Icons.PanelSiteModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SITES_MODULE_GROUP | PanelSitesModuleGroup | Sites Module Group | `Framework.Icons.PanelSitesModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SEO_GROUP | PanelSeoGroup | SEO Module Group | `Framework.Icons.PanelSeoGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_DOCUMENT_GROUP | PanelDocumentModuleGroup | Document Module Group | `Framework.Icons.PanelDocumentModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_TABLE_DIAGRAM | PanelTableDiagram | Table Diagram | `Framework.Icons.PanelTableDiagram.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_DATABASE_CREATE | PanelDatabaseCreate | Create Database | `Framework.Icons.PanelDatabaseCreate.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_USERS | PanelUsers | Users | `Framework.Icons.PanelUsers.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_USER_POSTS | PanelUserPosts | User Posts | `Framework.Icons.PanelUserPosts.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_USER_LOGINS | PanelUserLogins | User Logins | `Framework.Icons.PanelUserLogins.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_SETTING_LOGIN | PanelSettingLogin | Login and Authentication | `Framework.Icons.PanelSettingLogin.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_SETTING_STRUCTURE | PanelSettingStructure | Structure Settings | `Framework.Icons.PanelSettingStructure.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_SETTING_LANGUAGE | PanelSettingLanguage | Language Settings | `Framework.Icons.PanelSettingLanguage.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_DEBUG_LOG | PanelDebugLog | Error Log | `Framework.Icons.PanelDebugLog.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_PROJECTS | PanelProjects | Projects | `Framework.Icons.PanelProjects.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_PROJECT_MANAGERS | PanelProjectManagers | Project Managers | `Framework.Icons.PanelProjectManagers.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_HIERARCHIES | PanelHierarchies | Hierarchies | `Framework.Icons.PanelHierarchies.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_CATEGORIES | PanelCategories | Categories | `Framework.Icons.PanelCategories.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_FILE_MANAGER | PanelFileManager | File Manager | `Framework.Icons.PanelFileManager.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_MUSIC_SINGER | PanelMusicSinger | Singers | `Framework.Icons.PanelMusicSinger.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_MUSIC_MUSIC | PanelMusicMusic | Music | `Framework.Icons.PanelMusicMusic.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_SITE_SITE | Site | Site | `Framework.Icons.Site.load()` | [راهنما](module-icons/site.md) |
+| _PANEL_SITES_MODULE | PanelSitesModule | Sites Module | `Framework.Icons.PanelSitesModule.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_SEO_SITE_MAP_MODULE | PanelSeoSiteMapModule | Site Map | `Framework.Icons.PanelSeoSiteMapModule.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_SEO_SITE_SEO_MODULE | PanelSeoSiteSeoModule | Site SEO | `Framework.Icons.PanelSeoSiteSeoModule.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_DOCUMENT_SITE_URL_MODULE | PanelDocumentSiteUrlModule | Site URLs | `Framework.Icons.PanelDocumentSiteUrlModule.load()` | [Modules](./module-icons/modules.md) |
+
+## Menu Icons
+
 | Icon | Registered title | Lazy path | Guide |
 |---|---|---|---|
-| Site | Site | `Framework.Icons.Site.load()` | [راهنما](module-icons/site.md) |
+| MenuHamburger | Hamburger Menu | `Framework.Icons.MenuHamburger.load()` | [راهنما](menu-icons/menu-hamburger.md) |
+| MenuSidebar | Sidebar Menu | `Framework.Icons.MenuSidebar.load()` | [راهنما](menu-icons/menu-sidebar.md) |
+| MenuFloat | Floating Menu | `Framework.Icons.MenuFloat.load()` | [راهنما](menu-icons/menu-float.md) |
+| MenuNested | Nested Menu | `Framework.Icons.MenuNested.load()` | [راهنما](menu-icons/menu-nested.md) |
+| MenuLanguage | Language Selector | `Framework.Icons.MenuLanguage.load()` | [راهنما](menu-icons/menu-language.md) |
+
+## Language Icons
+
+| Icon | Registered title | Lazy path | Guide |
+|---|---|---|---|
+| LanguagePersian | Persian | `Framework.Icons.LanguagePersian.load()` | [راهنما](language-icons/language-persian.md) |
+| LanguageEnglish | English | `Framework.Icons.LanguageEnglish.load()` | [راهنما](language-icons/language-english.md) |
+| LanguageArabic | Arabic | `Framework.Icons.LanguageArabic.load()` | [راهنما](language-icons/language-arabic.md) |
+| LanguageSpanish | Spanish | `Framework.Icons.LanguageSpanish.load()` | [راهنما](language-icons/language-spanish.md) |
+| LanguageFrench | French | `Framework.Icons.LanguageFrench.load()` | [راهنما](language-icons/language-french.md) |
+| LanguageChinese | Chinese | `Framework.Icons.LanguageChinese.load()` | [راهنما](language-icons/language-chinese.md) |
 
 ## Symbols
 

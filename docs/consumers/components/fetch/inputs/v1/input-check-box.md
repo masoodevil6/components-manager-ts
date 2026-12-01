@@ -58,6 +58,14 @@ async function mountTermsCheckbox() {
 void mountTermsCheckbox();
 ```
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CLICK` | کلیک | کالبک هنگام کلیک روی چک‌باکس | `componentArgs.IS_DISABLE`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## رویدادها
 
 | Method | زمان اجرا | دادهٔ callback |
@@ -120,3 +128,40 @@ void mountInputCheckBoxDefault();
 - [راهنمای lazy framework](../../../../README.md#lazy-loading)
 - [راهنمای lazy icons](../../../../README.md#lazy-loading)
 - [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_borderIconClass` | کلاس کادر آیکون | string[] | کلاس‌های CSS کادر آیکون چک‌باکس |
+| `prop_borderIconStyles` | استایل کادر آیکون | Record<string, string> | استایل‌های CSS کادر آیکون چک‌باکس |
+| `prop_borderIconColor_selected` | رنگ کادر انتخاب‌شده | string \| null | رنگ حاشیه کادر در حالت انتخاب‌شده |
+| `prop_borderIconColor_unSelected` | رنگ کادر عدم انتخاب | string \| null | رنگ حاشیه کادر در حالت عدم انتخاب |
+| `prop_borderIconColor_disable` | رنگ کادر غیرفعال | string \| null | رنگ حاشیه کادر در حالت غیرفعال |
+| `prop_borderIconWidth` | عرض حاشیه کادر | UtilConst.Sizes \| number | ضخامت حاشیه کادر آیکون |
+| `prop_borderIconRadius` | شعاع کادر | UtilConst.Sizes \| number | شعاع گوشه‌های کادر آیکون |
+| `prop_borderIconOpacity` | شفافیت کادر | number \| null | میزان شفافیت کادر آیکون |
+| `prop_borderIconBackground_selected` | پس‌زمینه انتخاب‌شده | string \| null | رنگ پس‌زمینه کادر در حالت انتخاب‌شده |
+| `prop_borderIconBackground_unSelected` | پس‌زمینه عدم انتخاب | string \| null | رنگ پس‌زمینه کادر در حالت عدم انتخاب |
+| `prop_borderIconBackground_disable` | پس‌زمینه غیرفعال | string \| null | رنگ پس‌زمینه کادر در حالت غیرفعال |
+| `prop_iconClass` | کلاس آیکون | string[] | کلاس‌های CSS آیکون |
+| `prop_iconStyles` | استایل آیکون | Record<string, string> | استایل‌های CSS آیکون |
+| `prop_titleClass` | کلاس عنوان | string[] | کلاس‌های CSS عنوان |
+| `prop_titleStyles` | استایل عنوان | Record<string, string> | استایل‌های CSS عنوان |
+| `prop_titleColor_selected` | رنگ عنوان انتخاب‌شده | string \| null | رنگ عنوان در حالت انتخاب‌شده |
+| `prop_titleColor_unSelected` | رنگ عنوان عدم انتخاب | string \| null | رنگ عنوان در حالت عدم انتخاب |
+| `prop_titleColor_disable` | رنگ عنوان غیرفعال | string \| null | رنگ عنوان در حالت غیرفعال |
+| `prop_msgRules` | پیام‌های سفارشی | Record<string, string> \| null | دیکشنری پیام‌های جایگزین برای قوانین |
+| `prop_validateSize` | اندازه اعتبارسنجی | UtilConst.Sizes | اندازه آیکون و فونت قوانین اعتبارسنجی |
+| `prop_iconSuccess` | آیکون موفقیت | UiIcons.IIconDefinition \| null | آیکون نمایش داده شده هنگان عبور موفق اعتبارسنجی |
+| `prop_iconError` | آیکون خطا | UiIcons.IIconDefinition \| null | آیکون نمایش داده شده هنگان شکست اعتبارسنجی |

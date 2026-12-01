@@ -16,6 +16,14 @@ Lazy path: `Framework.UI.Category.UI.Tools.Draggable.DraggableOrdersY` · **Tool
 **Tools Components → Draggable**
 شناسه‌ها: `tools → draggable`.
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `UPDATE` | به‌روزرسانی | فراخوانی پس از تغییر ترتیب | `componentArgs.ORDER`<br>`componentArgs.LIST` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Props
 
 | Prop | نوع | پیش‌فرض | کاربرد |
@@ -64,3 +72,17 @@ document.querySelector<HTMLElement>("#app")!.append(list.getElement());
 ## منابع
 
 - [راهنمای lazy framework](../../../README.md#lazy-loading) · [راهنمای workflow](../../contents/workflow/workflow.md) · [Component discovery برای MCP](../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |

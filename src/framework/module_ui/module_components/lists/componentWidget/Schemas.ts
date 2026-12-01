@@ -66,6 +66,7 @@ export const Schemas = {
             Props.prop_requestData,
             Props.prop_fetch,
             Props.prop_controller,
+            Props.prop_showSuccessMessages,
             Props.prop_btnMore_icon,
             Props.prop_btnMore_show,
             Props.prop_btnMore_link,

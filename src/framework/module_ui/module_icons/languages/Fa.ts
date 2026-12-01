@@ -87,6 +87,22 @@ export const Fa =
             "آیکون علامت ضربدر که برای نمایش وضعیت غلط یا رد شده استفاده می‌شود."
         ],
         [
+            Keys.icons.checked.name,
+            "انتخاب‌شده"
+        ],
+        [
+            Keys.icons.checked.description,
+            "آیکون چک‌باکس برای نمایش گزینهٔ انتخاب‌شده."
+        ],
+        [
+            Keys.icons.unchecked.name,
+            "انتخاب‌نشده"
+        ],
+        [
+            Keys.icons.unchecked.description,
+            "آیکون چک‌باکس برای نمایش گزینهٔ انتخاب‌نشده."
+        ],
+        [
             Keys.icons.statusError.name,
             "خطا"
         ],
@@ -788,6 +804,58 @@ export const Fa =
             "آیکون منوی همبرگری و فهرست"
         ],
         [
+            Keys.icons.menuHamburger.name,
+            "منوی همبرگری"
+        ],
+        [
+            Keys.icons.menuHamburger.description,
+            "سه خط افقی برای نمایش یا باز کردن منوی ناوبری"
+        ],
+        [
+            Keys.icons.menuSidebar.name,
+            "منوی سایدبار"
+        ],
+        [
+            Keys.icons.menuSidebar.description,
+            "پنل فشردهٔ سایدبار با سه خط منو روی هم"
+        ],
+        [
+            Keys.icons.menuFloat.name,
+            "منوی شناور"
+        ],
+        [
+            Keys.icons.menuFloat.description,
+            "چهار مربع هم‌اندازه در آرایش منظم دو ردیف و دو ستون"
+        ],
+        [
+            Keys.icons.menuNested.name,
+            "منوی تودرتو"
+        ],
+        [
+            Keys.icons.menuNested.description,
+            "یک گزینهٔ والد همراه با گزینه‌های فرزندِ تورفته"
+        ],
+        [
+            Keys.icons.menuLanguage.name,
+            "انتخاب زبان"
+        ],
+        [
+            Keys.icons.menuLanguage.description,
+            "کرهٔ زمین همراه با نویسه‌های چندزبانه برای انتخاب زبان رابط کاربری"
+        ],
+        [Keys.icons.languagePersian.name, "فارسی"],
+        [Keys.icons.languagePersian.description, "کد زبان FA برای فارسی، رسم‌شده با مسیرهای برداری SVG"],
+        [Keys.icons.languageEnglish.name, "انگلیسی"],
+        [Keys.icons.languageEnglish.description, "کد زبان EN برای انگلیسی، رسم‌شده با مسیرهای برداری SVG"],
+        [Keys.icons.languageArabic.name, "عربی"],
+        [Keys.icons.languageArabic.description, "کد زبان AR برای عربی، رسم‌شده با مسیرهای برداری SVG"],
+        [Keys.icons.languageSpanish.name, "اسپانیایی"],
+        [Keys.icons.languageSpanish.description, "کد زبان ES برای اسپانیایی، رسم‌شده با مسیرهای برداری SVG"],
+        [Keys.icons.languageFrench.name, "فرانسوی"],
+        [Keys.icons.languageFrench.description, "کد زبان FR برای فرانسوی، رسم‌شده با مسیرهای برداری SVG"],
+        [Keys.icons.languageChinese.name, "چینی"],
+        [Keys.icons.languageChinese.description, "کد زبان ZH برای چینی، رسم‌شده با مسیرهای برداری SVG"],
+        [
             Keys.icons.fileSetting.name,
             "تنظیمات"
         ],
@@ -994,6 +1062,14 @@ export const Fa =
             "آیکون قفل باز و حالت بازشدن"
         ],
         [
+            Keys.icons.inputAcl.name,
+            "انتخاب‌گر فهرست دسترسی"
+        ],
+        [
+            Keys.icons.inputAcl.description,
+            "آیکون فهرست انتخاب همراه با نشان جست‌وجو"
+        ],
+        [
             Keys.icons.paymentWallet1.name,
             "کیف پول ۱"
         ],
@@ -1055,4 +1131,70 @@ export const Fa =
         [Keys.icons.eventWorkflow.description, "گره‌های متصل برای نمایش جریان رویداد"],
         [Keys.icons.site.name, "وب‌سایت"],
         [Keys.icons.site.description, "کرهٔ زمین همراه با نماد صفحهٔ وب برای نمایش یک سایت یا ماژول"],
+        [Keys.icons.panelDatabaseModuleGroup.name, "گروه ماژول پایگاه داده"],
+        [Keys.icons.panelDatabaseModuleGroup.description, "نماد مخزن داده برای گروه ماژول پایگاه داده."],
+        [Keys.icons.panelUserModuleGroup.name, "گروه ماژول کاربران"],
+        [Keys.icons.panelUserModuleGroup.description, "چند نماد کاربر برای گروه ماژول‌های مرتبط با کاربران."],
+        [Keys.icons.panelSettingModuleGroup.name, "گروه ماژول تنظیمات"],
+        [Keys.icons.panelSettingModuleGroup.description, "چرخ‌دنده و مرکز آن برای نمایش تنظیمات برنامه."],
+        [Keys.icons.panelDebugModuleGroup.name, "گروه ماژول اشکال‌زدایی"],
+        [Keys.icons.panelDebugModuleGroup.description, "نماد حشره برای ابزارهای اشکال‌زدایی و عیب‌یابی."],
+        [Keys.icons.panelProjectModuleGroup.name, "گروه ماژول پروژه"],
+        [Keys.icons.panelProjectModuleGroup.description, "مکعب سه‌بعدی برای نمایش پروژه."],
+        [Keys.icons.panelHierarchyModuleGroup.name, "گروه ماژول سلسله‌مراتب"],
+        [Keys.icons.panelHierarchyModuleGroup.description, "گره‌های والد و فرزند متصل برای نمایش داده‌های سلسله‌مراتبی."],
+        [Keys.icons.panelCategoryModuleGroup.name, "گروه ماژول دسته‌بندی"],
+        [Keys.icons.panelCategoryModuleGroup.description, "شبکهٔ چهارخانه برای مجموعه‌های دسته‌بندی."],
+        [Keys.icons.panelFileManagerModuleGroup.name, "گروه ماژول مدیریت فایل"],
+        [Keys.icons.panelFileManagerModuleGroup.description, "تخته‌شاسی و سند برای نمایش مدیریت فایل."],
+        [Keys.icons.panelMusicModuleGroup.name, "گروه ماژول موسیقی"],
+        [Keys.icons.panelMusicModuleGroup.description, "نت موسیقی برای ماژول‌های مرتبط با موسیقی."],
+        [Keys.icons.panelSiteModuleGroup.name, "گروه ماژول سایت"],
+        [Keys.icons.panelSiteModuleGroup.description, "کرهٔ زمین همراه یک صفحهٔ وب برای گروه ماژول سایت."],
+        [Keys.icons.panelSitesModuleGroup.name, "گروه ماژول چند سایت"],
+        [Keys.icons.panelSitesModuleGroup.description, "کرهٔ زمین با دو نقطهٔ مکانی برای مجموعه‌ای از سایت‌ها."],
+        [Keys.icons.panelSeoGroup.name, "گروه ماژول سئو"],
+        [Keys.icons.panelSeoGroup.description, "ذره‌بین و نمودار صعودی برای بهینه‌سازی سایت."],
+        [Keys.icons.panelDocumentModuleGroup.name, "گروه ماژول مستندات"],
+        [Keys.icons.panelDocumentModuleGroup.description, "کتاب باز برای نمایش مستندات و منابع مرجع."],
+        [Keys.icons.panelTableDiagram.name, "دیاگرام جداول"],
+        [Keys.icons.panelTableDiagram.description, "جدول‌های پایگاه داده با خطوط ارتباطی."],
+        [Keys.icons.panelDatabaseCreate.name, "ساخت پایگاه داده"],
+        [Keys.icons.panelDatabaseCreate.description, "نماد پایگاه داده همراه علامت افزودن."],
+        [Keys.icons.panelUsers.name, "کاربران"],
+        [Keys.icons.panelUsers.description, "چند نماد کاربر برای ماژول کاربران."],
+        [Keys.icons.panelUserPosts.name, "پست‌های کاربران"],
+        [Keys.icons.panelUserPosts.description, "کارت کاربر همراه خطوط محتوای پست."],
+        [Keys.icons.panelUserLogins.name, "ورودهای کاربران"],
+        [Keys.icons.panelUserLogins.description, "سینی بایگانی همراه پیکان ورود برای سوابق ورود."],
+        [Keys.icons.panelSettingLogin.name, "ورود و احراز هویت"],
+        [Keys.icons.panelSettingLogin.description, "نماد کاربر که با قفل محافظت شده است."],
+        [Keys.icons.panelSettingStructure.name, "تنظیمات ساختار"],
+        [Keys.icons.panelSettingStructure.description, "کیف ساختاریافته با چیدمان منظم داخلی."],
+        [Keys.icons.panelSettingLanguage.name, "تنظیمات زبان"],
+        [Keys.icons.panelSettingLanguage.description, "کرهٔ زمین با خطوط طول و عرض برای تنظیم زبان."],
+        [Keys.icons.panelDebugLog.name, "لاگ خطا"],
+        [Keys.icons.panelDebugLog.description, "سند لاگ با خطوط عیب‌یابی و نشانگر هشدار."],
+        [Keys.icons.panelProjects.name, "پروژه‌ها"],
+        [Keys.icons.panelProjects.description, "تراشه با پایه‌های متصل برای نمایش پروژه‌ها."],
+        [Keys.icons.panelProjectManagers.name, "مدیران پروژه"],
+        [Keys.icons.panelProjectManagers.description, "ساختمان پروژه همراه با نماد مدیر."],
+        [Keys.icons.panelHierarchies.name, "سلسله‌مراتب"],
+        [Keys.icons.panelHierarchies.description, "درخت شاخه‌ای از گره‌های والد و فرزند."],
+        [Keys.icons.panelCategories.name, "دسته‌بندی‌ها"],
+        [Keys.icons.panelCategories.description, "مجموعه‌ای از بلوک‌های سه‌بعدی برای دسته‌بندی‌ها."],
+        [Keys.icons.panelFileManager.name, "مدیریت فایل"],
+        [Keys.icons.panelFileManager.description, "پوشه و سند برای مدیریت فایل‌ها."],
+        [Keys.icons.panelMusicSinger.name, "خوانندگان"],
+        [Keys.icons.panelMusicSinger.description, "نماد خواننده در کنار میکروفون."],
+        [Keys.icons.panelMusicMusic.name, "موسیقی"],
+        [Keys.icons.panelMusicMusic.description, "دو نت موسیقی متصل برای کتابخانهٔ موسیقی."],
+        [Keys.icons.panelSitesModule.name, "ماژول سایت‌ها"],
+        [Keys.icons.panelSitesModule.description, "کرهٔ زمین با نشانگرهای چند سایت برای ماژول سایت‌ها."],
+        [Keys.icons.panelSeoSiteMapModule.name, "نقشهٔ سایت"],
+        [Keys.icons.panelSeoSiteMapModule.description, "نقشهٔ شاخه‌ای سایت برای نمایش ارتباط صفحات."],
+        [Keys.icons.panelSeoSiteSeoModule.name, "سئوی سایت"],
+        [Keys.icons.panelSeoSiteSeoModule.description, "کرهٔ زمین، ذره‌بین و روند صعودی برای سئوی سایت."],
+        [Keys.icons.panelDocumentSiteUrlModule.name, "آدرس‌های سایت"],
+        [Keys.icons.panelDocumentSiteUrlModule.description, "سند و نماد پیوند برای آدرس‌های سایت."],
     ]);

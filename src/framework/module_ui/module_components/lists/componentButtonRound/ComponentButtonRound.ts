@@ -148,6 +148,7 @@ export class ComponentButtonRound extends ComponentButtonRoundBase<ReturnType<ty
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    alignSelf: "center",
                     width: dimension,
                     height: dimension,
                     flex: `0 0 ${dimension}`,
@@ -241,8 +242,8 @@ export class ComponentButtonRound extends ComponentButtonRoundBase<ReturnType<ty
                 prop_contentBackgroundColor: background,
                 prop_contentBackgroundColor_hover: bind.prop_btnIconBackgroundColor_hover,
                 prop_contentColor: bind.prop_btnIconColor,
-                prop_borderColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_3),
-                prop_borderColor_hover: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
+                prop_borderColor: bind.prop_btnIconBorderColor,
+                prop_borderColor_hover: bind.prop_btnIconBorderColor_hover,
                 prop_borderClass: iconContainerClass,
                 prop_borderStyles: circleStyles,
                 prop_borderTopHas: true,
@@ -260,22 +261,24 @@ export class ComponentButtonRound extends ComponentButtonRoundBase<ReturnType<ty
         const bind = this._COMPONENT_PROPS_BIND;
         const title = data?.prop_btnTitle ?? bind.prop_btnTitle;
         const color = bind.prop_btnTitleColor;
+        const colorHover = bind.prop_btnTitleColor_hover;
         const styles = data?.prop_btnTitleStyles ?? bind.prop_btnTitleStyles;
         const classes = data?.prop_btnTitleClass ?? bind.prop_btnTitleClass;
         const sizeName = CoreConfig.Settings.SizeName.observable();
         const titleStyles = CoreObservable.App.computed(
-            (size: string, titleColor: string | null, hovered: boolean, custom: Record<string, string>) => ({
-                ...(custom ?? {}),
-                display: "block",
-                maxWidth: "100%",
-                fontSize: UtilStyle.Css_FontSize(size as any),
-                lineHeight: UtilStyle.Css_Height(size as any),
-                color: hovered
-                    ? UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1)
-                    : custom?.color ?? titleColor ?? UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_3),
-                transition: "color 200ms",
-            }),
-            [sizeName, color, this._TITLE_HOVERED, styles],
+            (size: string, titleColor: string | null, titleColorHover: string | null, hovered: boolean, custom: Record<string, string>) => {
+                const normalColor = custom?.color ?? titleColor ?? UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_3);
+                return {
+                    ...(custom ?? {}),
+                    display: "block",
+                    maxWidth: "100%",
+                    fontSize: UtilStyle.Css_FontSize(size as any),
+                    lineHeight: UtilStyle.Css_Height(size as any),
+                    color: hovered ? titleColorHover ?? normalColor : normalColor,
+                    transition: "color 200ms",
+                };
+            },
+            [sizeName, color, colorHover, this._TITLE_HOVERED, styles],
             this.getScope(),
         );
         return CoreObservable.App.conditionWhen(

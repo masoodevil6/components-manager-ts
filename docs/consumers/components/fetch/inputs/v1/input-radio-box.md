@@ -62,6 +62,14 @@ void mountPlanPicker();
 
 `SELECT_ITEM` هنگام انتخاب گزینه اجرا می‌شود؛ آرگومان‌های component شامل مقدار انتخاب‌شده و وضعیت disable است.
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `SELECT_ITEM` | انتخاب آیتم | پس از انتخاب گزینه، همراه شناسه و شماره آن اجرا می‌شود | `dataArgs.ITEM_ID`<br>`dataArgs.ITEM_INDEX`<br>`componentArgs.IS_DISABLE`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Propهای پرکاربرد
 
 | Prop | نوع | پیش‌فرض | رفتار |
@@ -168,3 +176,41 @@ void mountRadioValidationSlot();
 
 - [Lazy framework](../../../../README.md#lazy-loading)
 - [Component discovery برای MCP](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_title` | عنوان | string | عنوان اعتبارسنجی مستقل از برچسب نمایشی |
+| `prop_borderIconClass` | کلاس کنترل | string[] | کلاس‌های قاب هر کنترل رادیویی |
+| `prop_borderIconStyles` | استایل کنترل | Record<string, string> | استایل درون‌خطی هر کنترل رادیویی |
+| `prop_borderIconColor_selected` | رنگ قاب انتخاب‌شده | string \| null | رنگ قاب کنترل در حالت انتخاب‌شده |
+| `prop_borderIconColor_unSelected` | رنگ قاب انتخاب‌نشده | string \| null | رنگ قاب کنترل در حالت انتخاب‌نشده |
+| `prop_borderIconColor_disable` | رنگ قاب غیرفعال | string \| null | رنگ قاب کنترل در حالت غیرفعال |
+| `prop_borderIconWidth` | ضخامت قاب کنترل | UtilConst.Sizes \| number | ضخامت قاب کنترل رادیویی |
+| `prop_borderIconRadius` | گردی قاب کنترل | UtilConst.Sizes \| number | گردی قاب کنترل رادیویی |
+| `prop_borderIconOpacity` | شفافیت کنترل | number \| null | شفافیت کنترل رادیویی |
+| `prop_borderIconBackground_selected` | پس‌زمینه انتخاب‌شده | string \| null | پس‌زمینه کنترل در حالت انتخاب‌شده |
+| `prop_borderIconBackground_unSelected` | پس‌زمینه انتخاب‌نشده | string \| null | پس‌زمینه کنترل در حالت انتخاب‌نشده |
+| `prop_borderIconBackground_disable` | پس‌زمینه غیرفعال | string \| null | پس‌زمینه کنترل در حالت غیرفعال |
+| `prop_icon` | آیکون انتخاب | UiIcons.TIconInstance \| null | آیکون داخل کنترل انتخاب‌شده |
+| `prop_iconClass` | کلاس آیکون | string[] | کلاس‌های آیکون انتخاب |
+| `prop_iconStyles` | استایل آیکون | Record<string, string> | استایل درون‌خطی آیکون انتخاب |
+| `prop_titleShow` | نمایش عنوان گزینه | boolean | نمایش یا پنهان‌کردن عنوان گزینه‌ها |
+| `prop_titleClass` | کلاس عنوان | string[] | کلاس‌های عنوان گزینه‌ها |
+| `prop_titleStyles` | استایل عنوان | Record<string, string> | استایل درون‌خطی عنوان گزینه‌ها |
+| `prop_titleColor_selected` | رنگ عنوان انتخاب‌شده | string \| null | رنگ عنوان گزینه انتخاب‌شده |
+| `prop_titleColor_unSelected` | رنگ عنوان انتخاب‌نشده | string \| null | رنگ عنوان گزینه‌های انتخاب‌نشده |
+| `prop_titleColor_disable` | رنگ عنوان غیرفعال | string \| null | رنگ عنوان هنگام غیرفعال‌بودن کامپوننت |
+| `prop_isAbsoluteRule` | اعتبارسنجی مطلق | boolean | نمایش مطلق پیام اعتبارسنجی |
+| `prop_msgRules` | پیام‌های اعتبارسنجی | Record<string, string> \| null | پیام‌های سفارشی اعتبارسنجی |

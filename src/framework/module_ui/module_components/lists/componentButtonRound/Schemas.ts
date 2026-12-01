@@ -26,6 +26,8 @@ export const Schemas = {
             Props.prop_buttonPadding,
             Props.prop_btnIconBackgroundColor,
             Props.prop_btnIconBackgroundColor_hover,
+            Props.prop_btnIconBorderColor,
+            Props.prop_btnIconBorderColor_hover,
             Props.prop_btnIconColor,
             Props.prop_btnIconContainerClass,
             Props.prop_btnIconContainerStyles,
@@ -37,7 +39,7 @@ export const Schemas = {
     },
     BUTTON_TITLE: {
         part: "part-button-round-title",
-        props: [Props.prop_btnTitle, Props.prop_btnTitleColor, Props.prop_btnTitleClass, Props.prop_btnTitleStyles],
+        props: [Props.prop_btnTitle, Props.prop_btnTitleColor, Props.prop_btnTitleColor_hover, Props.prop_btnTitleClass, Props.prop_btnTitleStyles],
         name: Keys.category.components.buttonRound.schemas.title.name,
         description: Keys.category.components.buttonRound.schemas.title.description,
     },

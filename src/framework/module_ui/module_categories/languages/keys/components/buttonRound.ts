@@ -11,8 +11,11 @@ export const Keys = {category: {components: {buttonRound: {
         buttonPadding: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnIconBackgroundColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnIconBackgroundColorHover: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        btnIconBorderColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        btnIconBorderColorHover: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnIconColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnTitleColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        btnTitleColorHover: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnClass: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnStyles: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         btnIconContainerClass: {name: CreateTranslationKey(), description: CreateTranslationKey()},
@@ -31,5 +34,6 @@ export const Keys = {category: {components: {buttonRound: {
         default: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         disabled: {name: CreateTranslationKey(), description: CreateTranslationKey()},
         customColors: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        recyclerView: {name: CreateTranslationKey(), description: CreateTranslationKey()},
     },
 }}}};

@@ -33,6 +33,21 @@ Lazy path: `Framework.UI.Category.UI.Basic.Builder.ElementCreator` · **Basic Co
 | `prop_hasTabComponent`, `prop_hasTabProps` | `boolean` | `true` | مجوز نمایش تب‌های component و props در حالت ویرایش تنظیمات. |
 | `prop_settingsUsePageSetting`, `prop_settingsUseExternalPageSetting` | `boolean` | `false` | تنظیم مسیر ارسال محتوای setting به host صفحه. |
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CLICK_SETTINGS` | بازکردن تنظیمات | پس از درخواست بازکردن تنظیمات فراخوانی می‌شود. | — | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `CLICK_DELETE` | حذف | پس از درخواست حذف فراخوانی می‌شود. | — | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `COLUMN_CHANGE` | تغییر ستون | پس از تغییر اندازه یا مقدار ستون فراخوانی می‌شود. | `dataArgs.COLUMN (ستون)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `CHILDREN_DISPLAY_CHANGE` | تغییر نمایش فرزندان | پس از تغییر حالت نمایش فرزندان فراخوانی می‌شود. | `dataArgs.MODE (حالت)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `SETTINGS_APPLY` | اعمال تنظیمات | پس از تأیید و اعمال تنظیمات فراخوانی می‌شود. | `dataArgs.COMPONENT`<br>`dataArgs.PROPERTIES` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `STYLE_CHANGE` | تغییر استایل | پس از تغییر استایل فراخوانی می‌شود. | `dataArgs.COMPONENT`<br>`dataArgs.PROPERTIES` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `SETTINGS_OPEN` | بازکردن تنظیمات | هنگام بازشدن پنجرهٔ تنظیمات فراخوانی می‌شود. | `dataArgs.CONTENT`<br>`dataArgs.MODE (حالت)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `SETTINGS_CLOSE` | بستن تنظیمات | هنگام بسته‌شدن پنجرهٔ تنظیمات فراخوانی می‌شود. | — | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## رویدادها
 
 `COLUMN_CHANGE` دارای `dataArgs.COLUMN` است؛ `CHILDREN_DISPLAY_CHANGE` دارای `dataArgs.MODE`؛ `SETTINGS_APPLY` و `STYLE_CHANGE` مقدار component و `PROPERTIES` را می‌فرستند؛ `SETTINGS_OPEN` محتوای setting و mode را در `CONTENT` و `MODE` می‌دهد. `CLICK_SETTINGS`, `CLICK_DELETE` و `SETTINGS_CLOSE` payload اختصاصی ندارند.
@@ -50,3 +65,18 @@ Lazy path: `Framework.UI.Category.UI.Basic.Builder.ElementCreator` · **Basic Co
 ## منابع
 
 - [Lazy framework](../../../README.md#lazy-loading) · [Component discovery](../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |

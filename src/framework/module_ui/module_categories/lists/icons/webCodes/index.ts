@@ -1,4 +1,4 @@
-export {Definition}    from "./Definition";
+export {Definition, InsideError} from "./Definition";
 ///--------------------------------------------
 export * as Series100    from "./100";
 export * as Series200    from "./200";

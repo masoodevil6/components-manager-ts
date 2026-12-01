@@ -1,4 +1,5 @@
 import * as CoreComponents from "@/core_components";
+import type * as CoreReactive from "@/core_reactive";
 import {DefineProp as Define_ComponentProp} from "@/core_components";
 import * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
@@ -12,10 +13,23 @@ import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/Ty
 export type ControllerRequestResult = RequestState | Promise<RequestState>;
 export type ControllerRequest = ControllerRequestResult | (() => ControllerRequestResult) | null;
 
+export type WidgetResponseContent =
+    | CoreReactive.App
+    | HTMLElement
+    | SVGElement
+    | string
+    | number
+    | false
+    | null
+    | WidgetResponseContent[]
+    | {getElement(): Element}
+    | {getReactiveElement(): CoreReactive.App};
+
 export type WidgetFetchConfig = {
     url: string;
     data?: unknown;
     method?: string;
+    headers?: HeadersInit;
     contentType?: TFetchRequestData["contentType"];
 };
 
@@ -46,6 +60,7 @@ export const Props = {
     prop_requestData: defineWidgetProp<unknown>("prop_requestData", null, "Request data", "Data submitted with the request and passed to response source code."),
     prop_fetch: defineWidgetProp<WidgetFetchConfig>("prop_fetch", {url: "", data: null}, widgetKeys.props.fetch.name, widgetKeys.props.fetch.description),
     prop_controller: defineWidgetProp<ControllerRequest>("prop_controller", null, "Controller request", "Internal controller response or a handler that returns a response."),
+    prop_showSuccessMessages: defineWidgetProp<boolean>("prop_showSuccessMessages", false, widgetKeys.props.successMessages.name, widgetKeys.props.successMessages.description),
     prop_btnMore_icon: defineWidgetProp<UiIcons.IIconDefinition | null>("prop_btnMore_icon", null, widgetKeys.props.btnMoreIcon.name, widgetKeys.props.btnMoreIcon.description),
     prop_btnMore_show: defineWidgetProp<boolean>("prop_btnMore_show", false, widgetKeys.props.btnMoreShow.name, widgetKeys.props.btnMoreShow.description),
     prop_btnMore_link: defineWidgetProp<string | null>("prop_btnMore_link", null, widgetKeys.props.btnMoreLink.name, widgetKeys.props.btnMoreLink.description),

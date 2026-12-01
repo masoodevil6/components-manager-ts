@@ -9,6 +9,7 @@ import {Keys}                      from "../../../../languages";
 
 export const Column    : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.InputSelectColumn.Definition);
 export const Option    : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.InputSelectOption.Definition);
+export const Acl       : TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.InputAcl.Definition);
 
 
 export const Definition : TCategoryIconDefinition = {
@@ -17,6 +18,7 @@ export const Definition : TCategoryIconDefinition = {
     description:     Keys.category.icons.inputsSelect.description  ,
     icons:          [
         Column,
-        Option
+        Option,
+        Acl
     ]
 }

@@ -9,6 +9,7 @@ export type TFetchRequestData = {
     data?: unknown;
     formData?: HTMLFormElement | FormData | TFetchField[] | null;
     method?: string;
+    headers?: HeadersInit;
     contentType?: "auto" | "json" | "html" | "text" | "application/json" | "text/html";
 };
 
@@ -27,6 +28,8 @@ export type TFetchRequestOptions = {
     data?: unknown;
     type?: unknown;
     formData?: HTMLFormElement | FormData | TFetchField[] | null;
+    /** HTTP headers. Values here override the same keys in `request.headers`. */
+    headers?: HeadersInit;
     contentType?: TFetchRequestData["contentType"];
     onLoading?: (loading: boolean) => void | Promise<void>;
     onNotFound?: (response: Response) => void | Promise<void>;
@@ -49,9 +52,11 @@ export const MTFetchRequest = async function <TResponse = unknown, TResult = unk
         const type = options.type ?? requestData?.type;
         const requestForm = options.formData ?? requestData?.formData;
         const body = createFormData(type, requestData?.data, options.data, requestForm);
+        const headers = mergeHeaders(requestData?.headers, options.headers);
         const response = await fetch(url, {
             method: options.method ?? requestData?.method ?? "POST",
             body,
+            ...(headers ? {headers} : {}),
         });
 
         if (response.status === 404) {
@@ -92,6 +97,19 @@ export const MTFetchRequest = async function <TResponse = unknown, TResult = unk
         await options.onLoading?.(false);
     }
 };
+
+function mergeHeaders(...sources: Array<HeadersInit | undefined>): Headers | undefined {
+    const headers = new Headers();
+    let hasHeaders = false;
+    for (const source of sources) {
+        if (source == null) continue;
+        new Headers(source).forEach((value, name) => {
+            headers.set(name, value);
+            hasHeaders = true;
+        });
+    }
+    return hasHeaders ? headers : undefined;
+}
 
 async function parseResponse(response: Response, contentType: TFetchRequestData["contentType"]): Promise<unknown> {
     if (contentType === "json" || contentType === "application/json") return response.json();

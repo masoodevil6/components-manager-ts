@@ -1,6 +1,7 @@
 import * as CoreReactive   from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
 import * as CoreComponents from "@/core_components";
+import * as Core           from "@/core";
 import * as CoreConfig     from "@/core_configs";
 import * as UtilStyle      from "@/util_styles";
 import * as UtilConst      from "@/util_consts";
@@ -16,7 +17,9 @@ import {PropsType as StructurePropsType} from "../componentStructure/Props";
 import * as UiIcons     from "@/ui_icons";
 import * as CoreLanguage from "@/core_languages";
 import type {ComponentFloatMenu as ComponentFloatMenuType} from "../componentFloatMenu/ComponentFloatMenu";
+import type {ComponentBorder as ComponentBorderType} from "../componentBorder/ComponentBorder";
 type PositionMenuFloatRuntime = typeof import("../componentFloatMenu/lazyRuntime");
+type PositionMenuBorderRuntime = typeof import("../componentBorder/runtime");
 import {ComponentButton} from "../componentButton/ComponentButton";
 import {ButtonAction, ButtonSemantic} from "../componentButton/Props";
 import {Keys} from "../../../module_categories/languages/keys/components/positionMenu";
@@ -50,6 +53,8 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
     private _ON_MENU_OPEN: ((event: MouseEvent) => void) | null = null;
     private _FLOAT_MENU_INSTANCE: ComponentFloatMenuType | null = null;
     private _FLOAT_MENU_RUNTIME: PositionMenuFloatRuntime | null = null;
+    private _BORDER_RUNTIME: PositionMenuBorderRuntime | null = null;
+    private _BODY_CONTENT_BORDER: ComponentBorderType | null = null;
     private _FLOAT_MENU_RUNTIME_PROMISE: Promise<PositionMenuFloatRuntime | null> | null = null;
     private readonly _FLOAT_MENU_RUNTIME_READY = new CoreObservable.App(0);
     private _FLOAT_MENU_OPEN_REQUESTED = false;
@@ -90,6 +95,9 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
             this._LAZY_FLOAT_MENU_CLICK_HANDLER = null;
         }
         this._FLOAT_MENU_INSTANCE = null;
+        this._BODY_CONTENT_BORDER?.dispose();
+        this._BODY_CONTENT_BORDER = null;
+        this._BORDER_RUNTIME = null;
         this.disposeStep();
     }
 
@@ -180,7 +188,7 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
                 const floatMenu = new runtime.ComponentFloatMenu(
                     {
                         classList: ["position-relative", "d-block", "w-100", "h-100"],
-                        prop_selectorClass: [],
+                        prop_selectorClass: ["w-100"],
                         prop_selectorContent: selectorContent,
                         prop_floatContent: this.executeSchemaPart(Schemas.FORM_FLOAT_MENU_BODY.part, {}),
                         prop_selectorShowType: runtime.ShowTypes.CLICK,
@@ -220,11 +228,15 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
         if (this._FLOAT_MENU_RUNTIME) return Promise.resolve(this._FLOAT_MENU_RUNTIME);
         if (this._FLOAT_MENU_RUNTIME_PROMISE) return this._FLOAT_MENU_RUNTIME_PROMISE;
 
-        this._FLOAT_MENU_RUNTIME_PROMISE = import("../componentFloatMenu/lazyRuntime")
-            .then((runtime) => {
+        this._FLOAT_MENU_RUNTIME_PROMISE = Promise.all([
+            import("../componentFloatMenu/lazyRuntime"),
+            import("../componentBorder/runtime"),
+        ])
+            .then(([runtime, borderRuntime]) => {
                 this._FLOAT_MENU_RUNTIME_PROMISE = null;
                 if (this._DISPOSED) return runtime;
                 this._FLOAT_MENU_RUNTIME = runtime;
+                this._BORDER_RUNTIME = borderRuntime;
                 this._FLOAT_MENU_RUNTIME_READY.set(this._FLOAT_MENU_RUNTIME_READY.get() + 1);
                 return runtime;
             })
@@ -237,12 +249,23 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
         return this._FLOAT_MENU_RUNTIME_PROMISE;
     }
 
+    /** Close the currently displayed floating menu and clear its outside-click listener. */
+    closeMenu(): void {
+        if (this._FLOAT_MENU_INSTANCE?.setShow) {
+            this._FLOAT_MENU_INSTANCE.setShow(false);
+        } else {
+            this.set("prop_menuIsOpen", false);
+        }
+        this.pr_cleanupDocumentListener();
+    }
+
     private installLazyFloatMenuClickHandler(): void {
         const root = this.getElement() as HTMLElement | null;
         if (!root || this._LAZY_FLOAT_MENU_CLICK_HANDLER) return;
 
         this._LAZY_FLOAT_MENU_CLICK_HANDLER = (event: MouseEvent) => {
             if (this._FLOAT_MENU_INSTANCE || this._DISPOSED) return;
+            if ((event.target as Element | null)?.closest?.("[data-float-menu-trigger-ignore]")) return;
             const selector = root.querySelector<HTMLElement>('[data-part-name="part-formFloatMenu-selector"]');
             if (selector?.contains(event.target as Node)) this.requestOpenAfterFloatMenuLoad(event);
         };
@@ -340,9 +363,7 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
             attrs: {
                 ...attrsDefault,
             },
-            className: [
-                "bg-white", "rounded",
-            ],
+            className: ["rounded"],
             children: [
                 this.executeSchemaPart(Schemas.FORM_FLOAT_MENU_BODY_CONTENT.part, {}),
                 this.executeSchemaPart(Schemas.FORM_FLOAT_MENU_BODY_BUTTONS.part, {}),
@@ -366,10 +387,22 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
         const prop_menuBtnRejectHas  = data?.["prop_menuBtnRejectHas"]  ?? bind.prop_menuBtnRejectHas;
         const prop_menuBody          = data?.["prop_menuBody"]          ?? bind.prop_menuBody;
         const prop_menuBodyHeight    = data?.["prop_menuBodyHeight"]    ?? bind.prop_menuBodyHeight;
+        const prop_menuBackgroundColor_body = data?.["prop_menuBackgroundColor_body"] ?? bind.prop_menuBackgroundColor_body;
+        const prop_menuBorderColor_body =
+            data?.["prop_menuBorderColor_body"] ?? bind.prop_menuBorderColor_body;
+        const prop_menuBorderWidth_body =
+            data?.["prop_menuBorderWidth_body"] ?? bind.prop_menuBorderWidth_body;
+        const prop_menuBorderRadiusTopLeft_body =
+            data?.["prop_menuBorderRadiusTopLeft_body"] ?? bind.prop_menuBorderRadiusTopLeft_body;
+        const prop_menuBorderRadiusBottomLeft_body =
+            data?.["prop_menuBorderRadiusBottomLeft_body"] ?? bind.prop_menuBorderRadiusBottomLeft_body;
+        const prop_menuBorderRadiusTopRight_body =
+            data?.["prop_menuBorderRadiusTopRight_body"] ?? bind.prop_menuBorderRadiusTopRight_body;
+        const prop_menuBorderRadiusBottomRight_body =
+            data?.["prop_menuBorderRadiusBottomRight_body"] ?? bind.prop_menuBorderRadiusBottomRight_body;
 
-        return CoreReactive.App.section({
+        const scrollRegion = CoreReactive.App.section({
             attrs: {
-                ...attrsDefault,
                 "data-float-menu-scroll-region": "",
             },
             className: [],
@@ -382,6 +415,32 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
             },
             children: [
                 prop_menuBody,
+            ],
+        });
+
+        if (!this._BODY_CONTENT_BORDER && this._BORDER_RUNTIME) {
+            this._BODY_CONTENT_BORDER = new this._BORDER_RUNTIME.Component({
+                prop_workflowChildName: Core.Dictionary.WorkflowNodeNames.positionMenuBodyContentBorder,
+                prop_content: scrollRegion,
+                prop_contentBackgroundColor: prop_menuBackgroundColor_body,
+                prop_borderColor: prop_menuBorderColor_body,
+                prop_borderClass: ["d-block", "w-100"],
+                prop_borderStyles: this.getStyleBodyBorderStyles(
+                    prop_menuBorderWidth_body,
+                    prop_menuBorderRadiusTopLeft_body,
+                    prop_menuBorderRadiusBottomLeft_body,
+                    prop_menuBorderRadiusTopRight_body,
+                    prop_menuBorderRadiusBottomRight_body,
+                ),
+            } as any, {} as any);
+        }
+
+        return CoreReactive.App.section({
+            attrs: {...attrsDefault},
+            className: ["d-block", "w-100"],
+            styles: {minHeight: "0", boxSizing: "border-box"},
+            children: [
+                this._BODY_CONTENT_BORDER?.getReactiveElement() ?? scrollRegion,
             ],
         });
     }
@@ -416,7 +475,7 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
                     styles: {
                         display:        "flex",
                         flexDirection:  "row",
-                        justifyContent: "center",
+                        justifyContent: "space-between",
                         gap:            "0.5rem",
                     },
                     stylesBind: {
@@ -473,7 +532,8 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
 
         const acceptBtn = new ComponentButton(
             {
-                styles: { flex: "0 1 auto", width: "auto" },
+                styles: { flex: "0 0 120px", width: "120px" },
+                prop_btnWidth: UtilStyle.Css_SizeUnit(120, UtilConst.Units.PEXEL),
                 prop_btnTitle: resolvedAcceptTitle as any,
                 prop_btnType:  ButtonAction.SUBMIT,
                 prop_btnSemantic: ButtonSemantic.SUBMIT,
@@ -526,7 +586,8 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
 
         const rejectBtn = new ComponentButton(
             {
-                styles: { flex: "0 1 auto", width: "auto" },
+                styles: { flex: "0 0 120px", width: "120px" },
+                prop_btnWidth: UtilStyle.Css_SizeUnit(120, UtilConst.Units.PEXEL),
                 prop_btnTitle: resolvedRejectTitle as any,
                 prop_btnType:  ButtonAction.BUTTON,
                 prop_btnSemantic: ButtonSemantic.CANCEL,
@@ -581,15 +642,67 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
         );
     }
 
+    private getStyleBodyBorderStyles(
+        prop_menuBorderWidth_body: any,
+        prop_menuBorderRadiusTopLeft_body: any,
+        prop_menuBorderRadiusBottomLeft_body: any,
+        prop_menuBorderRadiusTopRight_body: any,
+        prop_menuBorderRadiusBottomRight_body: any,
+    ) {
+        return CoreObservable.App.computed(
+            (
+                sizeName: UtilConst.Sizes,
+                borderWidth: UtilConst.Sizes | number | null,
+                topLeft: UtilConst.Sizes | number | null,
+                bottomLeft: UtilConst.Sizes | number | null,
+                topRight: UtilConst.Sizes | number | null,
+                bottomRight: UtilConst.Sizes | number | null,
+            ) => {
+                const toWidth = (value: UtilConst.Sizes | number | null) => value == null || value === 0
+                    ? "0px"
+                    : typeof value === "number"
+                        ? UtilStyle.Css_SizeUnit(value, UtilConst.Units.PEXEL)
+                        : UtilStyle.Css_BorderWidth(value);
+                const toRadius = (value: UtilConst.Sizes | number | null) => value == null
+                    ? UtilStyle.Css_BorderRadius(sizeName)
+                    : typeof value === "number"
+                        ? UtilStyle.Css_SizeUnit(value, UtilConst.Units.PEXEL)
+                        : UtilStyle.Css_BorderRadius(value);
+                return {
+                    display: "flow-root",
+                    minHeight: "0",
+                    boxSizing: "border-box",
+                    "border-top-width": UtilStyle.Style_Important(toWidth(borderWidth)),
+                    "border-right-width": UtilStyle.Style_Important(toWidth(borderWidth)),
+                    "border-bottom-width": UtilStyle.Style_Important(toWidth(borderWidth)),
+                    "border-left-width": UtilStyle.Style_Important(toWidth(borderWidth)),
+                    "border-top-left-radius": toRadius(topLeft),
+                    "border-bottom-left-radius": toRadius(bottomLeft),
+                    "border-top-right-radius": toRadius(topRight),
+                    "border-bottom-right-radius": toRadius(bottomRight),
+                };
+            },
+            [
+                CoreConfig.Settings.SizeName.observable(),
+                prop_menuBorderWidth_body,
+                prop_menuBorderRadiusTopLeft_body,
+                prop_menuBorderRadiusBottomLeft_body,
+                prop_menuBorderRadiusTopRight_body,
+                prop_menuBorderRadiusBottomRight_body,
+            ],
+            this.getScope(),
+        );
+    }
+
     private getStyleButtonsHeight() {
         return CoreObservable.App.computed(
             (sizeName: any) => {
                 return UtilStyle.Css_SizeCalc(
-                    UtilStyle.Css_BorderRadius(sizeName) as any,
+                    UtilStyle.Css_Padding(sizeName) as any,
                     UtilConst.Operation.ADD,
                     UtilStyle.Css_Height(sizeName) as any,
                     UtilConst.Operation.ADD,
-                    UtilStyle.Css_BorderRadius(sizeName) as any,
+                    UtilStyle.Css_Padding(sizeName) as any,
                 );
             },
             [CoreConfig.Settings.SizeName.observable()],

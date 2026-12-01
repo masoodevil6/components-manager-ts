@@ -27,6 +27,8 @@ export * as InsideError         from "./insideError";
 
 export * as StatusIsFalse         from "./statusIsFalse";
 export * as StatusIsTrue          from "./statusIsTrue";
+export * as StatusChecked         from "./statusChecked";
+export * as StatusUnchecked       from "./statusUnchecked";
 export * as StatusError           from "./statusError";
 export * as StatusDebug           from "./statusDebug";
 export * as ShapeCircle           from "./shapeCircle";
@@ -159,6 +161,17 @@ export * as FileWindowMinimize     from "./fileWindowMinimize";
 export * as PaymentLeverage        from "./paymentLeverage";
 export * as PaymentLeverage2       from "./paymentLeverage2";
 export * as FileMenu              from "./fileMenu";
+export * as MenuHamburger         from "./menuHamburger";
+export * as MenuSidebar            from "./menuSidebar";
+export * as MenuFloat              from "./menuFloat";
+export * as MenuNested             from "./menuNested";
+export * as MenuLanguage           from "./menuLanguage";
+export * as LanguagePersian        from "./languagePersian";
+export * as LanguageEnglish        from "./languageEnglish";
+export * as LanguageArabic         from "./languageArabic";
+export * as LanguageSpanish        from "./languageSpanish";
+export * as LanguageFrench         from "./languageFrench";
+export * as LanguageChinese        from "./languageChinese";
 export * as FileSetting            from "./fileSetting";
 export * as FileSearch             from "./fileSearch";
 export * as FileFilter             from "./fileFilter";
@@ -177,6 +190,7 @@ export * as UserPassword           from "./userPassword";
 export * as UserChangePassword     from "./userChangePassword";
 export * as StatusLockedClose      from "./statusLockedClose";
 export * as StatusLockedOpen       from "./statusLockedOpen";
+export * as InputAcl               from "./inputAcl";
 export * as PaymentWallet1        from "./paymentWallet1";
 export * as PaymentWallet2        from "./paymentWallet2";
 export * as PaymentCardNumber     from "./paymentCardNumber";
@@ -196,3 +210,39 @@ export {
     Cpp as ProgrammingCpp,
     Ruby as ProgrammingRuby,
 } from "./programmingLanguage/Definition";
+
+
+// Diagram Relations module icons
+export * as PanelDatabaseModuleGroup from "./panelDatabaseModuleGroup";
+export * as PanelUserModuleGroup from "./panelUserModuleGroup";
+export * as PanelSettingModuleGroup from "./panelSettingModuleGroup";
+export * as PanelDebugModuleGroup from "./panelDebugModuleGroup";
+export * as PanelProjectModuleGroup from "./panelProjectModuleGroup";
+export * as PanelHierarchyModuleGroup from "./panelHierarchyModuleGroup";
+export * as PanelCategoryModuleGroup from "./panelCategoryModuleGroup";
+export * as PanelFileManagerModuleGroup from "./panelFileManagerModuleGroup";
+export * as PanelMusicModuleGroup from "./panelMusicModuleGroup";
+export * as PanelSiteModuleGroup from "./panelSiteModuleGroup";
+export * as PanelSitesModuleGroup from "./panelSitesModuleGroup";
+export * as PanelSeoGroup from "./panelSeoGroup";
+export * as PanelDocumentModuleGroup from "./panelDocumentModuleGroup";
+export * as PanelTableDiagram from "./panelTableDiagram";
+export * as PanelDatabaseCreate from "./panelDatabaseCreate";
+export * as PanelUsers from "./panelUsers";
+export * as PanelUserPosts from "./panelUserPosts";
+export * as PanelUserLogins from "./panelUserLogins";
+export * as PanelSettingLogin from "./panelSettingLogin";
+export * as PanelSettingStructure from "./panelSettingStructure";
+export * as PanelSettingLanguage from "./panelSettingLanguage";
+export * as PanelDebugLog from "./panelDebugLog";
+export * as PanelProjects from "./panelProjects";
+export * as PanelProjectManagers from "./panelProjectManagers";
+export * as PanelHierarchies from "./panelHierarchies";
+export * as PanelCategories from "./panelCategories";
+export * as PanelFileManager from "./panelFileManager";
+export * as PanelMusicSinger from "./panelMusicSinger";
+export * as PanelMusicMusic from "./panelMusicMusic";
+export * as PanelSitesModule from "./panelSitesModule";
+export * as PanelSeoSiteMapModule from "./panelSeoSiteMapModule";
+export * as PanelSeoSiteSeoModule from "./panelSeoSiteSeoModule";
+export * as PanelDocumentSiteUrlModule from "./panelDocumentSiteUrlModule";

@@ -251,6 +251,9 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
         const prop_borderIconBackground_selected     = data?.["prop_borderIconBackground_selected"]     ?? bind.prop_borderIconBackground_selected;
         const prop_borderIconBackground_unSelected   = data?.["prop_borderIconBackground_unSelected"]   ?? bind.prop_borderIconBackground_unSelected;
         const prop_borderIconBackground_disable      = data?.["prop_borderIconBackground_disable"]       ?? bind.prop_borderIconBackground_disable;
+        const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
+        const leftBorderRadiusHas = CoreObservable.App.computed((isRtl: boolean) => isRtl, [directionRtl], this.getScope());
+        const rightBorderRadiusHas = CoreObservable.App.computed((isRtl: boolean) => !isRtl, [directionRtl], this.getScope());
 
         const control = createCheckBoxControl({
             value: prop_value,
@@ -266,10 +269,26 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
             borderIconBackgroundSelected: prop_borderIconBackground_selected,
             borderIconBackgroundUnSelected: prop_borderIconBackground_unSelected,
             borderIconBackgroundDisable: prop_borderIconBackground_disable,
+            borderTopLeftRadiusHas: leftBorderRadiusHas,
+            borderTopRightRadiusHas: rightBorderRadiusHas,
+            borderBottomLeftRadiusHas: leftBorderRadiusHas,
+            borderBottomRightRadiusHas: rightBorderRadiusHas,
             icon: bind.prop_icon,
             iconClass: bind.prop_iconClass,
             iconStyles: bind.prop_iconStyles,
             scope: this.getScope(),
+            containerStyles: CoreObservable.App.computed((sizeName: any) => {
+                const iconSize = UtilStyle.Css_IconSize(sizeName) as any;
+                const padding = UtilStyle.Css_Padding(sizeName) as any;
+                const size = UtilStyle.Css_SizeCalc(
+                    iconSize,
+                    UtilConst.Operation.ADD,
+                    padding,
+                    UtilConst.Operation.ADD,
+                    padding,
+                );
+                return {width: size, height: size, flex: "0 0 auto", margin: null};
+            }, [CoreConfig.Settings.SizeName.observable()], this.getScope()),
             onClick: (event) => this.pr_setChangeValue(event),
             unique: (this as any)._COMPONENT_STEP?.click ?? undefined,
         });

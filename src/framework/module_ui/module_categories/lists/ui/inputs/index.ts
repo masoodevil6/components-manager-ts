@@ -18,4 +18,5 @@ export {InputColor} from "./inputColor"
 
 export {InputFile} from "./inputFile"
 export {InputAcl} from "./inputAcl"
+export {InputDate} from "./inputDate"
 export {ButtonRound} from "./buttonRound"

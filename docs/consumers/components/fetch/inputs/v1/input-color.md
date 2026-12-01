@@ -28,6 +28,14 @@ const color = createColor({prop_name: "brandColor", prop_labelTitle: "Brand colo
 document.querySelector<HTMLElement>("#app")!.append(color.getElement());
 ```
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CHANGE` | تغییر مقدار | پس از تغییر مقدار یا انتخاب کنترل فراخوانی می‌شود. | `componentArgs.COLOR` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Propهای مهم
 
 | Prop | نوع | پیش‌فرض | کاربرد |
@@ -77,3 +85,31 @@ document.querySelector<HTMLElement>("#app")!.append(color.getElement());
 ## منابع
 
 - [Lazy framework](../../../../README.md#lazy-loading) · [Component discovery](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_title` | عنوان اعتبارسنجی | string \| null | عنوانی که در پیام‌های اعتبارسنجی استفاده می‌شود |
+| `prop_borderColor` | حاشیه نمونه رنگ | string | رنگ حاشیه نمونه رنگ |
+| `prop_formClass` | کلاس‌های نمونه رنگ | string[] | کلاس‌های CSS اضافی نمونه رنگ |
+| `prop_formStyles` | استایل نمونه رنگ | Record<string, string> | استایل‌های اضافی نمونه رنگ |
+| `prop_optionStyles` | استایل انتخاب‌گر | Record<string, string> | استایل‌های اضافی پنل انتخاب‌گر |
+| `prop_backgroundColorBody` | پس‌زمینه انتخاب‌گر | string | رنگ پس‌زمینه پنل انتخاب‌گر |
+| `prop_colorBody` | رنگ متن انتخاب‌گر | string | رنگ متن اطلاعات انتخاب‌گر |
+| `prop_colorIconClear` | رنگ آیکون پاک‌کردن | string \| null | رنگ آیکون پاک‌کردن |
+| `prop_colorIconEmpty` | رنگ آیکون خالی | string \| null | رنگ آیکون حالت خالی |
+| `prop_hasRules` | فعال‌سازی اعتبارسنجی | boolean | نمایش اعتبارسنجی رنگ انتخاب‌شده |
+| `prop_isAbsoluteRule` | اعتبارسنجی مطلق | boolean | موقعیت‌دهی مطلق پیام‌های اعتبارسنجی |
+| `prop_listRules` | قواعد اعتبارسنجی | ValidatorRule[] | قواعد بررسی رنگ انتخاب‌شده |
+| `prop_msgRules` | پیام‌های اعتبارسنجی | Record<string, string> \| null | پیام‌های سفارشی اعتبارسنجی |

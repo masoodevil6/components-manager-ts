@@ -2,6 +2,8 @@
 export * as Status     from "./status"
 export * as Workflow   from "./workflow"
 export * as ModuleIcons from "./moduleIcons"
+export * as Menus from "./menus"
+export * as LanguageIcons from "./languageIcons"
 export * as Symbols    from "./symbols"
 export * as Calc       from "./calc"
 export * as Inputs     from "./inputs"

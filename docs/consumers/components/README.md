@@ -6,7 +6,7 @@
 
 | زیررده | کامپوننت | نام API | مستند |
 |---|---|---|---|
-| Inputs → V1 | Input | `componentInput` | [راهنما](./fetch/inputs/v1/input.md) |
+| Inputs → V1 | Input | `componentInput` | [راهنما](./fetch/inputs/v1/component-input.md) |
 | Inputs → V1 | Input Description | `componentInputDescription` | [راهنما](./fetch/inputs/v1/input-description.md) |
 | Inputs → V1 | Input Group | `componentInputGroup` | [راهنما](./fetch/inputs/v1/input-group.md) |
 | Inputs → V1 | Input JSON | `componentInputJson` | [راهنما](./fetch/inputs/v1/input-json.md) |

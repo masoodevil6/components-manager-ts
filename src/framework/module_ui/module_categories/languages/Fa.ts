@@ -27,6 +27,15 @@ export const Fa =
             Keys.category.icons.statusBoolean.description,
             "لیستی از ایکون های وضعیت مانند درست و غلط"
         ],
+        /// Status -> Status Icon
+        [
+            Keys.category.icons.statusIcon.name,
+            "آیکون وضعیت"
+        ],
+        [
+            Keys.category.icons.statusIcon.description,
+            "آیکون‌های چک‌باکس برای حالت انتخاب‌شده و انتخاب‌نشده"
+        ],
         /// Status -> visit
         [
             Keys.category.icons.statusVisit.name,
@@ -99,6 +108,12 @@ export const Fa =
         /// Module Icons
         [Keys.category.icons.moduleIcons.name, "آیکون‌های ماژول"],
         [Keys.category.icons.moduleIcons.description, "آیکون‌های معرف ماژول‌ها و سایت‌های فریم‌ورک"],
+        /// Menu Icons
+        [Keys.category.icons.menuIcons.name, "آیکون‌های منو"],
+        [Keys.category.icons.menuIcons.description, "آیکون‌های منوهای ناوبری و سایدبار"],
+
+        [Keys.category.icons.languageIcons.name, "آیکون‌های زبان"],
+        [Keys.category.icons.languageIcons.description, "آیکون‌های شناسایی زبان رابط کاربری با نوشتهٔ بومی هر زبان"],
 
         /// Symbols
         [
@@ -1788,7 +1803,7 @@ export const Fa =
         [Keys.category.components.input.methods.inputBlur.description, "خروج از ورودی"],
         [Keys.category.components.input.methods.clickButton.description, "کلیک روی دکمهٔ افزودن"],
         [Keys.category.components.input.examples.default.name, "پیش‌فرض"],
-        [Keys.category.components.input.examples.default.description, "ورودی فرم همراه با آیکون"],
+        [Keys.category.components.input.examples.default.description, "ورودی استاندارد فرم بدون آیکون"],
         [Keys.category.components.input.examples.withIcon.name, "همراه آیکون"],
         [Keys.category.components.input.examples.withIcon.description, "ورودی با آیکون در کنار آن"],
         [Keys.category.components.input.examples.withAddButton.name, "همراه دکمه افزودن"],
@@ -1899,7 +1914,30 @@ export const Fa =
         [Keys.category.components.inputAcl.props.hasRules.name,"فعال‌سازی اعتبارسنجی"],[Keys.category.components.inputAcl.props.hasRules.description,"نمایش قواعد اعتبارسنجی انتخاب‌ها"],[Keys.category.components.inputAcl.props.isAbsoluteRule.name,"جایگاه مطلق اعتبارسنجی"],[Keys.category.components.inputAcl.props.isAbsoluteRule.description,"نمایش مطلق پیام‌های اعتبارسنجی"],[Keys.category.components.inputAcl.props.listRules.name,"قواعد اعتبارسنجی"],[Keys.category.components.inputAcl.props.listRules.description,"قواعد اعمال‌شده بر موارد انتخاب‌شده"],[Keys.category.components.inputAcl.props.msgRules.name,"پیام‌های اعتبارسنجی"],[Keys.category.components.inputAcl.props.msgRules.description,"پیام‌های سفارشی اعتبارسنجی"],
         [Keys.category.components.inputAcl.schemas.main.name,"انتخاب‌گر"],[Keys.category.components.inputAcl.schemas.main.description,"ساختار اصلی انتخاب‌گر"],[Keys.category.components.inputAcl.schemas.menu.name,"منوی انتخاب"],[Keys.category.components.inputAcl.schemas.menu.description,"منوی بازشونده و عملیات آن"],[Keys.category.components.inputAcl.schemas.search.name,"جست‌وجو"],[Keys.category.components.inputAcl.schemas.search.description,"ورودی جست‌وجوی دارای تأخیر"],[Keys.category.components.inputAcl.schemas.availableList.name,"موارد موجود"],[Keys.category.components.inputAcl.schemas.availableList.description,"موارد دریافتی صفحه‌بندی‌شده"],[Keys.category.components.inputAcl.schemas.selectedList.name,"موارد انتخاب‌شده"],[Keys.category.components.inputAcl.schemas.selectedList.description,"موارد انتخاب‌شدهٔ موقت"],[Keys.category.components.inputAcl.schemas.validate.name,"اعتبارسنجی"],[Keys.category.components.inputAcl.schemas.validate.description,"اعتبارسنجی موارد انتخاب‌شده"],
         [Keys.category.components.inputAcl.methods.change.description,"تغییر انتخاب تأییدشده"],[Keys.category.components.inputAcl.methods.open.description,"بازشدن منوی انتخاب"],[Keys.category.components.inputAcl.methods.accept.description,"تأیید انتخاب‌های موقت"],[Keys.category.components.inputAcl.methods.cancel.description,"لغو انتخاب‌های موقت"],[Keys.category.components.inputAcl.methods.clear.description,"پاک‌کردن انتخاب‌های تأییدشده"],[Keys.category.components.inputAcl.examples.default.name,"پیش‌فرض"],[Keys.category.components.inputAcl.examples.default.description,"انتخاب‌گر سطح دسترسی از راه دور"],
+        [Keys.category.components.inputAcl.examples.staticMulti.name,"انتخاب چندگانهٔ ثابت"],[Keys.category.components.inputAcl.examples.staticMulti.description,"انتخاب و تأیید چند مورد از یک فهرست محلی"],[Keys.category.components.inputAcl.examples.staticSingle.name,"انتخاب تکی ثابت"],[Keys.category.components.inputAcl.examples.staticSingle.description,"جایگزینی مقدار فعلی با یک مورد از فهرست محلی"],[Keys.category.components.inputAcl.examples.serverNested.name,"پاسخ تو در توی سرور"],[Keys.category.components.inputAcl.examples.serverNested.description,"خواندن موارد صفحه‌بندی‌شده از data.result.list همراه سرآیند و دادهٔ درخواست دلخواه"],
         [Keys.category.components.inputAcl.texts.accept,"تأیید"],[Keys.category.components.inputAcl.texts.cancel,"لغو"],[Keys.category.components.inputAcl.texts.selectAll,"انتخاب همه"],[Keys.category.components.inputAcl.texts.clearAll,"پاک‌کردن همه"],[Keys.category.components.inputAcl.texts.search,"جست‌وجو"],[Keys.category.components.inputAcl.texts.loading,"در حال بارگذاری…"],
+
+        [Keys.category.components.inputDate.name, "ورودی تاریخ"],
+        [Keys.category.components.inputDate.description, "ساختار ورودی تاریخ با منوی موقعیت‌دار"],
+        [Keys.category.components.inputDate.schemas.main.name, "بخش اصلی"],
+        [Keys.category.components.inputDate.schemas.main.description, "محتوای ریشه شامل منوی موقعیت‌دار"],
+        [Keys.category.components.inputDate.schemas.header.name, "سربرگ"],
+        [Keys.category.components.inputDate.schemas.header.description, "سربرگ انتخاب‌گر منوی موقعیت‌دار"],
+        [Keys.category.components.inputDate.schemas.headerControls.name, "کنترل‌های سربرگ"],
+        [Keys.category.components.inputDate.schemas.headerControls.description, "یک ComponentBorder بدون حاشیه که بخشی شامل آیکون تاریخ، ورودی ساده و چک‌باکس را دربر می‌گیرد"],
+        [Keys.category.components.inputDate.schemas.menuPlaceholder.name, "محتوای موقت منو"],
+        [Keys.category.components.inputDate.schemas.menuPlaceholder.description, "بدنهٔ موقت منو با متن Hello World"],
+        [Keys.category.components.inputDate.texts.label, "تاریخ"],
+        [Keys.category.components.inputDate.props.iconShow.name, "نمایش آیکون تقویم"],
+        [Keys.category.components.inputDate.props.iconShow.description, "آیکون تقویم را در سربرگ ورودی نمایش می‌دهد؛ مقدار پیش‌فرض true است"],
+        [Keys.category.components.inputDate.texts.year, "سال"],
+        [Keys.category.components.inputDate.texts.month, "ماه"],
+        [Keys.category.components.inputDate.props.type.name, "نوع تقویم"],
+        [Keys.category.components.inputDate.props.type.description, "نوع تقویم را مشخص می‌کند؛ اگر null باشد، در LTR میلادی و در RTL شمسی انتخاب می‌شود."],
+        [Keys.category.components.inputDate.examples.withIcon.name, "با آیکون تقویم"],
+        [Keys.category.components.inputDate.examples.withIcon.description, "منوی موقعیت‌دار با برچسب، آیکون تقویم، ورودی ساده، چک‌باکس و محتوای موقت"],
+        [Keys.category.components.inputDate.examples.withoutIcon.name, "بدون آیکون تقویم"],
+        [Keys.category.components.inputDate.examples.withoutIcon.description, "منوی موقعیت‌دار با برچسب، ورودی ساده، چک‌باکس و محتوای موقت"],
 
         /// Components -> InputSimple
         [Keys.category.components.inputSimple.name, "ورودی ساده"],
@@ -2514,7 +2552,7 @@ export const Fa =
         [Keys.category.components.menuMore.props.direction.name, "جهت شروع منو"],
         [Keys.category.components.menuMore.props.direction.description, "لبهٔ شروع و لبهٔ پایان مخالف آن را برای چیدمان منو تعیین می‌کند."],
         [Keys.category.components.menuMore.props.items.name, "گزینه‌های منو"],
-        [Keys.category.components.menuMore.props.items.description, "درخت منوی بازگشتی با جداکننده‌های گروه‌بندی وابسته به جهت، عملیات، آیکون و زیرمنوهای تو‌در‌تو."],
+        [Keys.category.components.menuMore.props.items.description, "درخت منوی بازگشتی با گروه، عملیات، آیکون، زیرمنوهای تو‌در‌تو و پنل‌های سفارشی با اندازهٔ ثابت."],
         [Keys.category.components.menuMore.props.backgroundColor.name, "رنگ پس‌زمینهٔ منو"],
         [Keys.category.components.menuMore.props.backgroundColor.description, "رنگ پس‌زمینهٔ منوی اصلی و زیرمنوهای شناور."],
         [Keys.category.components.menuMore.props.itemBackgroundColorHover.name, "رنگ پس‌زمینهٔ گزینه هنگام hover"],
@@ -2542,6 +2580,12 @@ export const Fa =
         [Keys.category.components.menuMore.props.directionRtl.description, "جهت سیستم را برای چینش گزینه‌ها و جای زیرمنو بازنویسی می‌کند؛ مقدار null از جهت فعلی سیستم پیروی می‌کند."],
         [Keys.category.components.menuMore.examples.oppositeDirection.name, "جهت مخالف سیستم"],
         [Keys.category.components.menuMore.examples.oppositeDirection.description, "منوی عمودی و تودرتو با چیدمانی در خلاف جهت فعلی سیستم."],
+        [Keys.category.components.menuMore.examples.customProfile.name, "پنل پروفایل سفارشی"],
+        [Keys.category.components.menuMore.examples.customProfile.description, "زیرمنویی با اندازهٔ ثابت که محتوای واکنشی سفارشی را رندر می‌کند."],
+        [Keys.category.components.menuMore.examples.customSearch.name, "پنل جستجوی سفارشی"],
+        [Keys.category.components.menuMore.examples.customSearch.description, "زیرمنویی سفارشی با ورودی و عملیاتی که پنل را می‌بندد."],
+        [Keys.category.components.menuMore.examples.customScrollable.name, "پنل سفارشی اسکرول‌پذیر"],
+        [Keys.category.components.menuMore.examples.customScrollable.description, "زیرمنویی با ارتفاع ثابت که هنگام بلندشدن محتوا اسکرول می‌شود."],
 
         /// Components -> FloatMenu
         [
@@ -2787,12 +2831,68 @@ export const Fa =
             "رنگ پس‌زمینه panel اصلی منو"
         ],
         [
+            Keys.category.components.positionMenu.props.menuBackgroundColor_body.name,
+            "رنگ پس‌زمینهٔ محتوای بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBackgroundColor_body.description,
+            "رنگ پس‌زمینهٔ محتوای داخل بدنهٔ منو را تعیین می‌کند"
+        ],
+        [
             Keys.category.components.positionMenu.props.menuBorderColor.name,
             "رنگ حاشیه منو"
         ],
         [
             Keys.category.components.positionMenu.props.menuBorderColor.description,
             "رنگ حاشیه panel اصلی منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderColor_body.name,
+            "رنگ حاشیهٔ بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderColor_body.description,
+            "رنگ حاشیهٔ قاب محتوای بدنهٔ منو را تعیین می‌کند"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderWidth_body.name,
+            "ضخامت حاشیهٔ بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderWidth_body.description,
+            "ضخامت حاشیهٔ قاب محتوای بدنه را تعیین می‌کند؛ null یا صفر حاشیه را حذف می‌کند"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopLeft_body.name,
+            "گردی گوشهٔ بالا چپ بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopLeft_body.description,
+            "گردی گوشهٔ بالا چپ را تعیین می‌کند؛ null از اندازهٔ پیکربندی‌شده استفاده می‌کند"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomLeft_body.name,
+            "گردی گوشهٔ پایین چپ بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomLeft_body.description,
+            "گردی گوشهٔ پایین چپ را تعیین می‌کند؛ null از اندازهٔ پیکربندی‌شده استفاده می‌کند"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopRight_body.name,
+            "گردی گوشهٔ بالا راست بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopRight_body.description,
+            "گردی گوشهٔ بالا راست را تعیین می‌کند؛ null از اندازهٔ پیکربندی‌شده استفاده می‌کند"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomRight_body.name,
+            "گردی گوشهٔ پایین راست بدنهٔ منو"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomRight_body.description,
+            "گردی گوشهٔ پایین راست را تعیین می‌کند؛ null از اندازهٔ پیکربندی‌شده استفاده می‌کند"
         ],
         [
             Keys.category.components.positionMenu.props.menuSelector.name,
@@ -7234,6 +7334,8 @@ export const Fa =
         [Keys.category.components.fetch.form.props.btnSubmitColor.description, "رنگ عنوان دکمه ارسال"],
         [Keys.category.components.fetch.form.props.url.name, "آدرس درخواست"],
         [Keys.category.components.fetch.form.props.url.description, "آدرس POST خودکار یا متد ارسال دستی"],
+        [Keys.category.components.fetch.form.props.fetchHeaders.name, "سربرگ‌های درخواست"],
+        [Keys.category.components.fetch.form.props.fetchHeaders.description, "سربرگ‌های HTTP اختیاری برای درخواست POST خودکار"],
         [Keys.category.components.fetch.form.props.data.name, "داده‌های اضافی درخواست"],
         [Keys.category.components.fetch.form.props.data.description, "فیلدهای نام و مقدار که به FormData افزوده می‌شوند"],
         [Keys.category.components.fetch.form.props.showErrorStepper.name, "توقف روی اولین خطای اعتبارسنجی"],
@@ -7323,6 +7425,8 @@ export const Fa =
         [Keys.category.components.fetch.widget.props.widgetHeight.description, "ارتفاع ویجت و بردر داخلی را تنظیم می‌کند؛ مقدار باید یک مقدار معتبر CSS برای height باشد"],
         [Keys.category.components.fetch.widget.props.fetch.name, "تنظیمات درخواست"],
         [Keys.category.components.fetch.widget.props.fetch.description, "آدرس و داده‌های اختیاری درخواست؛ آدرس خالی، درخواست خودکار را غیرفعال می‌کند"],
+        [Keys.category.components.fetch.widget.props.successMessages.name, "نمایش پیام‌های موفقیت"],
+        [Keys.category.components.fetch.widget.props.successMessages.description, "در صورت فعال‌بودن، پیام‌های پاسخ موفق را نمایش می‌دهد؛ به‌صورت پیش‌فرض خاموش است تا از نمایش خطاها جدا بماند"],
         [Keys.category.components.fetch.widget.props.btnMoreIcon.name, "آیکون بیشتر"],
         [Keys.category.components.fetch.widget.props.btnMoreIcon.description, "آیکونی که برای اقدام لینک اختیاری نمایش داده می‌شود"],
         [Keys.category.components.fetch.widget.props.btnMoreShow.name, "نمایش آیکون بیشتر"],
@@ -7338,6 +7442,7 @@ export const Fa =
         [Keys.category.components.fetch.widget.methods.beforeFetch.description, "بلافاصله پیش از آغاز درخواست اجرا می‌شود"],
         [Keys.category.components.fetch.widget.methods.getResponse.description, "با آغاز درخواست اجرا می‌شود و Promise آن را دریافت می‌کند"],
         [Keys.category.components.fetch.widget.methods.response.description, "پس از پردازش موفق پاسخ اجرا می‌شود"],
+        [Keys.category.components.fetch.widget.methods.renderResponse.description, "محتوای قابل نمایش در ویجت را از پاسخ موفق می‌سازد و برمی‌گرداند"],
         [Keys.category.components.fetch.widget.methods.retryClick.description, "هنگام انتخاب تلاش مجدد در صفحه یافت‌نشدن اجرا می‌شود"],
         [Keys.category.components.fetch.widget.examples.default.name, "پیش‌فرض"],
         [Keys.category.components.fetch.widget.examples.default.description, "محتوای ثابت داخل ComponentBorder"],
@@ -7413,10 +7518,16 @@ export const Fa =
         [Keys.category.components.buttonRound.props.btnIconBackgroundColor.description, "رنگ پس‌زمینهٔ بخش دایره‌ای آیکون"],
         [Keys.category.components.buttonRound.props.btnIconBackgroundColorHover.name, "رنگ پس‌زمینهٔ آیکون هنگام هاور"],
         [Keys.category.components.buttonRound.props.btnIconBackgroundColorHover.description, "رنگ بخش دایره‌ای آیکون هنگام هاور"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColor.name, "رنگ حاشیهٔ آیکون"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColor.description, "رنگ حاشیهٔ ظرف دایره‌ای آیکون"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColorHover.name, "رنگ حاشیهٔ آیکون هنگام هاور"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColorHover.description, "رنگ حاشیهٔ دایره هنگام هاور؛ مقدار null رنگ عادی را حفظ می‌کند"],
         [Keys.category.components.buttonRound.props.btnIconColor.name, "رنگ آیکون"],
         [Keys.category.components.buttonRound.props.btnIconColor.description, "رنگ اصلی آیکون"],
         [Keys.category.components.buttonRound.props.btnTitleColor.name, "رنگ عنوان"],
         [Keys.category.components.buttonRound.props.btnTitleColor.description, "رنگ عنوان قابل‌مشاهده"],
+        [Keys.category.components.buttonRound.props.btnTitleColorHover.name, "رنگ عنوان هنگام هاور"],
+        [Keys.category.components.buttonRound.props.btnTitleColorHover.description, "رنگ عنوان هنگام هاور روی دکمه؛ مقدار null رنگ عادی را حفظ می‌کند"],
         [Keys.category.components.buttonRound.props.btnClass.name, "کلاس‌های دکمه"],
         [Keys.category.components.buttonRound.props.btnClass.description, "کلاس‌های CSS روی ریشهٔ دکمه"],
         [Keys.category.components.buttonRound.props.btnStyles.name, "استایل‌های دکمه"],
@@ -7445,6 +7556,8 @@ export const Fa =
         [Keys.category.components.buttonRound.examples.disabled.description, "دکمهٔ گرد در حالت غیرفعال"],
         [Keys.category.components.buttonRound.examples.customColors.name, "رنگ‌های سفارشی"],
         [Keys.category.components.buttonRound.examples.customColors.description, "تغییر رنگ دایرهٔ آیکون و عنوان با رنگ‌های theme"],
+        [Keys.category.components.buttonRound.examples.recyclerView.name, "چیدمان دکمه‌ها با RecyclerView"],
+        [Keys.category.components.buttonRound.examples.recyclerView.description, "چیدن چند دکمهٔ گرد در فهرست افقیِ چندردیفی"],
         [Keys.category.components.titleMagnific.name, "عنوان تزئینی"],
         [Keys.category.components.titleMagnific.description, "بنر عنوان تزئینی با آیکون، جزئیات SVG و پشتیبانی از جهت نوشتار"],
         [Keys.category.components.titleMagnific.props.title.name, "عنوان"],
@@ -7501,4 +7614,8 @@ export const Fa =
         [Keys.category.components.titleMagnific.examples.customAngle.description, "استفاده از زاویهٔ ۱۰ درجه برای برش‌های کم‌شیب‌تر SVG"],
         [Keys.category.components.titleMagnific.examples.description.name, "پنل توضیحات"],
         [Keys.category.components.titleMagnific.examples.description.description, "نمایش متن توضیحات در پنلی رنگی با لبه‌های مورب هماهنگ"],
-    ]);
+        [Keys.category.icons.moduleIconGroups.name, "گروه‌ها"],
+        [Keys.category.icons.moduleIconGroups.description, "آیکون‌های گروه‌های ماژول پروژهٔ Diagram Relations"],
+        [Keys.category.icons.moduleIconModules.name, "ماژول‌ها"],
+        [Keys.category.icons.moduleIconModules.description, "آیکون‌های ماژول‌های پروژهٔ Diagram Relations"],
+]);

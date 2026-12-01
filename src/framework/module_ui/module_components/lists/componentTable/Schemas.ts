@@ -74,6 +74,8 @@ export const Schemas = {
             Props.prop_valueType,
             Props.prop_valueRow,
             Props.prop_valueCol,
+            Props.prop_valueCol_backgroundColor,
+            Props.prop_valueCol_textColor,
             Props.prop_hasColNumber,
             Props.prop_size,
             Props.prop_rowOptions,

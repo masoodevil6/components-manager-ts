@@ -259,6 +259,7 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         const url = this.readValue<string>(this._COMPONENT_PROPS_BIND.prop_url) ?? "";
         const form = this.getFormElement();
         const extraData = this.readValue(this._COMPONENT_PROPS_BIND.prop_data);
+        const headers = this.readValue<HeadersInit>(this._COMPONENT_PROPS_BIND.prop_fetchHeaders);
         const controller = this.readValue<ControllerRequest>(this._COMPONENT_PROPS_BIND.prop_controller);
         const validationErrors = this.collectValidationErrors(form);
         this._SHOW_404.set(false);
@@ -295,7 +296,7 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         this._IS_LOADING.set(true);
         this.ensureFeedbackRuntime();
         try {
-            const request = this.sendRequest(url, form, extraData, event);
+            const request = this.sendRequest(url, form, extraData, event, headers);
             this.executeMethod("GET_RESPONSE", event, {PROMISE: request} as any);
             await request;
         } finally {
@@ -303,12 +304,13 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         }
     }
 
-    private async sendRequest(url: string, form: HTMLFormElement | null, extraData: unknown, event: Event): Promise<ResponsePayload | null> {
+    private async sendRequest(url: string, form: HTMLFormElement | null, extraData: unknown, event: Event, headers?: HeadersInit): Promise<ResponsePayload | null> {
         this._SHOW_404.set(false);
         const result = await UtilTools.Fetch.Request(url, {
             method: "POST",
             formData: form,
             data: extraData,
+            headers,
             onLoading: (loading) => this._IS_LOADING.set(loading),
             onNotFound: () => this._SHOW_404.set(true),
             onMessages: (messages, type) => this.setMessages(

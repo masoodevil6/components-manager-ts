@@ -369,9 +369,13 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
     private renderBody(attrs: PartAttrDefault): CoreReactive.App {
         const bind = this._COMPONENT_PROPS_BIND;
         const bodyStyles = CoreObservable.App.computed(
-            (aside: any, asideWidth: string, size: any, isAsideOpen: boolean) => ({
+            (aside: any, asideWidth: string, size: any, isAsideOpen: boolean, directionRtl: boolean) => ({
                 display: "grid",
                 position: "relative",
+                // Keep the sidebar on the requested physical side regardless of
+                // the page's text direction. Grid follows the inline direction,
+                // so reverse its flow and restore text direction on each slot.
+                direction: directionRtl ? "ltr" : "rtl",
                 gridTemplateColumns: this.hasSlot(aside) && isAsideOpen
                     ? `minmax(0, 1fr) minmax(0, ${asideWidth || UtilStyle.Css_SizeUnit(25, UtilConst.Units.PERCENT)})`
                     : "minmax(0, 1fr)",
@@ -381,7 +385,7 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
                 minHeight: "0",
                 width: "100%",
             }),
-            [bind.prop_aside, bind.prop_asideWidth, CoreConfig.Settings.SizeName.observable(), this._ASIDE_IS_OPEN],
+            [bind.prop_aside, bind.prop_asideWidth, CoreConfig.Settings.SizeName.observable(), this._ASIDE_IS_OPEN, CoreConfig.Settings.DirectionRtl.observable()],
             this.getScope(),
         );
 
@@ -404,8 +408,12 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
     ): CoreReactive.App {
         const slotStyles = withSizePadding
             ? CoreObservable.App.computed(
-                (sizeName: any) => ({minWidth: "0", padding: UtilStyle.Css_Padding(sizeName)}),
-                [CoreConfig.Settings.SizeName.observable()],
+                (sizeName: any, directionRtl: boolean) => ({
+                    minWidth: "0",
+                    padding: UtilStyle.Css_Padding(sizeName),
+                    direction: directionRtl ? "rtl" : "ltr",
+                }),
+                [CoreConfig.Settings.SizeName.observable(), CoreConfig.Settings.DirectionRtl.observable()],
                 this.getScope(),
             )
             : {minWidth: "0"};
@@ -444,7 +452,7 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
             (value: any) => this.hasSlot(value),
             () => {
                 const direction = CoreObservable.App.computed(
-                    (directionRtl: boolean) => directionRtl ? SidebarDirection.LTR : SidebarDirection.RTL,
+                    (directionRtl: boolean) => directionRtl ? SidebarDirection.RTL : SidebarDirection.LTR,
                     [CoreConfig.Settings.DirectionRtl.observable()],
                     this.getScope(),
                 );
@@ -452,8 +460,9 @@ export class ComponentPage extends ComponentPageBase<ReturnType<typeof createPag
                     (isOpen: boolean, directionRtl: boolean, asideWidth: string) => ({
                         position: isOpen ? "sticky" : "absolute",
                         top: "0px",
-                        left: !isOpen && directionRtl ? "0px" : "auto",
-                        right: !isOpen && !directionRtl ? "0px" : "auto",
+                        direction: directionRtl ? "rtl" : "ltr",
+                        left: !isOpen && !directionRtl ? "0px" : "auto",
+                        right: !isOpen && directionRtl ? "0px" : "auto",
                         alignSelf: isOpen ? "start" : "auto",
                         width: isOpen ? "auto" : asideWidth || UtilStyle.Css_SizeUnit(25, UtilConst.Units.PERCENT),
                         minWidth: "0",

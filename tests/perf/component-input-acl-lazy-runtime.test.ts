@@ -17,9 +17,11 @@ describe("ComponentInputAcl lazy runtime", () => {
             await runtimePromise;
 
             expect((component as any)._MENU_RUNTIME).not.toBeNull();
-            expect((component as any)._MENU_RUNTIME.FloatMenu.Component).toBeTypeOf("function");
-            expect((component as any)._MENU_RUNTIME.InputSimple.Component).toBeTypeOf("function");
-            expect((component as any)._MENU_RUNTIME.ListSelectedScroller.Component).toBeTypeOf("function");
+            expect((component as any)._MENU_RUNTIME.PositionMenu.Component).toBeTypeOf("function");
+            expect((component as any)._MENU_RUNTIME.Input.Component).toBeTypeOf("function");
+            expect((component as any)._MENU_RUNTIME.Button.Component).toBeTypeOf("function");
+            expect((component as any)._MENU_RUNTIME.Border.Component).toBeTypeOf("function");
+            expect((component as any)._MENU_RUNTIME.Icon.Component).toBeTypeOf("function");
         } finally {
             component.dispose();
         }

@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import "./setup";
 import {Consumer} from "../../src/consumer";
 import {Component as ComponentWidget} from "../../src/framework/module_ui/module_components/lists/componentWidget";
+import {MessageTypes} from "../../src/framework/module_ui/module_components/lists/componentMessages/Props";
 
 const mounted: Array<{dispose: () => void}> = [];
 const apps: Array<{dispose: () => void}> = [];
@@ -15,6 +16,41 @@ afterEach(() => {
 });
 
 describe("ComponentWidget framework error feedback", () => {
+    it("keeps successful controller messages hidden by default even when page error display is enabled", async () => {
+        const app = Consumer.create({id: "test.widget-success-message-default"});
+        apps.push(app);
+        app.errors.showPage = true;
+        const controller = vi.fn(() => ({state: 200, status: true, messages: ["Saved successfully."], data: {}} as any));
+
+        const widget = new ComponentWidget({
+            prop_controller: controller,
+        } as any);
+        mounted.push(widget);
+        document.body.appendChild(widget.getElement());
+
+        await vi.waitFor(() => expect(controller).toHaveBeenCalledTimes(1), {timeout: 3000});
+        await vi.waitFor(() => expect((widget as any)._IS_LOADING.get()).toBe(false), {timeout: 3000});
+
+        expect((widget as any)._MESSAGES.get()).toEqual([]);
+        expect((widget as any)._MESSAGE_TYPE.get()).toBe(MessageTypes.CUSTOM);
+    });
+
+    it("shows successful controller messages only when explicitly enabled", async () => {
+        const controller = vi.fn(() => ({state: 200, status: true, messages: ["Saved successfully."], data: {}} as any));
+        const widget = new ComponentWidget({
+            prop_showSuccessMessages: true,
+            prop_controller: controller,
+        } as any);
+        mounted.push(widget);
+        document.body.appendChild(widget.getElement());
+
+        await vi.waitFor(() => expect(controller).toHaveBeenCalledTimes(1), {timeout: 3000});
+        await vi.waitFor(() => expect((widget as any)._IS_LOADING.get()).toBe(false), {timeout: 3000});
+
+        expect((widget as any)._MESSAGES.get()).toEqual(["Saved successfully."]);
+        expect((widget as any)._MESSAGE_TYPE.get()).toBe(MessageTypes.SUCCESS);
+    });
+
     it("shows Inside Error and the catalog message together in the parent widget", async () => {
         const app = Consumer.create({id: "test.widget-error-feedback"});
         apps.push(app);

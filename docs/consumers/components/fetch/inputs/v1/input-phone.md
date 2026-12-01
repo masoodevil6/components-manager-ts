@@ -37,6 +37,18 @@ const phone = createPhone({
 document.querySelector<HTMLElement>("#app")!.append(phone.getElement());
 ```
 
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `SELECT_COUNTRY_CHANGE` | انتخاب کشور | پس از تغییر کشور انتخاب‌شده فراخوانی می‌شود. | `componentArgs.COUNTRY`<br>`componentArgs.CITY`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `SELECT_CITY_CHANGE` | انتخاب شهر | پس از تغییر شهر انتخاب‌شده فراخوانی می‌شود. | `componentArgs.COUNTRY`<br>`componentArgs.CITY`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `INPUT_CHANGE` | تغییر ورودی | هنگام تغییر مقدار ورودی فراخوانی می‌شود. | `componentArgs.COUNTRY`<br>`componentArgs.CITY`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `INPUT_FOCUS` | تمرکز ورودی | هنگامی که ورودی تمرکز می‌گیرد فراخوانی می‌شود. | `componentArgs.COUNTRY`<br>`componentArgs.CITY`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `INPUT_BLUR` | خروج از ورودی | هنگامی که ورودی تمرکز را از دست می‌دهد فراخوانی می‌شود. | `componentArgs.COUNTRY`<br>`componentArgs.CITY`<br>`componentArgs.VALUE (مقدار فعلی)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
 ## Propهای اصلی
 
 | Prop | نوع | پیش‌فرض | کاربرد |
@@ -75,3 +87,30 @@ document.querySelector<HTMLElement>("#app")!.append(phone.getElement());
 ## منابع
 
 - [Lazy framework](../../../../README.md#lazy-loading) · [Component discovery](../../../../../mcp/component-discovery.md)
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_title` | عنوان اعتبارسنجی | string \| null | عنوانی که در پیام‌های اعتبارسنجی استفاده می‌شود |
+| `prop_backgroundColorForm` | رنگ پس‌زمینه | string | رنگ پس‌زمینهٔ قاب ورودی |
+| `prop_formBorderRadius` | گردی قاب | UtilConst.Sizes \| null | اندازهٔ گردی گوشه‌های قاب |
+| `prop_colorIcon` | رنگ آیکون | string \| null | رنگ آیکون ورودی |
+| `prop_icon` | آیکون | IconDefinition \| null | آیکون اختیاری کنار ورودی |
+| `prop_inputClass` | کلاس‌های ورودی | string[] | کلاس‌های CSS اضافی ورودی |
+| `prop_inputStyles` | استایل ورودی | Record<string, string> | استایل‌های CSS اضافی ورودی |
+| `prop_placeholder` | متن راهنما | string \| null | متنی که هنگام خالی‌بودن ورودی نمایش داده می‌شود |
+| `prop_hasRules` | اعتبارسنجی | boolean | اعتبارسنجی ورودی را فعال می‌کند |
+| `prop_isAbsoluteRule` | اعتبارسنجی شناور | boolean | پیام‌های اعتبارسنجی را به‌صورت شناور نمایش می‌دهد |
+| `prop_listRules` | قواعد اعتبارسنجی | ValidatorRule[] | فهرست قواعد اعتبارسنجی ورودی |
+| `prop_msgRules` | پیام‌های اعتبارسنجی | Record<string, string> \| null | پیام‌های سفارشی قواعد اعتبارسنجی |

@@ -34,6 +34,7 @@ export const Keys = {category: {components: {fetch: {
                         btnSubmitBackgroundHover: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         btnSubmitColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         url: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                        fetchHeaders: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         data: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         showErrorStepper: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         runFetch: {name: CreateTranslationKey(), description: CreateTranslationKey()},
@@ -115,6 +116,7 @@ export const Keys = {category: {components: {fetch: {
                         widgetWidth: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         widgetHeight: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         fetch: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                        successMessages: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         btnMoreIcon: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         btnMoreShow: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         btnMoreLink: {name: CreateTranslationKey(), description: CreateTranslationKey()},
@@ -128,6 +130,7 @@ export const Keys = {category: {components: {fetch: {
                         beforeFetch: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         getResponse: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         response: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                        renderResponse: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                         retryClick: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     },
                     examples: {

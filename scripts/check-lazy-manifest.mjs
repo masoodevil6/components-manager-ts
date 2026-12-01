@@ -19,7 +19,7 @@ const validate = new Ajv({allErrors: true, strict: false}).compile(sourceSchema)
 assert.ok(validate(sourceManifest), `Generated lazy manifest does not match its schema: ${JSON.stringify(validate.errors)}`);
 
 const registryNames = sourceManifest.components.map(({registryName}) => registryName);
-assert.equal(new Set(registryNames).size, 79, "The manifest must contain all 79 unique component registry entries.");
+assert.equal(new Set(registryNames).size, 80, "The manifest must contain all 80 unique component registry entries.");
 assert.ok(sourceManifest.components.every((component) =>
     component.categoryPaths.length > 0 && component.categoryPaths.every((path) => path.startsWith("Framework.UI.Category.UI.")),
 ), "Every component must have at least one public lazy category path.");

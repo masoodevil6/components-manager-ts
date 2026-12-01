@@ -27,6 +27,15 @@ export const En =
             Keys.category.icons.statusBoolean.description,
             "A list of status icons such as true and false."
         ],
+        /// Status -> Status Icon
+        [
+            Keys.category.icons.statusIcon.name,
+            "Status Icon"
+        ],
+        [
+            Keys.category.icons.statusIcon.description,
+            "Checkbox icons for selected and unselected states."
+        ],
         /// Status -> Visit
         [
             Keys.category.icons.statusVisit.name,
@@ -99,6 +108,12 @@ export const En =
         /// Module Icons
         [Keys.category.icons.moduleIcons.name, "Module Icons"],
         [Keys.category.icons.moduleIcons.description, "Icons representing framework modules and sites"],
+        /// Menu Icons
+        [Keys.category.icons.menuIcons.name, "Menu Icons"],
+        [Keys.category.icons.menuIcons.description, "Icons for navigation menus and sidebars"],
+
+        [Keys.category.icons.languageIcons.name, "Language Icons"],
+        [Keys.category.icons.languageIcons.description, "Icons that identify interface languages using native-script labels"],
 
         /// Symbols
         [
@@ -1781,7 +1796,7 @@ export const En =
         [Keys.category.components.input.methods.inputBlur.description, "Input lost focus"],
         [Keys.category.components.input.methods.clickButton.description, "Add button clicked"],
         [Keys.category.components.input.examples.default.name, "Default"],
-        [Keys.category.components.input.examples.default.description, "Form input with an icon"],
+        [Keys.category.components.input.examples.default.description, "Standard form input without an icon"],
         [Keys.category.components.input.examples.withIcon.name, "With icon"],
         [Keys.category.components.input.examples.withIcon.description, "Input with a leading icon"],
         [Keys.category.components.input.examples.withAddButton.name, "With add button"],
@@ -1892,7 +1907,30 @@ export const En =
         [Keys.category.components.inputAcl.props.hasRules.name,"Enable validation"],[Keys.category.components.inputAcl.props.hasRules.description,"Show validation rules for selected entries"],[Keys.category.components.inputAcl.props.isAbsoluteRule.name,"Absolute validation position"],[Keys.category.components.inputAcl.props.isAbsoluteRule.description,"Position validation messages absolutely"],[Keys.category.components.inputAcl.props.listRules.name,"Validation rules"],[Keys.category.components.inputAcl.props.listRules.description,"Rules applied to selected entries"],[Keys.category.components.inputAcl.props.msgRules.name,"Validation messages"],[Keys.category.components.inputAcl.props.msgRules.description,"Custom validation messages"],
         [Keys.category.components.inputAcl.schemas.main.name,"Selector"],[Keys.category.components.inputAcl.schemas.main.description,"Input selector shell"],[Keys.category.components.inputAcl.schemas.menu.name,"Selection menu"],[Keys.category.components.inputAcl.schemas.menu.description,"Popup menu and actions"],[Keys.category.components.inputAcl.schemas.search.name,"Search"],[Keys.category.components.inputAcl.schemas.search.description,"Debounced search input"],[Keys.category.components.inputAcl.schemas.availableList.name,"Available entries"],[Keys.category.components.inputAcl.schemas.availableList.description,"Remote paginated entries"],[Keys.category.components.inputAcl.schemas.selectedList.name,"Selected entries"],[Keys.category.components.inputAcl.schemas.selectedList.description,"Staged selected entries"],[Keys.category.components.inputAcl.schemas.validate.name,"Validation"],[Keys.category.components.inputAcl.schemas.validate.description,"Selected entry validation"],
         [Keys.category.components.inputAcl.methods.change.description,"Committed selection changed"],[Keys.category.components.inputAcl.methods.open.description,"Selection menu opened"],[Keys.category.components.inputAcl.methods.accept.description,"Staged selection accepted"],[Keys.category.components.inputAcl.methods.cancel.description,"Staged selection canceled"],[Keys.category.components.inputAcl.methods.clear.description,"Committed selection cleared"],[Keys.category.components.inputAcl.examples.default.name,"Default"],[Keys.category.components.inputAcl.examples.default.description,"Remote access control selector"],
+        [Keys.category.components.inputAcl.examples.staticMulti.name,"Static multi-select"],[Keys.category.components.inputAcl.examples.staticMulti.description,"Select and confirm multiple entries from a local list"],[Keys.category.components.inputAcl.examples.staticSingle.name,"Static single-select"],[Keys.category.components.inputAcl.examples.staticSingle.description,"Replace the current value with one entry from a local list"],[Keys.category.components.inputAcl.examples.serverNested.name,"Nested server response"],[Keys.category.components.inputAcl.examples.serverNested.description,"Read paginated entries from data.result.list with custom request headers and data"],
         [Keys.category.components.inputAcl.texts.accept,"Accept"],[Keys.category.components.inputAcl.texts.cancel,"Cancel"],[Keys.category.components.inputAcl.texts.selectAll,"Select all"],[Keys.category.components.inputAcl.texts.clearAll,"Clear all"],[Keys.category.components.inputAcl.texts.search,"Search"],[Keys.category.components.inputAcl.texts.loading,"Loading…"],
+
+        [Keys.category.components.inputDate.name, "Date input"],
+        [Keys.category.components.inputDate.description, "Date input structure with a positioned menu"],
+        [Keys.category.components.inputDate.schemas.main.name, "Main"],
+        [Keys.category.components.inputDate.schemas.main.description, "Root content containing the position menu"],
+        [Keys.category.components.inputDate.schemas.header.name, "Header"],
+        [Keys.category.components.inputDate.schemas.header.description, "Position menu selector header"],
+        [Keys.category.components.inputDate.schemas.headerControls.name, "Header controls"],
+        [Keys.category.components.inputDate.schemas.headerControls.description, "A borderless ComponentBorder containing a section with the date icon, simple input, and checkbox"],
+        [Keys.category.components.inputDate.schemas.menuPlaceholder.name, "Menu placeholder"],
+        [Keys.category.components.inputDate.schemas.menuPlaceholder.description, "Temporary Hello World menu body"],
+        [Keys.category.components.inputDate.texts.label, "Date"],
+        [Keys.category.components.inputDate.props.iconShow.name, "Show calendar icon"],
+        [Keys.category.components.inputDate.props.iconShow.description, "Displays the calendar icon in the input header; defaults to true"],
+        [Keys.category.components.inputDate.texts.year, "Year"],
+        [Keys.category.components.inputDate.texts.month, "Month"],
+        [Keys.category.components.inputDate.props.type.name, "Calendar type"],
+        [Keys.category.components.inputDate.props.type.description, "Selects the calendar system. When null, LTR uses Gregorian and RTL uses Solar."],
+        [Keys.category.components.inputDate.examples.withIcon.name, "With calendar icon"],
+        [Keys.category.components.inputDate.examples.withIcon.description, "Position menu with a label, calendar icon, simple input, checkbox, and placeholder body"],
+        [Keys.category.components.inputDate.examples.withoutIcon.name, "Without calendar icon"],
+        [Keys.category.components.inputDate.examples.withoutIcon.description, "Position menu with a label, simple input, checkbox, and placeholder body"],
 
         /// Components -> InputSimple
         [Keys.category.components.inputSimple.name, "Simple input"],
@@ -2542,7 +2580,7 @@ export const En =
         [Keys.category.components.menuMore.props.directionRtl.name, "Right-to-left layout"],
         [Keys.category.components.menuMore.props.directionRtl.description, "Overrides the system direction for item alignment and submenu placement; null follows the current system direction."],
         [Keys.category.components.menuMore.props.items.name, "Menu items"],
-        [Keys.category.components.menuMore.props.items.description, "A recursive menu tree with direction-aware group separators, actions, icons, and submenus."],
+        [Keys.category.components.menuMore.props.items.description, "A recursive menu tree with groups, actions, icons, nested submenus, and fixed-size custom render panels."],
         [Keys.category.components.menuMore.props.backgroundColor.name, "Menu background color"],
         [Keys.category.components.menuMore.props.backgroundColor.description, "Background color for the root menu and floating submenus."],
         [Keys.category.components.menuMore.props.itemBackgroundColorHover.name, "Item hover background color"],
@@ -2567,6 +2605,12 @@ export const En =
         [Keys.category.components.menuMore.examples.vertical.description, "Vertical root menu with an adjacent floating submenu."],
         [Keys.category.components.menuMore.examples.oppositeDirection.name, "Opposite system direction"],
         [Keys.category.components.menuMore.examples.oppositeDirection.description, "Vertical nested menu laid out opposite to the current system direction."],
+        [Keys.category.components.menuMore.examples.customProfile.name, "Custom profile panel"],
+        [Keys.category.components.menuMore.examples.customProfile.description, "A fixed-size submenu rendered from custom reactive content."],
+        [Keys.category.components.menuMore.examples.customSearch.name, "Custom search panel"],
+        [Keys.category.components.menuMore.examples.customSearch.description, "A custom submenu with an input and an action that closes the panel."],
+        [Keys.category.components.menuMore.examples.customScrollable.name, "Scrollable custom panel"],
+        [Keys.category.components.menuMore.examples.customScrollable.description, "A fixed-height custom submenu that scrolls when its content is longer."],
 
         /// Components -> FloatMenu
         [
@@ -2812,12 +2856,68 @@ export const En =
             "Background color of the main menu panel"
         ],
         [
+            Keys.category.components.positionMenu.props.menuBackgroundColor_body.name,
+            "Menu Body Background Color"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBackgroundColor_body.description,
+            "Background color of the menu body content"
+        ],
+        [
             Keys.category.components.positionMenu.props.menuBorderColor.name,
             "Menu Border Color"
         ],
         [
             Keys.category.components.positionMenu.props.menuBorderColor.description,
             "Border color of the main menu panel"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderColor_body.name,
+            "Menu Body Border Color"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderColor_body.description,
+            "Border color of the menu body container"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderWidth_body.name,
+            "Menu Body Border Width"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderWidth_body.description,
+            "Border width of the menu body container; null or 0 disables the border width"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopLeft_body.name,
+            "Menu Body Top-Left Border Radius"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopLeft_body.description,
+            "Top-left corner radius; null follows the configured size"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomLeft_body.name,
+            "Menu Body Bottom-Left Border Radius"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomLeft_body.description,
+            "Bottom-left corner radius; null follows the configured size"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopRight_body.name,
+            "Menu Body Top-Right Border Radius"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusTopRight_body.description,
+            "Top-right corner radius; null follows the configured size"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomRight_body.name,
+            "Menu Body Bottom-Right Border Radius"
+        ],
+        [
+            Keys.category.components.positionMenu.props.menuBorderRadiusBottomRight_body.description,
+            "Bottom-right corner radius; null follows the configured size"
         ],
         [
             Keys.category.components.positionMenu.props.menuSelector.name,
@@ -7260,6 +7360,8 @@ export const En =
         [Keys.category.components.fetch.form.props.btnSubmitColor.description, "Title color of the submit button"],
         [Keys.category.components.fetch.form.props.url.name, "Request URL"],
         [Keys.category.components.fetch.form.props.url.description, "URL for automatic POST or the manual submit callback"],
+        [Keys.category.components.fetch.form.props.fetchHeaders.name, "Request headers"],
+        [Keys.category.components.fetch.form.props.fetchHeaders.description, "Optional HTTP headers sent with the automatic POST request"],
         [Keys.category.components.fetch.form.props.data.name, "Additional request data"],
         [Keys.category.components.fetch.form.props.data.description, "Additional name/value fields appended to FormData"],
         [Keys.category.components.fetch.form.props.showErrorStepper.name, "Stop at first validation error"],
@@ -7349,6 +7451,8 @@ export const En =
         [Keys.category.components.fetch.widget.props.widgetHeight.description, "Sets the widget and its inner border height using a CSS height value"],
         [Keys.category.components.fetch.widget.props.fetch.name, "Fetch configuration"],
         [Keys.category.components.fetch.widget.props.fetch.description, "Request URL and optional request data; an empty URL disables automatic fetching"],
+        [Keys.category.components.fetch.widget.props.successMessages.name, "Show success messages"],
+        [Keys.category.components.fetch.widget.props.successMessages.description, "When enabled, displays successful response messages; disabled by default so success notices stay separate from error presentation"],
         [Keys.category.components.fetch.widget.props.btnMoreIcon.name, "More icon"],
         [Keys.category.components.fetch.widget.props.btnMoreIcon.description, "Icon shown for an optional link action"],
         [Keys.category.components.fetch.widget.props.btnMoreShow.name, "Show more icon"],
@@ -7364,6 +7468,7 @@ export const En =
         [Keys.category.components.fetch.widget.methods.beforeFetch.description, "Called immediately before a request starts"],
         [Keys.category.components.fetch.widget.methods.getResponse.description, "Called when a request starts and receives its Promise"],
         [Keys.category.components.fetch.widget.methods.response.description, "Called after a successful parsed response"],
+        [Keys.category.components.fetch.widget.methods.renderResponse.description, "Returns content to render in the widget from a successful response"],
         [Keys.category.components.fetch.widget.methods.retryClick.description, "Called when the not-found retry action is selected"],
         [Keys.category.components.fetch.widget.examples.default.name, "Default"],
         [Keys.category.components.fetch.widget.examples.default.description, "Static content rendered inside the ComponentBorder"],
@@ -7435,10 +7540,16 @@ export const En =
         [Keys.category.components.buttonRound.props.btnIconBackgroundColor.description, "Background color of the circular icon container"],
         [Keys.category.components.buttonRound.props.btnIconBackgroundColorHover.name, "Icon background hover color"],
         [Keys.category.components.buttonRound.props.btnIconBackgroundColorHover.description, "Circular icon background while hovered"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColor.name, "Icon border color"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColor.description, "Border color of the circular icon container"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColorHover.name, "Icon border hover color"],
+        [Keys.category.components.buttonRound.props.btnIconBorderColorHover.description, "Circular icon border while hovered; null keeps the normal color"],
         [Keys.category.components.buttonRound.props.btnIconColor.name, "Icon color"],
         [Keys.category.components.buttonRound.props.btnIconColor.description, "Primary icon color"],
         [Keys.category.components.buttonRound.props.btnTitleColor.name, "Title color"],
         [Keys.category.components.buttonRound.props.btnTitleColor.description, "Color of the visible title"],
+        [Keys.category.components.buttonRound.props.btnTitleColorHover.name, "Title hover color"],
+        [Keys.category.components.buttonRound.props.btnTitleColorHover.description, "Title color while the button is hovered; null keeps the normal color"],
         [Keys.category.components.buttonRound.props.btnClass.name, "Button classes"],
         [Keys.category.components.buttonRound.props.btnClass.description, "CSS classes applied to the button root"],
         [Keys.category.components.buttonRound.props.btnStyles.name, "Button styles"],
@@ -7467,6 +7578,8 @@ export const En =
         [Keys.category.components.buttonRound.examples.disabled.description, "Round icon button in its disabled state"],
         [Keys.category.components.buttonRound.examples.customColors.name, "Custom colors"],
         [Keys.category.components.buttonRound.examples.customColors.description, "Customize the icon circle and title with theme colors"],
+        [Keys.category.components.buttonRound.examples.recyclerView.name, "Button collection with RecyclerView"],
+        [Keys.category.components.buttonRound.examples.recyclerView.description, "Arrange several round buttons in a wrapping horizontal list"],
         [Keys.category.components.titleMagnific.name, "Magnific Title"],
         [Keys.category.components.titleMagnific.description, "A decorative, direction-aware title banner with an icon and SVG accents"],
         [Keys.category.components.titleMagnific.props.title.name, "Title"],
@@ -7523,4 +7636,8 @@ export const En =
         [Keys.category.components.titleMagnific.examples.customAngle.description, "Uses a 10-degree angle for less-slanted SVG cuts"],
         [Keys.category.components.titleMagnific.examples.description.name, "Description panel"],
         [Keys.category.components.titleMagnific.examples.description.description, "Displays description text in a colored panel with matching angled edges"],
-    ]);
+        [Keys.category.icons.moduleIconGroups.name, "Groups"],
+        [Keys.category.icons.moduleIconGroups.description, "Diagram Relations module group icons"],
+        [Keys.category.icons.moduleIconModules.name, "Modules"],
+        [Keys.category.icons.moduleIconModules.description, "Diagram Relations module icons"],
+]);

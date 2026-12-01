@@ -44,6 +44,14 @@ export const Keys = {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
         },
+        checked: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        unchecked: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
         statusError: {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
@@ -462,6 +470,50 @@ export const Keys = {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
         },
+        menuHamburger: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        menuSidebar: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        menuFloat: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        menuNested: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        menuLanguage: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
+        languagePersian: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        languageEnglish: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        languageArabic: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        languageSpanish: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        languageFrench: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        languageChinese: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
         fileSetting: {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
@@ -534,6 +586,10 @@ export const Keys = {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
         },
+        inputAcl: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
         paymentWallet1: {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
@@ -570,5 +626,137 @@ export const Keys = {
 
 
 
+        panelDatabaseModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDebugModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjectModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelHierarchyModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelCategoryModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelFileManagerModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelMusicModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSiteModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSitesModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSeoGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDocumentModuleGroup: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelTableDiagram: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDatabaseCreate: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUsers: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserPosts: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserLogins: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingLogin: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingStructure: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingLanguage: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDebugLog: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjects: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjectManagers: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelHierarchies: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelCategories: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelFileManager: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelMusicSinger: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelMusicMusic: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSitesModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSeoSiteMapModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSeoSiteSeoModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDocumentSiteUrlModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
     } ,
 }

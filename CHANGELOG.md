@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.0.24 — 2026-11-29
+
+- Added scroll ownership for custom ComponentMenuMore submenus: custom content manages its own scrolling by default, while scrollMode: "menu" retains menu-panel scrolling.
+- Added a ComponentButtonRound RecyclerView example.
+
+## 0.0.23 — 2026-11-29
+
+- Added configurable normal and hover colors for `ComponentButtonRound` title text and circular border.
+- Centered the circular border above its title.
+
+## 0.0.22 — 2026-11-28
+
+- Added 33 SVG icons for Diagram Relations module groups and modules under `Module Icons`, with consumer-facing export names and documentation.
+
+## 0.0.21 — 2026-11-28
+
+- Fixed `ComponentPage` sidebar placement so RTL pages show it on the right and LTR pages show it on the left.
+- Added the `Language Icons` category with Persian, English, Arabic, Spanish, French, and Chinese language codes drawn as SVG paths.
+
+## 0.0.20 — 2026-11-28
+
+- Fixed lazy `ComponentPageHeader` options menus to use the page header's CoreEvent runtime, including custom submenus.
+- Separated menu module-load errors from menu-render errors for clearer diagnostics.
+
+## 0.0.19 — 2026-11-28
+
+- Fixed lazy custom submenu rendering so `ComponentMenuMore` keeps submenu components in the owning CoreEvent runtime.
+- Separated submenu module-load errors from submenu-render errors for clearer diagnostics.
+
+## 0.0.18 — 2026-11-27
+
+- Added the `MenuLanguage` icon to `Menu Icons`, with consumer documentation and lazy package metadata.
+
+## 0.0.17 — 2026-11-27
+
+- Added the `Menu Icons` category with `MenuHamburger`, `MenuSidebar`, `MenuFloat`, and `MenuNested` icons.
+- Added consumer documentation and lazy package entries for the menu icons.
+
+## 0.0.16 — 2026-11-27
+
+- Added fixed-size custom submenus to componentMenuMore, rendered through a callback with a close handler.
+
+## 0.0.15 — 2026-11-26
+
+- Made successful `componentWidget` response messages opt-in with `prop_showSuccessMessages`, keeping them separate from error-page display.
+
+## 0.0.14 — 2026-11-26
+
+- Added custom HTTP headers to `UtilTools.Fetch.Request` and forwarded them through `componentWidget`, `componentForm`, and `componentCustomForm`.
+- Added `componentWidget.prop_showSuccessMessages` so success notices are opt-in and stay independent from error-page display.
+- Expanded consumer documentation with request-header usage and completed missing component prop references.
+
+## 0.0.13 — 2026-11-26
+
+- Added `RENDER_RESPONSE` to `componentWidget` so consumers can turn HTTP or controller JSON responses into rendered widget content.
+- Documented the JSON response rendering flow and consumer example.
+
 ## 0.0.12 — 2026-11-25
 
 - Formatted consumer error messages with the title, code, description, and Markdown troubleshooting reference.

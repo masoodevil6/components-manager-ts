@@ -40,6 +40,26 @@ console.log(standardStyleGroups.Border.Key);
 
 برای ساخت editorهایی که به کامپوننت‌های ورودی نیاز دارند، توابع `OptionsStd` امکان تزریق creatorهای کامپوننت را می‌دهند؛ در نتیجه مصرف‌کننده می‌تواند از UI خودش استفاده کند.
 
+## درخواست HTTP با header دلخواه
+
+`Tools.Fetch.Request` یک گزینهٔ `headers` از نوع استاندارد `HeadersInit` می‌پذیرد. می‌توانید آن را در سطح گزینه‌های درخواست بدهید یا داخل `request` قرار دهید. اگر هر دو تعیین شوند، مقدارهای سطح بالای `headers` برای کلیدهای تکراری اولویت دارند:
+
+```ts
+import {Tools} from "component-manager/util";
+
+await Tools.Fetch.Request("/api/profile", {
+  method: "POST",
+  data: {profileId: 17},
+  headers: {
+    Authorization: `Bearer ${accessToken}`,
+    Accept: "application/json"
+  },
+  contentType: "json"
+});
+```
+
+این helper بدنه را با `FormData` می‌فرستد؛ `Content-Type` را دستی تنظیم نکنید، چون مرورگر باید boundary multipart را بسازد.
+
 ## سایر namespaceها
 
 ورودی util همان namespaceهای اصلی ابزارها را صادر می‌کند: `brands`, `Consts`, `Convertor`, `Dates`, `Excels`, `Files`, `Tools`, `Validators`, `Styles`, `Shapes` و `OptionsStd`. فقط موارد موردنیاز را import کنید تا bundler بخش‌های استفاده‌نشده را حذف کند.

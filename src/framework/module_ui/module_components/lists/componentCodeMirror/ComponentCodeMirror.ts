@@ -475,7 +475,9 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
                     styles: {
                         display: "block",
                         width: "100%",
-                        flex: "1 1 auto",
+                        // Start at zero so rendered output cannot define the panel's height.
+                        // The panel then fills the height provided by the run-content flex column.
+                        flex: "1 1 0%",
                         height: "100%",
                         minHeight: "0",
                         maxHeight: "100%",
@@ -510,6 +512,13 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
                         width: "100%",
                         height: "100%",
                         minWidth: "0",
+                    },
+                    prop_structureStyles: {
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+                        minHeight: "0",
+                        boxSizing: "border-box",
                     },
                     prop_content: runContent,
                     prop_contentSize: UtilConst.Sizes.M,

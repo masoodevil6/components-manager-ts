@@ -768,6 +768,24 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.fetch.inputs.v1.component-input",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.component-input",
+      "kind": "component-guide",
+      "title": "Input (`componentInput`)",
+      "summary": "فیلد متنی ورودی با label، دکمهٔ اختیاری و callbackهای تغییر، تمرکز و خروج از تمرکز.",
+      "path": "docs/consumers/components/fetch/inputs/v1/component-input.md",
+      "keywords": [
+        "(`componentinput`)",
+        "component",
+        "components",
+        "fetch",
+        "input",
+        "inputs",
+        "v1"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.fetch.inputs.v1.input-acl",
       "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-acl",
       "kind": "component-guide",
@@ -2147,6 +2165,96 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.icons.language-icons.language-arabic",
+      "uri": "component-manager://consumer-docs/consumer.icons.language-icons.language-arabic",
+      "kind": "icon-guide",
+      "title": "Arabic (`LanguageArabic`)",
+      "summary": "این آیکون کد زبان AR را با مسیرهای برداری SVG نمایش می‌دهد. حروف به شکل مسیر رسم می‌شوند و از عنصر متنی SVG استفاده نمی‌کنند.",
+      "path": "docs/consumers/icons/language-icons/language-arabic.md",
+      "keywords": [
+        "(`languagearabic`)",
+        "arabic",
+        "icons",
+        "language"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.language-icons.language-chinese",
+      "uri": "component-manager://consumer-docs/consumer.icons.language-icons.language-chinese",
+      "kind": "icon-guide",
+      "title": "Chinese (`LanguageChinese`)",
+      "summary": "این آیکون کد زبان ZH را با مسیرهای برداری SVG نمایش می‌دهد. حروف به شکل مسیر رسم می‌شوند و از عنصر متنی SVG استفاده نمی‌کنند.",
+      "path": "docs/consumers/icons/language-icons/language-chinese.md",
+      "keywords": [
+        "(`languagechinese`)",
+        "chinese",
+        "icons",
+        "language"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.language-icons.language-english",
+      "uri": "component-manager://consumer-docs/consumer.icons.language-icons.language-english",
+      "kind": "icon-guide",
+      "title": "English (`LanguageEnglish`)",
+      "summary": "این آیکون کد زبان EN را با مسیرهای برداری SVG نمایش می‌دهد. حروف به شکل مسیر رسم می‌شوند و از عنصر متنی SVG استفاده نمی‌کنند.",
+      "path": "docs/consumers/icons/language-icons/language-english.md",
+      "keywords": [
+        "(`languageenglish`)",
+        "english",
+        "icons",
+        "language"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.language-icons.language-french",
+      "uri": "component-manager://consumer-docs/consumer.icons.language-icons.language-french",
+      "kind": "icon-guide",
+      "title": "French (`LanguageFrench`)",
+      "summary": "این آیکون کد زبان FR را با مسیرهای برداری SVG نمایش می‌دهد. حروف به شکل مسیر رسم می‌شوند و از عنصر متنی SVG استفاده نمی‌کنند.",
+      "path": "docs/consumers/icons/language-icons/language-french.md",
+      "keywords": [
+        "(`languagefrench`)",
+        "french",
+        "icons",
+        "language"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.language-icons.language-persian",
+      "uri": "component-manager://consumer-docs/consumer.icons.language-icons.language-persian",
+      "kind": "icon-guide",
+      "title": "Persian (`LanguagePersian`)",
+      "summary": "این آیکون کد زبان FA را با مسیرهای برداری SVG نمایش می‌دهد. حروف به شکل مسیر رسم می‌شوند و از عنصر متنی SVG استفاده نمی‌کنند.",
+      "path": "docs/consumers/icons/language-icons/language-persian.md",
+      "keywords": [
+        "(`languagepersian`)",
+        "icons",
+        "language",
+        "persian"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.language-icons.language-spanish",
+      "uri": "component-manager://consumer-docs/consumer.icons.language-icons.language-spanish",
+      "kind": "icon-guide",
+      "title": "Spanish (`LanguageSpanish`)",
+      "summary": "این آیکون کد زبان ES را با مسیرهای برداری SVG نمایش می‌دهد. حروف به شکل مسیر رسم می‌شوند و از عنصر متنی SVG استفاده نمی‌کنند.",
+      "path": "docs/consumers/icons/language-icons/language-spanish.md",
+      "keywords": [
+        "(`languagespanish`)",
+        "icons",
+        "language",
+        "spanish"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.icons.loadings.circle.loading-orbit",
       "uri": "component-manager://consumer-docs/consumer.icons.loadings.circle.loading-orbit",
       "kind": "icon-guide",
@@ -2261,6 +2369,119 @@
         "loading",
         "loadings",
         "vertical"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.menu-icons.menu-float",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-float",
+      "kind": "icon-guide",
+      "title": "منوی شناور (`MenuFloat`)",
+      "summary": "این آیکون چهار مربع هم‌اندازه را در دو ردیف و دو ستون نشان می‌دهد و برای منوی شناور یا نمای شبکه‌ای گزینه‌ها کاربرد دارد.",
+      "path": "docs/consumers/icons/menu-icons/menu-float.md",
+      "keywords": [
+        "(`menufloat`)",
+        "float",
+        "icons",
+        "menu",
+        "شناور",
+        "منوی"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.menu-icons.menu-hamburger",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-hamburger",
+      "kind": "icon-guide",
+      "title": "منوی همبرگری (`MenuHamburger`)",
+      "summary": "این آیکون سه خط افقی هم‌اندازه دارد و برای باز کردن یا نمایش منوی ناوبری مناسب است.",
+      "path": "docs/consumers/icons/menu-icons/menu-hamburger.md",
+      "keywords": [
+        "(`menuhamburger`)",
+        "hamburger",
+        "icons",
+        "menu",
+        "منوی",
+        "همبرگری"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.menu-icons.menu-language",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-language",
+      "kind": "icon-guide",
+      "title": "انتخاب زبان (`MenuLanguage`)",
+      "summary": "این آیکون کرهٔ زمین را همراه با دو نویسهٔ زبانی نشان می‌دهد و برای گزینه یا منویی که زبان رابط کاربری را تغییر می‌دهد مناسب است.",
+      "path": "docs/consumers/icons/menu-icons/menu-language.md",
+      "keywords": [
+        "(`menulanguage`)",
+        "icons",
+        "language",
+        "menu",
+        "انتخاب",
+        "زبان"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.menu-icons.menu-nested",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-nested",
+      "kind": "icon-guide",
+      "title": "منوی تودرتو (`MenuNested`)",
+      "summary": "این آیکون یک ردیف والد و دو ردیف فرزندِ تورفته را نشان می‌دهد و برای معرفی منوهای سلسله‌مراتبی مناسب است.",
+      "path": "docs/consumers/icons/menu-icons/menu-nested.md",
+      "keywords": [
+        "(`menunested`)",
+        "icons",
+        "menu",
+        "nested",
+        "تودرتو",
+        "منوی"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.menu-icons.menu-sidebar",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-sidebar",
+      "kind": "icon-guide",
+      "title": "منوی سایدبار (`MenuSidebar`)",
+      "summary": "این آیکون یک پنل کناری با سه خط منو را نشان می‌دهد و برای باز کردن یا معرفی منوی سایدبار مناسب است.",
+      "path": "docs/consumers/icons/menu-icons/menu-sidebar.md",
+      "keywords": [
+        "(`menusidebar`)",
+        "icons",
+        "menu",
+        "sidebar",
+        "سایدبار",
+        "منوی"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.module-icons.groups",
+      "uri": "component-manager://consumer-docs/consumer.icons.module-icons.groups",
+      "kind": "icon-guide",
+      "title": "Groups",
+      "summary": "این مجموعه نمادهای گروه‌بندی ماژول‌های پنل را فراهم می‌کند.",
+      "path": "docs/consumers/icons/module-icons/groups.md",
+      "keywords": [
+        "groups",
+        "icons",
+        "module"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.module-icons.modules",
+      "uri": "component-manager://consumer-docs/consumer.icons.module-icons.modules",
+      "kind": "icon-guide",
+      "title": "Modules",
+      "summary": "این مجموعه آیکون‌های ماژول‌های Diagram Relations را با شناسه‌های سازگار مصرف‌کننده فراهم می‌کند.",
+      "path": "docs/consumers/icons/module-icons/modules.md",
+      "keywords": [
+        "icons",
+        "module",
+        "modules"
       ],
       "entryPoint": false
     },

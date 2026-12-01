@@ -23,8 +23,23 @@ export const Keys = {category: {icons: {
                 name:        CreateTranslationKey() ,
                 description: CreateTranslationKey() ,
             },
+            /// Menu Icons
+            menuIcons: {
+                name:        CreateTranslationKey() ,
+                description: CreateTranslationKey() ,
+            },
+            /// Language Icons
+            languageIcons: {
+                name:        CreateTranslationKey() ,
+                description: CreateTranslationKey() ,
+            },
             /// Status -> Boolean
             statusBoolean: {
+                name:        CreateTranslationKey() ,
+                description: CreateTranslationKey() ,
+            },
+            /// Status -> Status Icon
+            statusIcon: {
                 name:        CreateTranslationKey() ,
                 description: CreateTranslationKey() ,
             },
@@ -348,6 +363,15 @@ export const Keys = {category: {icons: {
             paymentsRate: {
                 name:        CreateTranslationKey() ,
                 description: CreateTranslationKey() ,
+            },
+
+            moduleIconGroups: {
+                name: CreateTranslationKey(),
+                description: CreateTranslationKey(),
+            },
+            moduleIconModules: {
+                name: CreateTranslationKey(),
+                description: CreateTranslationKey(),
             },
 
         }}};

@@ -214,7 +214,9 @@ export const Props = {
 
     prop_tableItemBodyHoverStyles: Define_ComponentProp<Record<string, string>>({
         prop:         "prop_tableItemBodyHoverStyles",
-        default:      {},
+        default:      {
+            backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_5),
+        },
         name:         Keys.category.components.table.props.tableItemBodyHoverStyles.name,
         description:  Keys.category.components.table.props.tableItemBodyHoverStyles.description,
     }),

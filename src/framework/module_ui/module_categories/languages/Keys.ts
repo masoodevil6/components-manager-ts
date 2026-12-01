@@ -21,6 +21,7 @@ import {Keys as KeysComponentInputSelectOption} from "./keys/components/inputSel
 import {Keys as KeysComponentInputOtp} from "./keys/components/inputOtp";
 import {Keys as KeysComponentInputPrice} from "./keys/components/inputPrice";
 import {Keys as KeysComponentInputAcl} from "./keys/components/inputAcl";
+import {Keys as KeysComponentInputDate} from "./keys/components/inputDate";
 import {Keys as KeysComponentInput} from "./keys/components/input";
 import {Keys as KeysComponentInputGroup} from "./keys/components/inputGroup";
 import {Keys as KeysComponentInputDescription} from "./keys/components/inputDescription";
@@ -101,6 +102,7 @@ export const Keys = {
             inputOtp: KeysComponentInputOtp.category.components.inputOtp,
             inputPrice: KeysComponentInputPrice.category.components.inputPrice,
             inputAcl: KeysComponentInputAcl.category.components.inputAcl,
+            inputDate: KeysComponentInputDate.category.components.inputDate,
             input: KeysComponentInput.category.components.input,
             inputGroup: KeysComponentInputGroup.category.components.inputGroup,
             inputDescription: KeysComponentInputDescription.category.components.inputDescription,

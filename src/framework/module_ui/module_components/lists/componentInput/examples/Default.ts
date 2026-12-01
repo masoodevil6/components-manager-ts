@@ -1,5 +1,4 @@
 import {ComponentExample} from "@/core_components";
-import * as UiIcons from "@/ui_icons";
 import {Keys} from "../../../../module_categories/languages";
 import * as UiCategory from "@/ui_categories";
 
@@ -13,6 +12,5 @@ export const DefaultExample: ComponentExample = {
         prop_labelTitle: "Email",
         prop_type: "email" as any,
         prop_placeholder: "name@example.com",
-        prop_icon: UiIcons.Src.FileApplication.Definition,
     }, {}).getElement() as HTMLElement,
 };

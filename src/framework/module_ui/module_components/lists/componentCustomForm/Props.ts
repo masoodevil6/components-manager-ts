@@ -43,6 +43,7 @@ export type CustomFormGroup = {
 
 export type CustomFormFormOptions = Partial<Pick<ComponentFormPropsConfigType,
     | "prop_url"
+    | "prop_fetchHeaders"
     | "prop_data"
     | "prop_controller"
     | "prop_showErrorStepper"

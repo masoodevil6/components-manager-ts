@@ -49,6 +49,18 @@ export const Props = {
         name: Keys.category.components.buttonRound.props.btnIconBackgroundColorHover.name,
         description: Keys.category.components.buttonRound.props.btnIconBackgroundColorHover.description,
     }),
+    prop_btnIconBorderColor: Define_ComponentProp<string | null>({
+        prop: "prop_btnIconBorderColor",
+        default: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_3),
+        name: Keys.category.components.buttonRound.props.btnIconBorderColor.name,
+        description: Keys.category.components.buttonRound.props.btnIconBorderColor.description,
+    }),
+    prop_btnIconBorderColor_hover: Define_ComponentProp<string | null>({
+        prop: "prop_btnIconBorderColor_hover",
+        default: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
+        name: Keys.category.components.buttonRound.props.btnIconBorderColorHover.name,
+        description: Keys.category.components.buttonRound.props.btnIconBorderColorHover.description,
+    }),
     prop_btnIconColor: Define_ComponentProp<string | null>({
         prop: "prop_btnIconColor",
         default: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
@@ -60,6 +72,12 @@ export const Props = {
         default: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_3),
         name: Keys.category.components.buttonRound.props.btnTitleColor.name,
         description: Keys.category.components.buttonRound.props.btnTitleColor.description,
+    }),
+    prop_btnTitleColor_hover: Define_ComponentProp<string | null>({
+        prop: "prop_btnTitleColor_hover",
+        default: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
+        name: Keys.category.components.buttonRound.props.btnTitleColorHover.name,
+        description: Keys.category.components.buttonRound.props.btnTitleColorHover.description,
     }),
     prop_btnClass: Define_ComponentProp<string[]>({
         prop: "prop_btnClass",

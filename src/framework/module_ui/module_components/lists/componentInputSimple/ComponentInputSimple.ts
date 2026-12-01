@@ -70,10 +70,10 @@ export class ComponentInputSimple extends ComponentInputSimpleBase<ReturnType<ty
         const borderWidth = data?.["prop_inputBorderWidth"] ?? bind.prop_inputBorderWidth;
         const borderRadius = data?.["prop_inputBorderRadius"] ?? bind.prop_inputBorderRadius;
         const radiusHas = [
-            data?.["prop_inputBorderTopLeftRadiusHas"] ?? bind.prop_inputBorderTopLeftRadiusHas,
-            data?.["prop_inputBorderTopRightRadiusHas"] ?? bind.prop_inputBorderTopRightRadiusHas,
-            data?.["prop_inputBorderBottomLeftRadiusHas"] ?? bind.prop_inputBorderBottomLeftRadiusHas,
-            data?.["prop_inputBorderBottomRightRadiusHas"] ?? bind.prop_inputBorderBottomRightRadiusHas,
+            CoreObservable.App.computed((has: boolean | null) => has ?? true, [data?.["prop_inputBorderTopLeftRadiusHas"] ?? bind.prop_inputBorderTopLeftRadiusHas], this.getScope()),
+            CoreObservable.App.computed((has: boolean | null) => has ?? true, [data?.["prop_inputBorderTopRightRadiusHas"] ?? bind.prop_inputBorderTopRightRadiusHas], this.getScope()),
+            CoreObservable.App.computed((has: boolean | null) => has ?? true, [data?.["prop_inputBorderBottomLeftRadiusHas"] ?? bind.prop_inputBorderBottomLeftRadiusHas], this.getScope()),
+            CoreObservable.App.computed((has: boolean | null) => has ?? true, [data?.["prop_inputBorderBottomRightRadiusHas"] ?? bind.prop_inputBorderBottomRightRadiusHas], this.getScope()),
         ];
         const customBorderStyles = CoreObservable.App.computed((size, width, radius, topLeft, topRight, bottomLeft, bottomRight) => {
             const resolvedWidth = UtilStyle.Css_BorderWidth(width ?? size);

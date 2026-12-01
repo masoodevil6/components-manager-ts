@@ -126,6 +126,8 @@ export class ComponentListSelectedScroller extends ComponentListSelectedScroller
 
         const border = new ComponentBorder(
             {
+                classList: ["d-block", "w-100", "h-100"],
+                prop_structureClass: ["w-100", "h-100"],
                 prop_content: this.executeSchemaPart(Schemas.BORDER_LIST.part, {}),
                 prop_borderType: BorderTypes.SOLID,
                 prop_borderWidth: prop_borderWidth as any,

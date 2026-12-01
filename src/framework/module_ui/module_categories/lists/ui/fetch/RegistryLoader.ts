@@ -75,6 +75,7 @@ const INPUT_COMPONENT_LOADERS: Record<string, () => Promise<Function>> = {
     component_input_color: () => import("../inputs/inputColor").then(({InputColor}) => InputColor),
     component_input_file: () => import("../inputs/inputFile").then(({InputFile}) => InputFile),
     component_input_acl: () => import("../inputs/inputAcl").then(({InputAcl}) => InputAcl),
+    component_input_date: () => import("../inputs/inputDate").then(({InputDate}) => InputDate),
     component_button_round: () => import("../inputs/buttonRound").then(({ButtonRound}) => ButtonRound),
 };
 
@@ -109,6 +110,7 @@ const INPUTS_V1_COMPONENTS = [
     createLazyComponent("component_input_color", "componentInputColor"),
     createLazyComponent("component_input_file", "componentInputFile"),
     createLazyComponent("component_input_acl", "componentInputAcl"),
+    createLazyComponent("component_input_date", "componentInputDate"),
     createLazyComponent("component_button_round", "componentButtonRound"),
 ] as NonNullable<TCategoryComponentDefinition["components"]>;
 

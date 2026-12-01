@@ -92,3 +92,47 @@ document.querySelector<HTMLElement>("#app")!.append(collapse.getElement());
 ## منابع
 
 - [Lazy framework](../../../README.md#lazy-loading) · [Lazy icons](../../../README.md#lazy-loading) · [Component discovery](../../../../mcp/component-discovery.md)
+
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `CLICK` | کلیک | کالبکک هنگام کلیک روی عنوان آکاردئون | `componentArgs.IS_OPEN (وضعیت بازبودن)` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `SELECT_MENU_ITEM` | انتخاب گزینهٔ منو | هنگام انتخاب یکی از عملیات MenuMore سربرگ فراخوانی می‌شود | `dataArgs.ITEM` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+| `prop_collapseBorderBackground` | پس‌زمینه حاشیه | string \| null | رنگ پس‌زمینه حاشیه عنوان |
+| `prop_collapseBorderClass` | کلاس حاشیه | string[] | کلاس‌های CSS اعمال شده روی حاشیه عنوان |
+| `prop_collapseBorderStyles` | استایل حاشیه | Record<string, string> | استایل‌های CSS اعمال شده روی حاشیه عنوان |
+| `prop_collapseBorderColor` | رنگ حاشیه | string \| null | رنگ border حاشیه عنوان |
+| `prop_collapseBorderWidth` | ضخامت حاشیه | UtilConst.Sizes \| number | ضخامت border حاشیه عنوان |
+| `prop_collapseBorderRadius` | شعاع حاشیه | UtilConst.Sizes \| number | شعاع گوشه‌های حاشیه عنوان |
+| `prop_collapseBorderMinWidth` | حداقل عرض حاشیه | string \| null | حداقل عرض حاشیه عنوان |
+| `prop_collapseIconClass` | کلاس آیکون | string[] | کلاس‌های CSS اعمال شده روی آیکون |
+| `prop_collapseIconStyles` | استایل آیکون | Record<string, string> | استایل‌های CSS اعمال شده روی آیکون |
+| `prop_collapseTitleStyles` | استایل عنوان | Record<string, string> | استایل‌های CSS اعمال شده روی عنوان |
+| `prop_collapseTitleClass` | کلاس عنوان | string[] | کلاس‌های CSS اعمال شده روی عنوان |
+| `prop_collapseTitleColor` | رنگ عنوان | string \| null | رنگ متن عنوان |
+| `prop_collapseArrowStyles` | استایل فلش | Record<string, string> | استایل‌های CSS اعمال شده روی فلش |
+| `prop_collapseArrowClass` | کلاس فلش | string[] | کلاس‌های CSS اعمال شده روی فلش |
+| `prop_collapseBodyStyles` | استایل بدنه | Record<string, string> | استایل‌های CSS اعمال شده روی بدنه |
+| `prop_bodyBackgroundColor` | رنگ زمینه بدنه | string \| null | رنگ زمینه اعمال شده روی بدنه آکوردئون |
+| `prop_collapseBodyClass` | کلاس بدنه | string[] | کلاس‌های CSS اعمال شده روی بدنه |
+| `prop_collapseBodyBorderColor` | رنگ حاشیه بدنه | string \| null | رنگ border بدنه آکاردئون |
+| `prop_collapseBodyBorderWidth` | ضخامت حاشیه بدنه | UtilConst.Sizes \| number | ضخامت border بدنه آکاردئون |
+| `prop_collapseBodyBorderRadius` | شعاع حاشیه بدنه | UtilConst.Sizes \| number | شعاع گوشه‌های بدنه آکاردئون |

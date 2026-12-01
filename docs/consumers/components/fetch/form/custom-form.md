@@ -58,6 +58,26 @@ document.querySelector<HTMLElement>("#app")!.append(form.getElement());
 
 `VALUE_CHANGE` مقدار تغییرکرده را در `FIELD_ID`, `NAME`, `VALUE` می‌دهد؛ `TEMPLATE_CHANGE` گروه‌ها را در `GROUPS` می‌دهد؛ `SUBMIT` فیلد form و دادهٔ اضافی را گزارش می‌کند.
 
+## ارسال header در فرم اجرایی
+
+برای درخواست خودکار فرم، `prop_fetchHeaders` را از راه `prop_customFormFormOptions` به `componentForm` داخلی می‌فرستید:
+
+```ts
+const customForm = createCustomForm({
+  prop_customFormMode: CustomFormMode.RUN,
+  prop_customFormGroups: groups,
+  prop_customFormFormOptions: {
+    prop_url: "/api/profile",
+    prop_fetchHeaders: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json"
+    }
+  }
+});
+```
+
+در درخواست مبتنی بر `FormData`، `Content-Type` را دستی تنظیم نکنید تا مرورگر boundary را اضافه کند.
+
 ## مثال‌های ثبت‌شده
 
 ### Edit mode (`custom_form_edit_mode`)
@@ -109,3 +129,30 @@ document.querySelector<HTMLElement>("#app")!.append(form.getElement());
 ## منابع
 
 - [Lazy framework](../../../README.md#lazy-loading) · [Component discovery](../../../../mcp/component-discovery.md)
+
+## EVENTS
+
+callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `TEMPLATE_CHANGE` | تغییر قالب | پس از تغییر قالب فرم فراخوانی می‌شود. | `dataArgs.GROUPS` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `VALUE_CHANGE` | تغییر مقدار | پس از تغییر مقدار فرم فراخوانی می‌شود. | `dataArgs.FIELD_ID`<br>`dataArgs.NAME`<br>`dataArgs.VALUE` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `SUBMIT` | ارسال فرم | پس از ارسال فرم فراخوانی می‌شود. | `dataArgs.URL`<br>`dataArgs.FORM`<br>`dataArgs.EXTRA_DATA` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `GET_RESPONSE` | دریافت پاسخ | برای دریافت یا آماده‌سازی پاسخ درخواست فراخوانی می‌شود. | `dataArgs.PROMISE` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+| `RESPONSE` | رسیدن پاسخ | پس از دریافت پاسخ درخواست فراخوانی می‌شود. | `dataArgs.RESULT_EXP`<br>`dataArgs.RESPONSE` | `void`؛ مقدار برگشتی استفاده نمی‌شود. |
+
+## Propهای تکمیلی
+
+این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
+
+| Prop | عنوان | نوع | توضیح |
+|---|---|---|---|
+| `selector` | سلکتور | string \| null | سلکتور عنصر هدف برای جای‌گذاری کامپوننت |
+| `append` | افزودن به عنصر هدف | boolean | اگر فعال باشد، کامپوننت به عنصر هدف اضافه می‌شود؛ در غیر این صورت محتوای عنصر هدف را جایگزین می‌کند. |
+| `classList` | کلاس‌های کامپوننت | string[] | فهرست کلاس‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `styles` | استایل‌های کامپوننت | Record<string, any> | استایل‌های CSS اعمال‌شده روی عنصر اصلی کامپوننت. |
+| `prop_show` | نمایش | boolean | وضعیت نمایش یا مخفی‌بودن کامپوننت. |
+| `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
+| `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |

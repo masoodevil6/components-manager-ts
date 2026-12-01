@@ -27,5 +27,8 @@ export const Keys = {category: {components: {menuMore: {
                     default: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     vertical: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     oppositeDirection: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                    customProfile: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                    customSearch: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                    customScrollable: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                 },
             }}}};

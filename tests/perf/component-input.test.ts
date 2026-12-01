@@ -4,6 +4,7 @@ import "@/framework";
 import "@/ui_components/lists";
 import * as UiCategory from "@/ui_categories";
 import * as UiIcons from "@/ui_icons";
+import * as CoreConfig from "@/core_configs";
 
 afterEach(() => {
     document.body.innerHTML = "";
@@ -113,5 +114,60 @@ describe("ComponentInput", () => {
         document.body.appendChild(disabledRoot);
         expect(disabledRoot.querySelector("button")).toBeNull();
         disabledInput.dispose();
+    });
+
+    it("uses direction-specific corners without an icon and switches the flat side when an icon is present", async () => {
+        const originalDirection = CoreConfig.Settings.DirectionRtl.get();
+        try {
+            CoreConfig.Settings.DirectionRtl.set(false);
+            const ltr = UiCategory.UI.Inputs.Input({prop_icon: UiIcons.Src.FileApplication.Definition});
+            const ltrRoot = ltr.getElement() as HTMLElement;
+            document.body.appendChild(ltrRoot);
+            await waitUntil(() => ltrRoot.querySelector("component-input-simple [data-part-name='part-border']") !== null);
+            const ltrBorder = ltrRoot.querySelector("component-input-simple [data-part-name='part-border']") as HTMLElement;
+            expect(ltrBorder.style.borderTopLeftRadius).toBe("var(--borderRadiusMedium)");
+            expect(ltrBorder.style.borderBottomLeftRadius).toBe("var(--borderRadiusMedium)");
+            expect(ltrBorder.style.borderTopRightRadius).toBe("0px");
+            expect(ltrBorder.style.borderBottomRightRadius).toBe("0px");
+            ltr.dispose();
+
+            CoreConfig.Settings.DirectionRtl.set(true);
+            const rtl = UiCategory.UI.Inputs.Input({prop_icon: UiIcons.Src.FileApplication.Definition});
+            const rtlRoot = rtl.getElement() as HTMLElement;
+            document.body.appendChild(rtlRoot);
+            await waitUntil(() => rtlRoot.querySelector("component-input-simple [data-part-name='part-border']") !== null);
+            const rtlBorder = rtlRoot.querySelector("component-input-simple [data-part-name='part-border']") as HTMLElement;
+            expect(rtlBorder.style.borderTopLeftRadius).toBe("0px");
+            expect(rtlBorder.style.borderBottomLeftRadius).toBe("0px");
+            expect(rtlBorder.style.borderTopRightRadius).toBe("var(--borderRadiusMedium)");
+            expect(rtlBorder.style.borderBottomRightRadius).toBe("var(--borderRadiusMedium)");
+            rtl.dispose();
+
+            CoreConfig.Settings.DirectionRtl.set(false);
+            const ltrNoIcon = UiCategory.UI.Inputs.Input({});
+            const ltrNoIconRoot = ltrNoIcon.getElement() as HTMLElement;
+            document.body.appendChild(ltrNoIconRoot);
+            await waitUntil(() => ltrNoIconRoot.querySelector("component-input-simple [data-part-name='part-border']") !== null);
+            const ltrNoIconBorder = ltrNoIconRoot.querySelector("component-input-simple [data-part-name='part-border']") as HTMLElement;
+            expect(ltrNoIconBorder.style.borderTopLeftRadius).toBe("0px");
+            expect(ltrNoIconBorder.style.borderBottomLeftRadius).toBe("0px");
+            expect(ltrNoIconBorder.style.borderTopRightRadius).toBe("var(--borderRadiusMedium)");
+            expect(ltrNoIconBorder.style.borderBottomRightRadius).toBe("var(--borderRadiusMedium)");
+            ltrNoIcon.dispose();
+
+            CoreConfig.Settings.DirectionRtl.set(true);
+            const rtlNoIcon = UiCategory.UI.Inputs.Input({});
+            const rtlNoIconRoot = rtlNoIcon.getElement() as HTMLElement;
+            document.body.appendChild(rtlNoIconRoot);
+            await waitUntil(() => rtlNoIconRoot.querySelector("component-input-simple [data-part-name='part-border']") !== null);
+            const rtlNoIconBorder = rtlNoIconRoot.querySelector("component-input-simple [data-part-name='part-border']") as HTMLElement;
+            expect(rtlNoIconBorder.style.borderTopLeftRadius).toBe("var(--borderRadiusMedium)");
+            expect(rtlNoIconBorder.style.borderBottomLeftRadius).toBe("var(--borderRadiusMedium)");
+            expect(rtlNoIconBorder.style.borderTopRightRadius).toBe("0px");
+            expect(rtlNoIconBorder.style.borderBottomRightRadius).toBe("0px");
+            rtlNoIcon.dispose();
+        } finally {
+            CoreConfig.Settings.DirectionRtl.set(originalDirection);
+        }
     });
 });

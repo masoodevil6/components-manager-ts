@@ -3,6 +3,7 @@ import {DefineProp as Define_ComponentProp} from "@/core_components";
 import type * as UiIcons from "@/ui_icons";
 import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
+import type * as CoreReactive from "@/core_reactive";
 import {Keys} from "../../../module_categories/languages/keys/components/menuMore";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 
@@ -40,7 +41,49 @@ export type MenuMoreGroup = {
     border?: boolean;
 };
 
-export type MenuMoreEntry = MenuMoreItem | MenuMoreGroup;
+export type MenuMoreCustomContent =
+    | CoreReactive.App
+    | HTMLElement
+    | SVGElement
+    | string
+    | number
+    | null
+    | undefined
+    | false
+    | MenuMoreCustomContent[]
+    | {
+        getReactiveElement: () => CoreReactive.App;
+        getComponentWorkflow?: () => unknown;
+        dispose?: () => void;
+    }
+    | {
+        getElement: () => HTMLElement | SVGElement;
+        getComponentWorkflow?: () => unknown;
+        dispose?: () => void;
+    };
+
+export type MenuMoreCustomRenderContext = {
+    id: string;
+    close: () => void;
+};
+
+/** A submenu whose body is supplied by a render callback at a fixed size. */
+export type MenuMoreCustomEntry = {
+    type: "custom";
+    id: string;
+    title: string;
+    ariaLabel?: string;
+    icon?: UiIcons.IIconDefinition | null;
+    openOn?: "click" | "hover";
+    disabled?: boolean;
+    width: string;
+    height: string;
+    /** `content` lets the supplied view own scrolling; `menu` scrolls the custom menu panel. Defaults to `content`. */
+    scrollMode?: "content" | "menu";
+    render: (context: MenuMoreCustomRenderContext) => MenuMoreCustomContent;
+};
+
+export type MenuMoreEntry = MenuMoreItem | MenuMoreGroup | MenuMoreCustomEntry;
 
 export const Props = {
     prop_orientation: Define_ComponentProp<MenuMoreOrientation>({

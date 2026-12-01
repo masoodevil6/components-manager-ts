@@ -71,6 +71,7 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
     private _HOVER_HIDE_TIMEOUT: ReturnType<typeof setTimeout> | null = null;
     private _POSITION_FRAME: number | null = null;
     private _POSITION_RESIZE_HANDLER: (() => void) | null = null;
+    private _POSITION_SCROLL_HANDLER: ((event: Event) => void) | null = null;
     private _POSITION_OBSERVER: ResizeObserver | null = null;
     private _POSITION_OBSERVED_POPUP: HTMLElement | null = null;
     private _PORTALLED_POPUP: HTMLElement | null = null;
@@ -78,6 +79,7 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
     private _RELATED_TARGET_CONTAINS: ((target: EventTarget | null) => boolean) | null = null;
     private _SELECTOR_CLICK_HANDLER: ((event: Event) => void) | null = null;
     private _SELECTOR_CLICK_ROOT: HTMLElement | null = null;
+    private _PORTAL_CONTENT_SCROLLABLE = true;
     private readonly _PORTAL_PLACEMENT = new CoreObservable.App<DirectionTypes | null>(null);
 
 
@@ -127,8 +129,11 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
         }
         if (this._POSITION_RESIZE_HANDLER) {
             window.removeEventListener("resize", this._POSITION_RESIZE_HANDLER);
-            window.removeEventListener("scroll", this._POSITION_RESIZE_HANDLER, true);
             this._POSITION_RESIZE_HANDLER = null;
+        }
+        if (this._POSITION_SCROLL_HANDLER) {
+            window.removeEventListener("scroll", this._POSITION_SCROLL_HANDLER, true);
+            this._POSITION_SCROLL_HANDLER = null;
         }
         this.disposeStep();
     }
@@ -156,6 +161,11 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
     /** Treat related popups in a composite menu as part of the same hover region. */
     setRelatedTargetContains(predicate: ((target: EventTarget | null) => boolean) | null): void {
         this._RELATED_TARGET_CONTAINS = predicate;
+    }
+
+    /** @internal Controls whether a viewport-constrained portal content wrapper can scroll. */
+    setPortalContentScrollable(scrollable: boolean): void {
+        this._PORTAL_CONTENT_SCROLLABLE = scrollable;
     }
 
 
@@ -233,6 +243,7 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
 
         const handleSelectorClick = (event: Event) => {
             const target = event.target as Element | null;
+            if (target?.closest?.("[data-float-menu-trigger-ignore]")) return;
             if (!target?.closest?.("[data-float-menu-trigger]")) return;
             if ((event.target as Element | null)?.closest?.('[aria-disabled="true"]')) return;
             if (prop_selectorShowType.get() !== ShowTypes.CLICK) return;
@@ -374,7 +385,20 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
         if (!this._POSITION_RESIZE_HANDLER) {
             this._POSITION_RESIZE_HANDLER = () => this.schedulePopupAdjustment();
             window.addEventListener("resize", this._POSITION_RESIZE_HANDLER);
-            window.addEventListener("scroll", this._POSITION_RESIZE_HANDLER, true);
+        }
+        if (!this._POSITION_SCROLL_HANDLER) {
+            this._POSITION_SCROLL_HANDLER = (event: Event) => {
+                // A portalled popup is fixed to the viewport. Scrolling its own
+                // content must not rerun viewport placement: adjustment clears
+                // and reapplies max-height/overflow constraints and can clamp a
+                // nested list's scrollTop back to zero.
+                const popup = this._PORTALLED_POPUP
+                    ?? (this.getElement() as HTMLElement | null)?.querySelector<HTMLElement>('[data-part-name="part-selector-position"]');
+                const target = event.target;
+                if (this._isPortalEnabled() && popup && target instanceof Node && popup.contains(target)) return;
+                this.schedulePopupAdjustment();
+            };
+            window.addEventListener("scroll", this._POSITION_SCROLL_HANDLER, true);
         }
 
         return CoreObservable.App.conditionWhen(
@@ -801,7 +825,7 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
             ?? popup.querySelector<HTMLElement>("[data-float-menu-scroll-content]");
         if (!content) {
             popup.style.maxHeight = `${maxHeight}px`;
-            popup.style.overflowY = "auto";
+            popup.style.overflowY = this._PORTAL_CONTENT_SCROLLABLE ? "auto" : "hidden";
             return popup.getBoundingClientRect().height;
         }
 
@@ -812,7 +836,7 @@ export class ComponentFloatMenu extends ComponentFloatMenuBase<ReturnType<typeof
         const borderAndPaddingHeight = Math.max(0, popupHeight - contentHeight);
         content.style.boxSizing = "border-box";
         content.style.maxHeight = `${Math.max(0, maxHeight - borderAndPaddingHeight)}px`;
-        content.style.overflowY = "auto";
+        content.style.overflowY = this._PORTAL_CONTENT_SCROLLABLE ? "auto" : "hidden";
         return popup.getBoundingClientRect().height;
     }
 

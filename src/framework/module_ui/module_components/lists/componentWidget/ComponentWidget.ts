@@ -62,6 +62,12 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         });
     }
 
+    /** Runs another fetch with the supplied request configuration. */
+    request(fetchConfig?: WidgetFetchConfig): Promise<UtilTools.TFetchRequestResult | null> {
+        if (fetchConfig) this.set("prop_fetch", fetchConfig as any);
+        return this.fetchWidget(new Event("widget-request"), fetchConfig);
+    }
+
     dispose(): void {
         if (this._DISPOSED) return;
         this._DISPOSED = true;
@@ -349,10 +355,10 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         return null;
     }
 
-    private async fetchWidget(event: Event): Promise<void> {
-        const config = this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
+    private async fetchWidget(event: Event, fetchConfig?: WidgetFetchConfig): Promise<UtilTools.TFetchRequestResult | null> {
+        const config = fetchConfig ?? this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
         const url = typeof config?.url === "string" ? config.url.trim() : null;
-        if (url === null || this._DISPOSED) return;
+        if (url === null || this._DISPOSED) return null;
         this.ensureFeedbackRuntime();
 
         const requestId = ++this._REQUEST_ID;
@@ -366,11 +372,16 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         const promise = UtilTools.Fetch.Request(url, {
             request,
             method: config.method,
+            headers: config.headers,
             contentType: config.contentType,
             onLoading: (loading) => {if (requestId === this._REQUEST_ID && !this._DISPOSED) this._IS_LOADING.set(loading);},
             onNotFound: () => {if (requestId === this._REQUEST_ID && !this._DISPOSED) this._SHOW_404.set(true);},
             onMessages: (messages, type) => {
                 if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
+                if (type === "success" && !this.readValue<boolean>(this._COMPONENT_PROPS_BIND.prop_showSuccessMessages)) {
+                    this.setMessages([], MessageTypes.CUSTOM);
+                    return;
+                }
                 const messageType = type === "success" ? MessageTypes.SUCCESS : type === "error" ? MessageTypes.ERROR : MessageTypes.WARNING;
                 this.setMessages(messages, messageType);
             },
@@ -378,7 +389,9 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
                 if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
                 this._SHOW_404.set(false);
                 this._SHOW_INTERNAL_ERROR.set(false);
-                this.executeMethod("RESPONSE", event, {RESULT_EXP: resultExp, RESPONSE: response, REQUEST_DATA: requestData} as any);
+                const responseArgs = {RESULT_EXP: resultExp, RESPONSE: response, REQUEST_DATA: requestData};
+                this.executeMethod("RESPONSE", event, responseArgs as any);
+                if (this.renderResponseContent(event, responseArgs)) return;
                 void this.executeResponseSource(response as RequestState, requestData, requestId);
             },
             onError: (error) => {
@@ -387,7 +400,7 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
             },
         });
         this.executeMethod("GET_RESPONSE", event, {PROMISE: promise} as any);
-        await promise;
+        return await promise;
     }
 
     private async runController(event: Event): Promise<void> {
@@ -412,8 +425,14 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
             this._SHOW_404.set(response.state === 404);
             this._SHOW_INTERNAL_ERROR.set(false);
             const messages = response.messages.length ? response.messages : response.status ? [] : ["The controller request failed."];
-            this.setMessages(messages, response.status ? MessageTypes.SUCCESS : MessageTypes.ERROR);
-            this.executeMethod("RESPONSE", event, {RESULT_EXP: response.data, RESPONSE: response, REQUEST_DATA: requestData} as any);
+            if (response.status && !this.readValue<boolean>(this._COMPONENT_PROPS_BIND.prop_showSuccessMessages)) {
+                this.setMessages([], MessageTypes.CUSTOM);
+            } else {
+                this.setMessages(messages, response.status ? MessageTypes.SUCCESS : MessageTypes.ERROR);
+            }
+            const responseArgs = {RESULT_EXP: response.data, RESPONSE: response, REQUEST_DATA: requestData};
+            this.executeMethod("RESPONSE", event, responseArgs as any);
+            if (this.renderResponseContent(event, responseArgs)) return;
             await this.executeResponseSource(response, requestData, requestId);
         } catch (error) {
             if (requestId !== this._REQUEST_ID || this._DISPOSED) return;
@@ -428,10 +447,17 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
     private toFetchRequest(data: unknown): UtilTools.TFetchRequestData {
         if (data && typeof data === "object" && !Array.isArray(data)) {
             const source = data as Record<string, unknown>;
-            const requestKeys = ["type", "data", "formData", "method", "contentType"];
+            const requestKeys = ["type", "data", "formData", "method", "headers", "contentType"];
             if (requestKeys.some((key) => key in source)) return source as UtilTools.TFetchRequestData;
         }
         return {data};
+    }
+
+    private renderResponseContent(event: Event, responseArgs: {RESULT_EXP: unknown; RESPONSE: unknown; REQUEST_DATA: unknown}): boolean {
+        const content = this.executeMethod("RENDER_RESPONSE", event, responseArgs as any);
+        if (content == null) return false;
+        this._SOURCE_CONTENT.set(content);
+        return true;
     }
 
     private async executeResponseSource(response: RequestState, requestData: unknown, requestId: number): Promise<void> {

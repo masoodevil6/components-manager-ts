@@ -52,6 +52,7 @@ export const Props = {
     prop_btnSubmitBackgroundHover: defineFormProp<string | null>("prop_btnSubmitBackgroundHover", null, formKeys.btnSubmitBackgroundHover.name, formKeys.btnSubmitBackgroundHover.description),
     prop_btnSubmitColor: defineFormProp<string | null>("prop_btnSubmitColor", null, formKeys.btnSubmitColor.name, formKeys.btnSubmitColor.description),
     prop_url: defineFormProp<string>("prop_url", "", formKeys.url.name, formKeys.url.description),
+    prop_fetchHeaders: defineFormProp<HeadersInit>("prop_fetchHeaders", {}, formKeys.fetchHeaders.name, formKeys.fetchHeaders.description),
     prop_data: defineFormProp<any>("prop_data", [], formKeys.data.name, formKeys.data.description),
     prop_controller: defineFormProp<ControllerRequest>("prop_controller", null, "Controller request", "Internal controller response or a handler that returns a response."),
     prop_showErrorStepper: defineFormProp<boolean>("prop_showErrorStepper", true, formKeys.showErrorStepper.name, formKeys.showErrorStepper.description),
