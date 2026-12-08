@@ -1,0 +1,32 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.9.0
+2 info using node@v24.14.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\projects\js\component-exp\master\.tmp\published-0.0.38\.npmrc
+5 silly config load:file:C:\Users\Gog\.npmrc
+6 silly config load:file:D:\projects\js\component-exp\master\.tmp\published-0.0.38\etc\npmrc
+7 verbose title npm install component-manager@0.0.38
+8 verbose argv "install" "component-manager@0.0.38" "--prefix" ".tmp/published-0.0.38" "--registry" "http://localhost:3000/api/packages/masoodevil6/npm/" "--cache" ".tmp/release-install-cache-0.0.38" "--ignore-scripts" "--no-audit" "--no-fund" "--package-lock" "false"
+9 verbose logfile logs-max:10 dir:D:\projects\js\component-exp\master\.tmp\release-install-cache-0.0.38\_logs\2026-12-07T12_58_24_352Z-
+10 verbose logfile D:\projects\js\component-exp\master\.tmp\release-install-cache-0.0.38\_logs\2026-12-07T12_58_24_352Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4496293888 maxSize:1124073472 maxEntrySize:562036736
+13 silly idealTree buildDeps
+14 silly fetch manifest component-manager@0.0.38
+15 silly packumentCache full:http://localhost:3000/api/packages/masoodevil6/npm/component-manager cache-miss
+16 http fetch GET 404 http://localhost:3000/api/packages/masoodevil6/npm/npm 290ms
+17 http fetch GET 404 http://localhost:3000/api/packages/masoodevil6/npm/npm 207ms
+18 http fetch GET 200 http://localhost:3000/api/packages/masoodevil6/npm/component-manager 1326ms (cache miss)
+19 silly packumentCache full:http://localhost:3000/api/packages/masoodevil6/npm/component-manager set size:81307 disposed:false
+20 silly placeDep ROOT component-manager@0.0.38 OK for:  want: 0.0.38
+21 silly reify moves {}
+22 http cache component-manager@http://localhost:3000/api/packages/masoodevil6/npm/component-manager/-/component-manager-0.0.38.tgz 0ms (cache hit)
+23 silly tarball no local data for component-manager@http://localhost:3000/api/packages/masoodevil6/npm/component-manager/-/component-manager-0.0.38.tgz. Extracting by manifest.
+24 http fetch GET 200 http://localhost:3000/api/packages/masoodevil6/npm/component-manager/-/component-manager-0.0.38.tgz 9186ms (cache miss)
+25 silly ADD node_modules/component-manager
+26 verbose cwd D:\projects\js\component-exp\master
+27 verbose os Windows_NT 10.0.19045
+28 verbose node v24.14.0
+29 verbose npm  v11.9.0
+30 verbose exit 0
+31 info ok

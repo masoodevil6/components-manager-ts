@@ -1,0 +1,36 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.9.0
+2 info using node@v24.14.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\projects\js\component-exp\master\.npmrc
+5 silly config load:file:C:\Users\Gog\.npmrc
+6 silly config load:file:C:\Program Files\nodejs\etc\npmrc
+7 verbose title npm view component-manager@0.0.35 version dist.tarball
+8 verbose argv "view" "component-manager@0.0.35" "version" "dist.tarball" "--registry" "http://localhost:3000/api/packages/masoodevil6/npm/" "--offline" "false" "--fetch-retries" "0" "--fetch-timeout" "10000" "--cache" ".npm-cache-publish"
+9 verbose logfile logs-max:10 dir:D:\projects\js\component-exp\master\.npm-cache-publish\_logs\2026-12-05T20_49_32_458Z-
+10 verbose logfile D:\projects\js\component-exp\master\.npm-cache-publish\_logs\2026-12-05T20_49_32_458Z-debug-0.log
+11 silly logfile start cleaning logs, removing 1 files
+12 silly logfile done cleaning log files
+13 http fetch GET 200 http://localhost:3000/api/packages/masoodevil6/npm/component-manager 672ms (cache revalidated)
+14 verbose stack Error: No match found for version 0.0.35
+14 verbose stack     at #getData (C:\Program Files\nodejs\node_modules\npm\lib\commands\view.js:194:27)
+14 verbose stack     at async #viewPackage (C:\Program Files\nodejs\node_modules\npm\lib\commands\view.js:113:28)
+14 verbose stack     at async View.exec (C:\Program Files\nodejs\node_modules\npm\lib\commands\view.js:71:5)
+14 verbose stack     at async Npm.exec (C:\Program Files\nodejs\node_modules\npm\lib\npm.js:208:9)
+14 verbose stack     at async module.exports (C:\Program Files\nodejs\node_modules\npm\lib\cli\entry.js:67:5)
+15 verbose statusCode 404
+16 verbose pkgid component-manager@0.0.35
+17 error code E404
+18 error 404 No match found for version 0.0.35
+19 error 404
+20 error 404  The requested resource 'component-manager@0.0.35' could not be found or you do not have permission to access it.
+21 error 404
+22 error 404 Note that you can also install from a
+23 error 404 tarball, folder, http url, or git url.
+24 verbose cwd D:\projects\js\component-exp\master
+25 verbose os Windows_NT 10.0.19045
+26 verbose node v24.14.0
+27 verbose npm  v11.9.0
+28 verbose exit 1
+29 verbose code 1
+30 error A complete log of this run can be found in: D:\projects\js\component-exp\master\.npm-cache-publish\_logs\2026-12-05T20_49_32_458Z-debug-0.log

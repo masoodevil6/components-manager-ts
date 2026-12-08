@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:component-manager:lazy-manifest:v1",
+  "title": "Component Manager lazy component manifest",
+  "description": "Machine-readable discovery metadata for the lazy Framework UI category API.",
+  "type": "object",
+  "required": ["version", "apiVersion", "entryPoint", "components"],
+  "properties": {
+    "version": {"const": 1},
+    "apiVersion": {"const": 1},
+    "entryPoint": {"const": "component-manager/lazy/framework"},
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["registryName", "definition", "slug", "exportName", "entryPoint", "categoryPaths", "propsSchema", "methods", "events", "examples", "typeDeclarations", "sourceFiles"],
+        "properties": {
+          "registryName": {"type": "string", "minLength": 1},
+          "definition": {
+            "type": "object",
+            "required": ["id", "name", "version"],
+            "properties": {
+              "id": {"type": ["string", "null"]},
+              "name": {"type": ["string", "null"]},
+              "version": {"type": ["string", "null"]}
+            },
+            "additionalProperties": false
+          },
+          "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+          "exportName": {"type": "string", "minLength": 1},
+          "entryPoint": {"const": "component-manager/lazy/framework"},
+          "categoryPaths": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "propsSchema": {
+            "type": "object",
+            "required": ["type", "properties"],
+            "properties": {
+              "type": {"const": "object"},
+              "properties": {"type": "object", "additionalProperties": {"type": "object"}}
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["key", "componentArguments", "dataArguments"],
+              "properties": {
+                "key": {"type": "string"},
+                "callback": {"type": "string"},
+                "description": {"type": "string"},
+                "componentArguments": {"type": "array", "items": {"type": "string"}},
+                "dataArguments": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}, "callback": {"type": "string"}}, "additionalProperties": false}
+          },
+          "examples": {"type": "array", "items": {"type": "string"}},
+          "typeDeclarations": {
+            "type": "object",
+            "required": ["factory"],
+            "properties": {"factory": {"const": "component-manager/lazy/framework"}, "props": {"type": "string"}, "methods": {"type": "string"}},
+            "additionalProperties": {"type": "string"}
+          },
+          "sourceFiles": {"type": "object", "additionalProperties": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

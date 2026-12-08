@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:component-manager:consumer-documents:v1",
+  "title": "Component Manager consumer documentation discovery manifest",
+  "description": "Repository-local MCP resource index for consumer-facing documentation.",
+  "type": "object",
+  "required": ["version", "apiVersion", "entryPoint", "documents", "discoverySources"],
+  "properties": {
+    "version": {"const": 1},
+    "apiVersion": {"const": 1},
+    "entryPoint": {"const": "docs/consumers/README.md"},
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "uri", "kind", "title", "summary", "path", "keywords", "entryPoint"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^consumer\\.[a-z0-9.-]+$"},
+          "uri": {"type": "string", "pattern": "^component-manager://consumer-docs/consumer\\.[a-z0-9.-]+$"},
+          "kind": {"enum": ["index", "install", "guide", "component-catalog", "component-guide", "icon-catalog", "icon-guide"]},
+          "title": {"type": "string", "minLength": 1},
+          "summary": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "pattern": "^docs/consumers/.+\\.md$"},
+          "keywords": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "entryPoint": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "discoverySources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "manifestPath", "schemaPath", "documentationIndexPath", "packageManifestSubpath"],
+        "properties": {
+          "id": {"enum": ["components", "icons"]},
+          "manifestPath": {"type": "string", "minLength": 1},
+          "schemaPath": {"type": "string", "minLength": 1},
+          "documentationIndexPath": {"type": "string", "minLength": 1},
+          "packageManifestSubpath": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

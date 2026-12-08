@@ -1,0 +1,31 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.9.0
+2 info using node@v24.14.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\projects\js\component-exp\master\.npmrc
+5 silly config load:file:C:\Users\Gog\.npmrc
+6 silly config load:file:C:\Program Files\nodejs\etc\npmrc
+7 verbose title npm whoami
+8 verbose argv "whoami" "--registry" "http://127.0.0.1:3000/api/packages/masoodevil6/npm/" "--offline" "false" "--fetch-retries" "0" "--fetch-timeout" "8000" "--cache" ".npm-cache-publish"
+9 verbose logfile logs-max:10 dir:D:\projects\js\component-exp\master\.npm-cache-publish\_logs\2026-12-05T20_51_36_201Z-
+10 verbose logfile D:\projects\js\component-exp\master\.npm-cache-publish\_logs\2026-12-05T20_51_36_201Z-debug-0.log
+11 silly logfile start cleaning logs, removing 1 files
+12 silly logfile done cleaning log files
+13 verbose stack Error: This command requires you to be logged in.
+13 verbose stack     at module.exports (C:\Program Files\nodejs\node_modules\npm\lib\utils\get-identity.js:23:5)
+13 verbose stack     at Whoami.exec (C:\Program Files\nodejs\node_modules\npm\lib\commands\whoami.js:11:28)
+13 verbose stack     at C:\Program Files\nodejs\node_modules\npm\lib\npm.js:256:63
+13 verbose stack     at Object.start (C:\Program Files\nodejs\node_modules\npm\node_modules\proc-log\lib\index.js:101:21)
+13 verbose stack     at #exec (C:\Program Files\nodejs\node_modules\npm\lib\npm.js:255:17)
+13 verbose stack     at async Npm.exec (C:\Program Files\nodejs\node_modules\npm\lib\npm.js:208:9)
+13 verbose stack     at async module.exports (C:\Program Files\nodejs\node_modules\npm\lib\cli\entry.js:67:5)
+14 error code ENEEDAUTH
+15 error need auth This command requires you to be logged in.
+16 error need auth You need to authorize this machine using `npm adduser`
+17 verbose cwd D:\projects\js\component-exp\master
+18 verbose os Windows_NT 10.0.19045
+19 verbose node v24.14.0
+20 verbose npm  v11.9.0
+21 verbose exit 1
+22 verbose code 1
+23 error A complete log of this run can be found in: D:\projects\js\component-exp\master\.npm-cache-publish\_logs\2026-12-05T20_51_36_201Z-debug-0.log

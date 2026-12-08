@@ -1,0 +1,58 @@
+# Tether (`PaymentTether`)
+
+از آیکون `PaymentTether` برای نمایش مفهوم **Tether** در رابط کاربری استفاده کنید. شرح ثبت‌شده در تعریف کتابخانه: Tether cryptocurrency icon used to represent digital payment.
+
+**دسته‌بندی:** Payments → Types  
+**مسیر مستند:** `icons/payments/types/payment-tether.md`
+
+## خلاصهٔ مصرف‌کننده
+
+| فیلد | مقدار |
+|---|---|
+| شناسهٔ lazy | `paymentTether` |
+| نام عمومی | `PaymentTether` |
+| دسته‌بندی | `Payments/Types` |
+| slug | `paymentTether` |
+| مسیر مستقیم package | `component-manager/icons/paymentTether` |
+| ورودی lazy | `component-manager/lazy/icons` |
+| مسیر lazy در facade | `Framework.Icons.PaymentTether.load()` |
+| ViewBox | 275 × 275 |
+
+```json
+{
+  "id": "paymentTether",
+  "name": "PaymentTether",
+  "documentationCategory": "Payments/Types",
+  "slug": "paymentTether",
+  "exportPath": "component-manager/icons/paymentTether",
+  "consumerEntryPoint": "component-manager/lazy/icons",
+  "consumerAccessPath": "Framework.Icons.PaymentTether.load()"
+}
+```
+
+## بارگذاری آیکون
+
+```ts
+import {Framework} from "component-manager/lazy/icons";
+
+async function loadPaymentTetherIcon() {
+  const iconEntry = Framework.Icons.PaymentTether;
+  const icon = await iconEntry.load();
+
+  console.log({
+    id: iconEntry.info.id,
+    viewBox: [icon.viewBoxX, icon.viewBoxY],
+    ariaLabel: icon.ariaLabel
+  });
+
+  return icon;
+}
+
+void loadPaymentTetherIcon();
+```
+
+`load()` یک تعریف آیکون را به‌صورت lazy بارگذاری می‌کند؛ این فراخوانی به‌تنهایی رفتار دکمه، انتخاب، جست‌وجو یا وضعیت رابط را اجرا نمی‌کند. عنوان و توضیح از تعریف آیکون می‌آیند و facade در صورت نبودن `ariaLabel`، برچسب دسترس‌پذیر را از نام عمومی آیکون می‌سازد.
+
+## منابع
+
+- [راهنمای Lazy Icons](../../../README.md#lazy-loading) — ورودی lazy، metadata و بارگذاری آیکون.

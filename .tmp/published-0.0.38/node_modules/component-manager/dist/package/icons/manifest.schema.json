@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://component-manager.local/schemas/icon-manifest-v1.json",
+  "title": "Component Manager Lazy Icon Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "apiVersion",
+    "entryPoint",
+    "publicSubpathCount",
+    "iconDefinitionCount",
+    "icons"
+  ],
+  "properties": {
+    "version": {"const": 1},
+    "apiVersion": {"const": 1},
+    "entryPoint": {"const": "component-manager/lazy/icons"},
+    "publicSubpathCount": {"type": "integer", "minimum": 1},
+    "iconDefinitionCount": {"type": "integer", "minimum": 1},
+    "icons": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/iconSubpath"}
+    }
+  },
+  "$defs": {
+    "iconSubpath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "exportPath", "exports", "frameworkPaths"],
+      "properties": {
+        "slug": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$"},
+        "exportPath": {"type": "string", "pattern": "^component-manager/icons/[A-Za-z][A-Za-z0-9]*$"},
+        "exports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"},
+          "uniqueItems": true
+        },
+        "frameworkPaths": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^Framework\\.Icons\\."},
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}
