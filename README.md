@@ -6,10 +6,11 @@
 
 ## استفاده به‌عنوان بستهٔ مصرف‌کننده
 
-نسخهٔ `0.0.8` کامپوننت‌ها را از loader تایپ‌شدهٔ Framework بارگذاری می‌کند. فایل CSS را یک‌بار از مسیر عمومی بسته import کنید:
+کامپوننت‌ها را از loader تایپ‌شدهٔ Framework بارگذاری کنید. فایل‌های CSS را یک‌بار از مسیر عمومی بسته import کنید:
 
 ```ts
 import {Framework} from "component-manager/lazy/framework";
+import "component-manager/bootstrap.css";
 import "component-manager/styles.css";
 
 const Button = await Framework.UI.Category.UI.Simples.Button.load();
@@ -20,7 +21,9 @@ document.body.appendChild(Button({prop_btnTitle: "Save"}).getElement());
 
 نقشه‌راه اتمام بهینه‌سازی، API بارگذاری تنبل و آماده‌سازی مستندات برای MCP در [سند توسعه](./docs/development/framework-optimization-roadmap.md) نگهداری می‌شود؛ نتایج هر اجرا همچنان در [Performance optimization run log](./performance-optimization-run-log.md) ثبت می‌شوند.
 
-برای مصرف on-demand از [راهنمای API lazy](./docs/consumers/lazy-framework.md) استفاده کنید؛ کاتالوگ ماشین‌خوان و قرارداد MCP آینده در [مستند کشف کامپوننت](./docs/mcp/component-discovery.md) آمده است.
+تمام کامپوننت‌ها، propها، مسیرهای بارگذاری و آیکون‌ها در [مرجع کامل API](./docs/consumers/api-reference.md) فهرست شده‌اند. برای مصرف on-demand از [راهنمای API lazy](./docs/consumers/lazy-framework.md) و برای اتصال ابزارهای هوش مصنوعی به مستندات، metadata و سورس همان نسخه از [راهنمای MCP](./docs/consumers/mcp/README.md) استفاده کنید.
+
+مراحل همگام‌سازی مستندات و MCP، بررسی بستهٔ نهایی و انتشار در registry در [راهنمای انتشار](./docs/Publish.md) توضیح داده شده‌اند. تغییرات هر نسخه در [تاریخچهٔ تغییرات](./CHANGELOG.md) ثبت می‌شوند.
 
 ---
 

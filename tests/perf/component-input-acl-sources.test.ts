@@ -11,6 +11,35 @@ afterEach(() => {
 });
 
 describe("ComponentInputAcl data sources", () => {
+    it("requests the first server page when its lazy menu is opened by a click", async () => {
+        const fetchMock=vi.fn(async()=>({
+            status:200,ok:true,headers:{get:()=>"application/json"},
+            json:async()=>({data:[{id:4,name:"4 - site_one"},{id:5,name:"5 - site_two"}],error:false,msg:"",client:{existRequest:true},admin:{is_login:true},extra:{module:null}}),
+        }) as unknown as Response);
+        vi.stubGlobal("fetch",fetchMock);
+        const component=new ComponentInputAcl({
+            prop_type:"server",prop_requestUrl:"/api/access-items",prop_responseItemsPath:"data",
+        } as any);
+        try {
+            const root=component.getElement();
+            document.body.appendChild(root);
+            expect(fetchMock).not.toHaveBeenCalled();
+            root.querySelector<HTMLElement>('[aria-disabled="false"]')!.click();
+            await vi.waitFor(()=>expect((component as any)._POSITION_MENU?.get("prop_menuIsOpen")).toBe(true));
+            await vi.waitFor(()=>expect(fetchMock).toHaveBeenCalledOnce());
+            await vi.waitFor(()=>expect(root.textContent).toContain("4 - site_one"));
+            expect(root.textContent).toContain("5 - site_two");
+            const widgetBody=(component as any)._AVAILABLE_WIDGET.getElement().querySelector('[data-part-name="part-widget-body"]') as HTMLElement;
+            expect(widgetBody.closest(".d-none")).toBeNull();
+            expect((fetchMock.mock.calls[0] as any)[1].body.get("page")).toBe("1");
+        } finally {
+            (component as any)._POSITION_MENU?.closeMenu();
+            await new Promise(resolve=>setTimeout(resolve,0));
+            (component as any)._POSITION_MENU?._FLOAT_MENU_INSTANCE?.dispose();
+            component.dispose();
+        }
+    });
+
     it("filters local entries and replaces the selected entry in single-select mode", () => {
         const component = new ComponentInputAcl({
             prop_type:"static",

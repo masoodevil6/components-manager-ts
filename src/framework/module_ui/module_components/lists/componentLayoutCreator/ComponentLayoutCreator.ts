@@ -62,6 +62,7 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
     private _LAYOUT_CONTENT: CoreObservable.App<ComponentLayout.LayoutContentItem[]> | null = null;
     private _RENDER_LAYOUT_CONTENT: CoreObservable.App<ComponentLayout.LayoutContentItem[]> | null = null;
     private _MAIN_ELEMENT_CREATOR: ComponentElementCreatorInstance | null = null;
+    private _MAIN_ELEMENT_CREATOR_BUILDING = false;
     private _MAIN_RENDER_LAYOUT: ComponentLayout.Component | null = null;
     private _ELEMENT_CREATOR_RUNTIME: ComponentElementCreatorRuntime | null = null;
     private _ELEMENT_CREATOR_RUNTIME_PROMISE: Promise<ComponentElementCreatorRuntime | null> | null = null;
@@ -72,6 +73,15 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
     private _INITIAL_LAYOUT_CONTENT_SEEDED = false;
     private _COLUMN_ID_SEQUENCE = 0;
     private _DISPOSED = false;
+
+    /**
+     * Async runtimes (element creator, add-column border, ...) resolve outside the
+     * parent's render context. Re-enter the owner's event runtime before building
+     * any live component so every embedded workflow shares one dispatcher.
+     */
+    private inWorkflowDispatcher<T>(callback: () => T): T {
+        return CoreEvent.withDispatcher(CoreEvent.getDispatcherFor(this.getComponentWorkflow()), callback);
+    }
 
     constructor(
         config?: Partial<StructurePropsType & LayoutCreatorPropsConfigType>,
@@ -241,18 +251,20 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         components: CoreObservable.App<any>,
         initialLayoutContent: CoreObservable.App<any>,
     ): void {
-        if (this._DISPOSED || this._MAIN_ELEMENT_CREATOR) return;
+        if (this._DISPOSED || this._MAIN_ELEMENT_CREATOR || this._MAIN_ELEMENT_CREATOR_BUILDING) return;
         if (!this._ELEMENT_CREATOR_RUNTIME) {
             if (!this._ELEMENT_CREATOR_RUNTIME_PROMISE) {
                 this._ELEMENT_CREATOR_RUNTIME_PROMISE = import("../componentElementCreator/runtime")
                     .then((runtime) => {
                         if (this._DISPOSED) return runtime;
                         this._ELEMENT_CREATOR_RUNTIME = runtime;
-                        if (this.get("prop_mode") === LayoutCreatorMode.EDIT) {
-                            this.ensureMainElementCreator(components, initialLayoutContent);
-                        } else {
-                            this._MAIN_CREATOR_VERSION.set(this._MAIN_CREATOR_VERSION.get() + 1);
-                        }
+                        this.inWorkflowDispatcher(() => {
+                            if (this.get("prop_mode") === LayoutCreatorMode.EDIT) {
+                                this.ensureMainElementCreator(components, initialLayoutContent);
+                            } else {
+                                this._MAIN_CREATOR_VERSION.set(this._MAIN_CREATOR_VERSION.get() + 1);
+                            }
+                        });
                         return runtime;
                     })
                     .catch((error) => {
@@ -266,39 +278,47 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             return;
         }
 
-        this._RENDER_LAYOUT_SUPPRESSED.set(true);
+        // Building the main creator seeds columns and bumps versions, which can
+        // synchronously re-enter this method through reactive observers. Guard the
+        // whole build so a second, duplicate main creator is never constructed.
+        this._MAIN_ELEMENT_CREATOR_BUILDING = true;
+        try {
+            this._RENDER_LAYOUT_SUPPRESSED.set(true);
 
-        const configuredContent = CoreObservable.App.isObservable(initialLayoutContent)
-            ? initialLayoutContent.get()
-            : initialLayoutContent;
-        if (!this._INITIAL_LAYOUT_CONTENT_SEEDED && configuredContent != null) {
-            this.seedInitialLayoutContent(
-                this.validateInitialLayoutContent(configuredContent, true),
-                components,
-            );
-            this._INITIAL_LAYOUT_CONTENT_SEEDED = true;
-            this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+            const configuredContent = CoreObservable.App.isObservable(initialLayoutContent)
+                ? initialLayoutContent.get()
+                : initialLayoutContent;
+            if (!this._INITIAL_LAYOUT_CONTENT_SEEDED && configuredContent != null) {
+                this.seedInitialLayoutContent(
+                    this.validateInitialLayoutContent(configuredContent, true),
+                    components,
+                );
+                this._INITIAL_LAYOUT_CONTENT_SEEDED = true;
+                this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+            }
+
+            this._MAIN_ELEMENT_CREATOR = new this._ELEMENT_CREATOR_RUNTIME.Component({
+                prop_mode: this._MAIN_CREATOR_MODE as any,
+                prop_components: components as any,
+                prop_settingsUsePageSetting: true,
+                prop_hasHeaderSetting: false,
+                prop_hasHeaderDelete: false,
+                prop_hasHeaderChildrenMode: true,
+                prop_hasTabComponent: false,
+                prop_component: ComponentLayout.Component,
+                prop_componentProperties: {
+                    prop_col: ComponentLayout.LayoutColumn.CUSTOM,
+                    prop_layoutContent: this._LAYOUT_CONTENT as any,
+                },
+            } as any, {
+                CLICK_DELETE: (event) => this.executeMethod("DELETE_LAYOUT", event, {}),
+                COLUMN_CHANGE: (event, dataArgs) => this.updateMainLayoutColumn(dataArgs?.COLUMN, event),
+                CHILDREN_DISPLAY_CHANGE: (_event, dataArgs) => this.updateChildrenDisplayMode(dataArgs?.MODE),
+            } as any);
+            this._MAIN_CREATOR_VERSION.set(this._MAIN_CREATOR_VERSION.get() + 1);
+        } finally {
+            this._MAIN_ELEMENT_CREATOR_BUILDING = false;
         }
-
-        this._MAIN_ELEMENT_CREATOR = new this._ELEMENT_CREATOR_RUNTIME.Component({
-            prop_mode: this._MAIN_CREATOR_MODE as any,
-            prop_components: components as any,
-            prop_settingsUsePageSetting: true,
-            prop_hasHeaderSetting: false,
-            prop_hasHeaderDelete: false,
-            prop_hasHeaderChildrenMode: true,
-            prop_hasTabComponent: false,
-            prop_component: ComponentLayout.Component,
-            prop_componentProperties: {
-                prop_col: ComponentLayout.LayoutColumn.CUSTOM,
-                prop_layoutContent: this._LAYOUT_CONTENT as any,
-            },
-        } as any, {
-            CLICK_DELETE: (event) => this.executeMethod("DELETE_LAYOUT", event, {}),
-            COLUMN_CHANGE: (event, dataArgs) => this.updateMainLayoutColumn(dataArgs?.COLUMN, event),
-            CHILDREN_DISPLAY_CHANGE: (_event, dataArgs) => this.updateChildrenDisplayMode(dataArgs?.MODE),
-        } as any);
-        this._MAIN_CREATOR_VERSION.set(this._MAIN_CREATOR_VERSION.get() + 1);
     }
 
     private validateInitialLayoutContent(content: unknown, allowTemplates = false): LayoutCreatorContentItem[] {
@@ -442,15 +462,22 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         const result = {...(properties ?? {})};
         const configuredStyles = result.prop_structureStyles;
         const sizeName = CoreConfig.Settings.SizeName.get();
+        const margin = sizeName === UtilSizes.DEFAULT ? "0px" : Css_Margin(sizeName);
         const defaultMargin = {
-            marginBottom: sizeName === UtilSizes.DEFAULT ? "0px" : Css_Margin(sizeName),
+            marginBottom: margin,
+            marginLeft: margin,
+            marginRight: margin,
         };
         const applyDefault = (value: any): Record<string, any> => {
             const styles = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-            const hasMarginBottom = Object.keys(styles).some((key) =>
-                key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) === "margin-bottom",
-            );
-            return hasMarginBottom ? {...styles} : {...styles, ...defaultMargin};
+            const result = {...styles};
+            for (const [property, defaultValue] of Object.entries(defaultMargin)) {
+                const hasConfiguredValue = Object.keys(styles).some((key) =>
+                    key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) === property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+                );
+                if (!hasConfiguredValue) result[property] = defaultValue;
+            }
+            return result;
         };
 
         if (CoreObservable.App.isObservable(configuredStyles)) {
@@ -474,8 +501,10 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
             import("@/ui_icons"),
         ]).then(([borderRuntime, iconRuntime, uiIcons]) => {
             if (this._DISPOSED) return;
-            this._ADD_COLUMN_BORDER = this.createAddColumnBorder(borderRuntime, iconRuntime, uiIcons);
-            this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+            this.inWorkflowDispatcher(() => {
+                this._ADD_COLUMN_BORDER = this.createAddColumnBorder(borderRuntime, iconRuntime, uiIcons);
+                this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+            });
         }).catch((error) => {
             if (!this._DISPOSED) console.error("ComponentLayoutCreator could not load add-column controls", error);
         }).finally(() => {
@@ -545,34 +574,38 @@ export class ComponentLayoutCreator extends ComponentStructure.Component {
         if (this._DISPOSED) return;
         const elementCreatorRuntime = this._ELEMENT_CREATOR_RUNTIME;
         if (!elementCreatorRuntime) return;
-        if (!this._ADD_COLUMN_SETTINGS_CREATOR) {
-            this._ADD_COLUMN_SETTINGS_CREATOR = new elementCreatorRuntime.Component({
-                prop_mode: ElementCreatorMode.SETTING_CREATE,
-                prop_components: this._COMPONENT_PROPS_BIND.prop_components as any,
-                prop_settingsUsePageSetting: true,
-                prop_settingsUseExternalPageSetting: true,
-                prop_component: null,
-                prop_componentProperties: {},
-            } as any, {
-                SETTINGS_APPLY: (_applyEvent, dataArgs) => {
-                    if (this._DISPOSED) return;
-                    const selectedComponent = dataArgs?.COMPONENT as Function | null;
-                    if (!selectedComponent) return;
-                    this.createColumnCreator(selectedComponent, dataArgs?.PROPERTIES as Record<string, any>);
-                    this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
-                    this.notifyLayoutContentChange(_applyEvent);
-                },
-            } as any);
-        }
+        this.inWorkflowDispatcher(() => {
+            if (!this._ADD_COLUMN_SETTINGS_CREATOR) {
+                this._ADD_COLUMN_SETTINGS_CREATOR = new elementCreatorRuntime.Component({
+                    prop_mode: ElementCreatorMode.SETTING_CREATE,
+                    prop_components: this._COMPONENT_PROPS_BIND.prop_components as any,
+                    prop_settingsUsePageSetting: true,
+                    prop_settingsUseExternalPageSetting: true,
+                    prop_component: null,
+                    prop_componentProperties: {},
+                } as any, {
+                    SETTINGS_APPLY: (_applyEvent, dataArgs) => {
+                        if (this._DISPOSED) return;
+                        const selectedComponent = dataArgs?.COMPONENT as Function | null;
+                        if (!selectedComponent) return;
+                        this.inWorkflowDispatcher(() => {
+                            this.createColumnCreator(selectedComponent, dataArgs?.PROPERTIES as Record<string, any>);
+                            this._COLUMN_VERSION.set(this._COLUMN_VERSION.get() + 1);
+                            this.notifyLayoutContentChange(_applyEvent);
+                        });
+                    },
+                } as any);
+            }
 
-        this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_mode", ElementCreatorMode.SETTING_CREATE);
-        this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_component", null);
-        this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_componentProperties", {});
-        this._ADD_COLUMN_SETTINGS_CREATOR.call_openSettingsPage(
-            event,
-            this.getElement(),
-            this.getComponentWorkflow() as CoreEvent.TStepRef,
-        );
+            this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_mode", ElementCreatorMode.SETTING_CREATE);
+            this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_component", null);
+            this._ADD_COLUMN_SETTINGS_CREATOR.set("prop_componentProperties", {});
+            this._ADD_COLUMN_SETTINGS_CREATOR.call_openSettingsPage(
+                event,
+                this.getElement(),
+                this.getComponentWorkflow() as CoreEvent.TStepRef,
+            );
+        });
     }
 
     private removeColumnCreator(creator: ComponentElementCreatorInstance, event: Event): void {

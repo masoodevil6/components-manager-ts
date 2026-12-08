@@ -14,6 +14,7 @@ export const PanelSettingStructure: TCategoryIconTotality = CreateCategoryIcon(U
 export const PanelSettingLanguage: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelSettingLanguage.Definition);
 export const PanelDebugLog: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelDebugLog.Definition);
 export const PanelProjects: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelProjects.Definition);
+export const PanelHome: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelHome.Definition);
 export const PanelProjectManagers: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelProjectManagers.Definition);
 export const PanelHierarchies: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelHierarchies.Definition);
 export const PanelCategories: TCategoryIconTotality = CreateCategoryIcon(UiIcons.Src.PanelCategories.Definition);
@@ -41,6 +42,7 @@ export const Definition: TCategoryIconDefinition = {
         PanelSettingLanguage,
         PanelDebugLog,
         PanelProjects,
+        PanelHome,
         PanelProjectManagers,
         PanelHierarchies,
         PanelCategories,

@@ -31,6 +31,8 @@ import {Keys as KeysComponentSimpleComponent} from "./keys/components/simpleComp
 import {Keys as KeysComponentInputSize} from "./keys/components/inputSize";
 import {Keys as KeysComponentInputPhone} from "./keys/components/inputPhone";
 import {Keys as KeysComponentInputColor} from "./keys/components/inputColor";
+import {Keys as KeysComponentInputColorSimple} from "./keys/components/inputColorSimple";
+import {Keys as KeysComponentInputIcon} from "./keys/components/inputIcon";
 import {Keys as KeysComponentInputFile} from "./keys/components/inputFile";
 import {Keys as KeysComponentSelectCustomSimple} from "./keys/components/selectCustomSimple";
 import {Keys as KeysComponentInputAgreementCheckBox} from "./keys/components/inputAgreementCheckBox";
@@ -44,6 +46,10 @@ import {Keys as KeysComponentIcon} from "./keys/components/icon";
 import {Keys as KeysComponentButton} from "./keys/components/button";
 import {Keys as KeysComponentButtonRound} from "./keys/components/buttonRound";
 import {Keys as KeysComponentTitleMagnific} from "./keys/components/titleMagnific";
+import {Keys as KeysComponentPageNumber} from "./keys/components/pageNumber";
+import {Keys as KeysComponentPageData} from "./keys/components/pageData";
+import {Keys as KeysComponentStepper} from "./keys/components/stepper";
+import {Keys as KeysComponentProgressStepper} from "./keys/components/progressStepper";
 import {Keys as KeysComponentMessages} from "./keys/components/messages";
 import {Keys as KeysComponentLabel} from "./keys/components/label";
 import {Keys as KeysComponentBorder} from "./keys/components/border";
@@ -53,6 +59,7 @@ import {Keys as KeysComponentRecyclerView} from "./keys/components/recyclerView"
 import {Keys as KeysComponentTabs} from "./keys/components/tabs";
 import {Keys as KeysComponentTooltip} from "./keys/components/tooltip";
 import {Keys as KeysComponentTimerDown} from "./keys/components/timerDown";
+import {Keys as KeysComponentQrCode} from "./keys/components/qrCode";
 import {Keys as KeysComponentErrorIsEmpty} from "./keys/components/errorIsEmpty";
 import {Keys as KeysComponentWebCode} from "./keys/components/webCode";
 import {Keys as KeysComponentCodeMirror} from "./keys/components/codeMirror";
@@ -72,6 +79,7 @@ import {Keys as KeysComponentCardViewInfo} from "./keys/components/cardViewInfo"
 import {Keys as KeysComponentCardRowInfo} from "./keys/components/cardRowInfo";
 import {Keys as KeysComponentCardViewClicable} from "./keys/components/cardViewClicable";
 import {Keys as KeysComponentMouseScroller} from "./keys/components/mouseScroller";
+import {Keys as KeysComponentWorkflow} from "./keys/components/workflow";
 import {Keys as KeysComponentLayout} from "./keys/components/layout";
 import {Keys as KeysIcons} from "./keys/icons";
 
@@ -112,6 +120,8 @@ export const Keys = {
             inputSize: KeysComponentInputSize.category.components.inputSize,
             inputPhone: KeysComponentInputPhone.category.components.inputPhone,
             inputColor: KeysComponentInputColor.category.components.inputColor,
+            inputColorSimple: KeysComponentInputColorSimple.category.components.inputColorSimple,
+            inputIcon: KeysComponentInputIcon.category.components.inputIcon,
             inputFile: KeysComponentInputFile.category.components.inputFile,
             selectCustomSimple: KeysComponentSelectCustomSimple.category.components.selectCustomSimple,
             inputAgreementCheckBox: KeysComponentInputAgreementCheckBox.category.components.inputAgreementCheckBox,
@@ -125,6 +135,10 @@ export const Keys = {
             button: KeysComponentButton.category.components.button,
             buttonRound: KeysComponentButtonRound.category.components.buttonRound,
             titleMagnific: KeysComponentTitleMagnific.category.components.titleMagnific,
+            pageNumber: KeysComponentPageNumber.category.components.pageNumber,
+            pageData: KeysComponentPageData.category.components.pageData,
+            stepper: KeysComponentStepper.category.components.stepper,
+            progressStepper: KeysComponentProgressStepper.category.components.progressStepper,
             messages: KeysComponentMessages.category.components.messages,
             label: KeysComponentLabel.category.components.label,
             border: KeysComponentBorder.category.components.border,
@@ -134,6 +148,7 @@ export const Keys = {
             tabs: KeysComponentTabs.category.components.tabs,
             tooltip: KeysComponentTooltip.category.components.tooltip,
             timerDown: KeysComponentTimerDown.category.components.timerDown,
+            qrCode: KeysComponentQrCode.category.components.qrCode,
             errorIsEmpty: KeysComponentErrorIsEmpty.category.components.errorIsEmpty,
             webCode: KeysComponentWebCode.category.components.webCode,
             codeMirror: KeysComponentCodeMirror.category.components.codeMirror,
@@ -153,6 +168,7 @@ export const Keys = {
             cardRowInfo: KeysComponentCardRowInfo.category.components.cardRowInfo,
             cardViewClicable: KeysComponentCardViewClicable.category.components.cardViewClicable,
             mouseScroller: KeysComponentMouseScroller.category.components.mouseScroller,
+            workflow: KeysComponentWorkflow.category.components.workflow,
             layout: KeysComponentLayout.category.components.layout,
         },
     },

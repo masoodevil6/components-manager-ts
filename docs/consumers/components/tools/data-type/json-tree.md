@@ -34,6 +34,14 @@ const tree = createJsonTree({
 document.querySelector<HTMLElement>("#app")!.append(tree.getElement());
 ```
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `getToolbarElement()` | دریافت نوار ابزار | عنصر HTML نوار ابزار ساخته‌شده را برمی‌گرداند؛ اگر نوار ابزار ساخته نشده باشد `null` است. | — | `HTMLElement \| null` |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -178,3 +186,32 @@ document.querySelector<HTMLElement>("#app")!.append(tree.getElement());
 | `prop_componentBorderRightHas` | حاشیه راست | DefaultOf<typeof BorderProps.prop_borderRightHas> | فعال بودن حاشیه راست |
 | `prop_componentBorderBottomHas` | حاشیه پایین | DefaultOf<typeof BorderProps.prop_borderBottomHas> | فعال بودن حاشیه پایین |
 | `prop_componentBorderLeftHas` | حاشیه چپ | DefaultOf<typeof BorderProps.prop_borderLeftHas> | فعال بودن حاشیه چپ |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.tools.data-type.json-tree`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentJsonTree/props` |
+| `methods` | `component-manager://source/components/componentJsonTree/methods` |
+| `types` | `component-manager://source/components/componentJsonTree/types` |
+| `schemas` | `component-manager://source/components/componentJsonTree/schemas` |
+| `main` | `component-manager://source/components/componentJsonTree/main` |
+| `definition` | `component-manager://source/components/componentJsonTree/definition` |

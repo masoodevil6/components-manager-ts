@@ -2,6 +2,7 @@ import {copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync
 import {dirname, join, resolve} from "node:path";
 import {build} from "esbuild";
 import {fileURLToPath} from "node:url";
+import {buildMcpSourceSnapshot} from "./mcp-source-snapshot.mjs";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(projectRoot, "dist/package");
@@ -21,7 +22,7 @@ mkdirSync(assetsRoot, {recursive: true});
 
 cpSync(join(projectRoot, "docs/consumers"), join(assetsRoot, "docs/consumers"), {recursive: true, force: true});
 mkdirSync(join(assetsRoot, "docs/mcp"), {recursive: true});
-for (const file of ["consumer-documents.json", "consumer-documents.schema.json", "component-manifest.schema.json", "icon-manifest.schema.json"]) {
+for (const file of ["README.md", "component-discovery.md", "consumer-discovery.md", "consumer-documents.json", "consumer-documents.schema.json", "component-manifest.schema.json", "icon-manifest.schema.json", "source-manifest.schema.json"]) {
     copyFileSync(join(projectRoot, "docs/mcp", file), join(assetsRoot, "docs/mcp", file));
 }
 
@@ -36,6 +37,12 @@ for (const source of consumerManifest.discoverySources) {
     }
     writeFileSync(targetPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
+
+const sourceManifest = buildMcpSourceSnapshot({
+    projectRoot,
+    assetsRoot,
+    packageVersion: packageJson.version,
+});
 
 const noticeEntries = [
     ["@modelcontextprotocol/server", "Apache-2.0"],
@@ -63,4 +70,6 @@ await build({
     logLevel: "warning",
 });
 
-console.log(`[mcp-package] bundled read-only stdio server and ${consumerManifest.documents.length} consumer guides into dist/package/mcp.`);
+const sourceItems = Object.values(sourceManifest.categories).reduce((total, items) => total + items.length, 0);
+const sourceFiles = Object.values(sourceManifest.categories).flat().reduce((total, item) => total + item.files.length, 0);
+console.log(`[mcp-package] bundled read-only stdio server, ${consumerManifest.documents.length} consumer guides, ${sourceItems} source items, and ${sourceFiles} source files into dist/package/mcp.`);

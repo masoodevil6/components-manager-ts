@@ -1,5 +1,6 @@
 import {Keys} from "../../../module_categories/languages/keys/components/fetch";
 import type {CustomFormGroup} from "./Props";
+import type {CustomFormContext, CustomFormValueChange, CustomFormFieldEvent} from "./Context";
 import type {
     ExtractMethodsType,
     ExtractMethodsComponentArgs,
@@ -14,31 +15,37 @@ export const Methods = {
         name: "fn_onTemplateChange",
         description: translation.templateChange.description,
         args: {},
-        dataArgs: {} as {GROUPS: CustomFormGroup[]},
+        dataArgs: {} as {GROUPS: CustomFormGroup[]; CONTEXT: CustomFormContext},
     },
     VALUE_CHANGE: {
         name: "fn_onValueChange",
         description: translation.valueChange.description,
         args: {},
-        dataArgs: {} as {FIELD_ID: string; NAME: string; VALUE: unknown},
+        dataArgs: {} as CustomFormValueChange,
+    },
+    FIELD_EVENT: {
+        name: "fn_onFieldEvent",
+        description: "Field event with the live custom form context",
+        args: {},
+        dataArgs: {} as CustomFormFieldEvent,
     },
     SUBMIT: {
         name: "fn_onSubmit",
         description: translation.submit.description,
         args: {},
-        dataArgs: {} as {URL: string; FORM: HTMLFormElement | null; EXTRA_DATA: unknown},
+        dataArgs: {} as {URL: string; FORM: HTMLFormElement | null; EXTRA_DATA: unknown; CONTEXT: CustomFormContext},
     },
     GET_RESPONSE: {
         name: "fn_onGetResponse",
         description: translation.getResponse.description,
         args: {},
-        dataArgs: {} as {PROMISE: Promise<unknown>},
+        dataArgs: {} as {PROMISE: Promise<unknown>; CONTEXT: CustomFormContext},
     },
     RESPONSE: {
         name: "fn_onResponse",
         description: translation.response.description,
         args: {},
-        dataArgs: {} as {RESULT_EXP: unknown; RESPONSE: unknown},
+        dataArgs: {} as {RESULT_EXP: unknown; RESPONSE: unknown; CONTEXT: CustomFormContext},
     },
 } as const;
 

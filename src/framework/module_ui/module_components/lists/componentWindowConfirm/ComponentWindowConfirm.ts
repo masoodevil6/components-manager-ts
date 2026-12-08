@@ -68,6 +68,9 @@ export class ComponentWindowConfirm extends ComponentWindowConfirmBase<ReturnTyp
        Plan 9.1 â€” Component Disposal
     --------------------------------------------- */
     dispose(): void {
+        this._WINDOW?.dispose();
+        this._WINDOW?.getScope().dispose();
+        this._WINDOW = null;
         this.disposeStep();
     }
 

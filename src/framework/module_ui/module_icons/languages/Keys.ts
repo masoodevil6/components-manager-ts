@@ -490,6 +490,12 @@ export const Keys = {
             name:        CreateTranslationKey() ,
             description: CreateTranslationKey() ,
         },
+        menuUpload: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        menuDownload: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        menuLogout: {
+            name:        CreateTranslationKey() ,
+            description: CreateTranslationKey() ,
+        },
         languagePersian: {
             name: CreateTranslationKey(),
             description: CreateTranslationKey(),
@@ -718,6 +724,10 @@ export const Keys = {
             name: CreateTranslationKey(),
             description: CreateTranslationKey(),
         },
+        panelHome: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
         panelProjectManagers: {
             name: CreateTranslationKey(),
             description: CreateTranslationKey(),
@@ -755,6 +765,134 @@ export const Keys = {
             description: CreateTranslationKey(),
         },
         panelDocumentSiteUrlModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDatabaseModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelTable: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelTableColumn: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelTableColumnRelation: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelTableColumnValue: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserStatus: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserRemote: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserPost: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserPostUser: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserLoginHistory: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelUserLoginRemote: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingLoginRule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingLoginPriority: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingModules: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingCustomForm: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSettingLanguageKeys: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelDebugLogList: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjectModule: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjectUser: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjectModules: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelProjectManagerLog: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelHierarchy: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelHierarchyUser: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelHierarchyPassword: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelHierarchyModules: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelCategory: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelFileUser: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelMusicSingerPage: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelMusicMusicPage: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSiteUrlPattern: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSiteRelease: {
+            name: CreateTranslationKey(),
+            description: CreateTranslationKey(),
+        },
+        panelSiteUrl: {
             name: CreateTranslationKey(),
             description: CreateTranslationKey(),
         },

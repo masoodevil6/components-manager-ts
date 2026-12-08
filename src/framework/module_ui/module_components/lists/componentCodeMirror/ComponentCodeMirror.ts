@@ -113,6 +113,15 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         window.addEventListener("message", this._RUN_MESSAGE_LISTENER);
     }
 
+    /**
+     * Lazy runtimes resolve outside the parent's render context. Re-enter the
+     * owner's event runtime before constructing any live component so every
+     * embedded workflow shares one dispatcher.
+     */
+    private inWorkflowDispatcher<T>(callback: () => T): T {
+        return CoreEvent.withDispatcher(CoreEvent.getDispatcherFor(this.getComponentWorkflow()), callback);
+    }
+
     dispose(): void {
         if (this._DISPOSED) return;
         this._DISPOSED = true;
@@ -660,7 +669,8 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         } else {
             void this.loadConsoleRuntime()
                 .then((runtime) => {
-                    if (!this._DISPOSED && this._SHOW_CONSOLE.get()) this.mountConsole(runtime);
+                    if (this._DISPOSED || !this._SHOW_CONSOLE.get()) return;
+                    this.inWorkflowDispatcher(() => this.mountConsole(runtime));
                 })
                 .catch((error) => console.error("ComponentCodeMirror could not load console", error));
         }
@@ -671,38 +681,40 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         void this.loadMenuMoreRuntime().then((runtime) => {
             if (!runtime || this._DISPOSED || this._HEADER_MENU) return;
 
-            this._HEADER_MENU = new runtime.Component({
-                styles: {
-                    display: "block",
-                    width: "fit-content",
-                    maxWidth: "100%",
-                    minWidth: "0",
-                    flex: "0 0 auto",
-                    marginInlineStart: "auto",
-                },
-                prop_orientation: runtime.MenuMoreOrientation.HORIZONTAL,
-                prop_direction: CoreObservable.App.computed(
-                    (isRtl: boolean) => isRtl
-                        ? runtime.MenuMoreDirection.LTR
-                        : runtime.MenuMoreDirection.RTL,
-                    [CoreConfig.Settings.DirectionRtl.observable()],
-                    this.getScope(),
-                ),
-                prop_items: menuItems,
-            } as any, {
-                SELECT_ITEM: (_event, dataArgs) => {
-                    if (dataArgs?.ITEM?.action === "language-html") this.set("prop_language", CodeMirrorLanguage.HTML);
-                    if (dataArgs?.ITEM?.action === "language-javascript") this.set("prop_language", CodeMirrorLanguage.JAVASCRIPT);
-                    if (dataArgs?.ITEM?.action === "language-json") this.set("prop_language", CodeMirrorLanguage.JSON);
-                    if (dataArgs?.ITEM?.action === "theme-light") this._IS_DARK_THEME.set(false);
-                    if (dataArgs?.ITEM?.action === "theme-dark") this._IS_DARK_THEME.set(true);
-                    if (dataArgs?.ITEM?.action === "layout-horizontal") this._IS_VERTICAL_LAYOUT.set(false);
-                    if (dataArgs?.ITEM?.action === "layout-vertical") this._IS_VERTICAL_LAYOUT.set(true);
-                    if (dataArgs?.ITEM?.action === "run") this.runCurrentCode();
-                    if (dataArgs?.ITEM?.action === "console") this._SHOW_CONSOLE.set(!this._SHOW_CONSOLE.get());
-                },
-            } as any);
-            this._HEADER_MENU_CONTENT.set(this._HEADER_MENU.getReactiveElement() as any);
+            this.inWorkflowDispatcher(() => {
+                this._HEADER_MENU = new runtime.Component({
+                    styles: {
+                        display: "block",
+                        width: "fit-content",
+                        maxWidth: "100%",
+                        minWidth: "0",
+                        flex: "0 0 auto",
+                        marginInlineStart: "auto",
+                    },
+                    prop_orientation: runtime.MenuMoreOrientation.HORIZONTAL,
+                    prop_direction: CoreObservable.App.computed(
+                        (isRtl: boolean) => isRtl
+                            ? runtime.MenuMoreDirection.LTR
+                            : runtime.MenuMoreDirection.RTL,
+                        [CoreConfig.Settings.DirectionRtl.observable()],
+                        this.getScope(),
+                    ),
+                    prop_items: menuItems,
+                } as any, {
+                    SELECT_ITEM: (_event, dataArgs) => {
+                        if (dataArgs?.ITEM?.action === "language-html") this.set("prop_language", CodeMirrorLanguage.HTML);
+                        if (dataArgs?.ITEM?.action === "language-javascript") this.set("prop_language", CodeMirrorLanguage.JAVASCRIPT);
+                        if (dataArgs?.ITEM?.action === "language-json") this.set("prop_language", CodeMirrorLanguage.JSON);
+                        if (dataArgs?.ITEM?.action === "theme-light") this._IS_DARK_THEME.set(false);
+                        if (dataArgs?.ITEM?.action === "theme-dark") this._IS_DARK_THEME.set(true);
+                        if (dataArgs?.ITEM?.action === "layout-horizontal") this._IS_VERTICAL_LAYOUT.set(false);
+                        if (dataArgs?.ITEM?.action === "layout-vertical") this._IS_VERTICAL_LAYOUT.set(true);
+                        if (dataArgs?.ITEM?.action === "run") this.runCurrentCode();
+                        if (dataArgs?.ITEM?.action === "console") this._SHOW_CONSOLE.set(!this._SHOW_CONSOLE.get());
+                    },
+                } as any);
+                this._HEADER_MENU_CONTENT.set(this._HEADER_MENU.getReactiveElement() as any);
+            });
         });
     }
 
@@ -862,12 +874,12 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
             .then((runtime) => {
                 if (this._DISPOSED) return;
                 this._EDITOR_RUNTIME = runtime;
-                this.mountEditorRuntime(runtime, host, {
+                this.inWorkflowDispatcher(() => this.mountEditorRuntime(runtime, host, {
                     bind, value, language, readOnly, editorPlaceholder, lineWrapping,
                     sizeName, numbersBackgroundColor, numbersColor, numberActiveBackgroundColor,
                     lineActiveBackgroundColor, themeLightBackgroundColor, themeDarkBackgroundColor,
                     editorCopyButtonStyles,
-                });
+                }));
             })
             .catch((error) => {
                 if (!this._DISPOSED) console.error("ComponentCodeMirror could not load editor runtime", error);
@@ -962,20 +974,22 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
         void this.loadEditorCopyButtonRuntime()
             .then((runtime) => {
                 if (this._DISPOSED || this._EDITOR_COPY_BUTTON || !this._EDITOR_COPY_BUTTON_HOST) return;
-                this._EDITOR_COPY_BUTTON = new runtime.Component({
-                    styles: editorCopyButtonStyles,
-                    prop_btnTitle: "Copy code",
-                    prop_btnType: "button",
-                    prop_btnVariant: "icon",
-                    prop_btnSemantic: "submit",
-                    prop_btnIcon: COPY_ICON,
-                    prop_btnIconStyles: {width: "18px", height: "18px"},
-                    prop_btnTitleStyles: {display: "none"},
-                    prop_btnStyles: {width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", padding: "0"},
-                } as any, {
-                    CLICK: () => this.copyEditorContent(),
-                } as any);
-                this._EDITOR_COPY_BUTTON_HOST.append(this._EDITOR_COPY_BUTTON.getElement() as HTMLElement);
+                this.inWorkflowDispatcher(() => {
+                    this._EDITOR_COPY_BUTTON = new runtime.Component({
+                        styles: editorCopyButtonStyles,
+                        prop_btnTitle: "Copy code",
+                        prop_btnType: "button",
+                        prop_btnVariant: "icon",
+                        prop_btnSemantic: "submit",
+                        prop_btnIcon: COPY_ICON,
+                        prop_btnIconStyles: {width: "18px", height: "18px"},
+                        prop_btnTitleStyles: {display: "none"},
+                        prop_btnStyles: {width: "100%", height: "100%", minWidth: "100%", minHeight: "100%", padding: "0"},
+                    } as any, {
+                        CLICK: () => this.copyEditorContent(),
+                    } as any);
+                    this._EDITOR_COPY_BUTTON_HOST.append(this._EDITOR_COPY_BUTTON.getElement() as HTMLElement);
+                });
             })
             .catch((error) => {
                 if (!this._DISPOSED) console.error("ComponentCodeMirror could not load copy button runtime", error);
@@ -1074,15 +1088,18 @@ export class ComponentCodeMirror extends ComponentCodeMirrorBase<ReturnType<type
             this.clearRunOutput();
             this._CONSOLE_ENTRIES.set([]);
             try {
-                const output = runHandler(source, language, {
-                    console: {
-                        log: (...values) => this.appendRunConsole("log", values),
-                        info: (...values) => this.appendRunConsole("info", values),
-                        warn: (...values) => this.appendRunConsole("warn", values),
-                        error: (...values) => this.appendRunConsole("error", values),
-                        debug: (...values) => this.appendRunConsole("debug", values),
-                    },
-                });
+                const output = CoreEvent.withDispatcher(
+                    CoreEvent.getDispatcherFor(this.getComponentWorkflow()),
+                    () => runHandler(source, language, {
+                        console: {
+                            log: (...values) => this.appendRunConsole("log", values),
+                            info: (...values) => this.appendRunConsole("info", values),
+                            warn: (...values) => this.appendRunConsole("warn", values),
+                            error: (...values) => this.appendRunConsole("error", values),
+                            debug: (...values) => this.appendRunConsole("debug", values),
+                        },
+                    }),
+                );
                 if (output instanceof Node) {
                     this.attachRunOutputWorkflowComponents(output);
                     this._RUN_PANEL.replaceChildren(output);

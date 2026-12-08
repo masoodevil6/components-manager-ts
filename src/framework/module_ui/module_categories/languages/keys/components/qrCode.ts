@@ -1,0 +1,53 @@
+import {CreateTranslationKey} from "@/util_brands";
+
+export const Keys = {category: {components: {qrCode: {
+    name: CreateTranslationKey(),
+    description: CreateTranslationKey(),
+    props: {
+        value: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        size: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        version: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        formClass: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        formStyles: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        fps: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        qrbox: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        formMinHeight: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        showInput: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        name: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        placeholder: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleTabCamera: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleTabFile: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleTabInput: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleErrorNoCamera: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleErrorCameraPermission: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleErrorScan: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleBtnRetry: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        titleUpload: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    schemas: {
+        code: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        reader: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        camera: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        upload: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        tabs: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        result: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    methods: {
+        scanSuccess: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        scanError: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    examples: {
+        default: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    texts: {
+        noCamera: CreateTranslationKey(),
+        cameraPermission: CreateTranslationKey(),
+        scanFailed: CreateTranslationKey(),
+        scanCamera: CreateTranslationKey(),
+        uploadImage: CreateTranslationKey(),
+        emptyCode: CreateTranslationKey(),
+        generatedCode: CreateTranslationKey(),
+        scanResult: CreateTranslationKey(),
+        manualInput: CreateTranslationKey(),
+    },
+}}}};

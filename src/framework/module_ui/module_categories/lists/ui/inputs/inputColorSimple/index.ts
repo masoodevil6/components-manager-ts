@@ -1,0 +1,1 @@
+export {InputColorSimple} from "./Definition";

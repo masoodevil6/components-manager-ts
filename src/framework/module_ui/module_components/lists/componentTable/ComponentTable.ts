@@ -185,18 +185,40 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const prop_tableItemHeadStyles = data?.["prop_tableItemHeadStyles"] ?? bind.prop_tableItemHeadStyles;
         const prop_headerIconSize     = data?.["prop_headerIconSize"]     ?? bind.prop_headerIconSize;
         const prop_headerIconColor    = data?.["prop_headerIconColor"]    ?? bind.prop_headerIconColor;
+        const prop_size               = data?.["prop_size"]               ?? bind.prop_size;
         const headerIconBackgroundColor = UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1);
         const headerIconBorderColor = UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1);
         const prop_rowOptions         = data?.["prop_rowOptions"]         ?? bind.prop_rowOptions;
 
         const headerCells = CoreObservable.App.computed(
-            (order, header, hasColNumber, hasColSelector, itemHeadClass, itemHeadStyles, iconSize, iconColor, rowOptions) => {
+            (order, header, hasColNumber, hasColSelector, itemHeadClass, itemHeadStyles, iconSize, iconColor, rowOptions, size) => {
                 const cells: any[] = [];
                 if (hasColNumber || hasColSelector) {
                     cells.push(CoreReactive.App.part("th", {
                         className: ["p-0", "text-center", "position-relative"],
                         attrs: { scope: "col" },
-                        styles: { width: "40px" },
+                        styles: {
+                            width: UtilStyle.Css_SizeCalc(
+                                UtilStyle.Css_Padding(size) as any,
+                                UtilConst.Operation.ADD,
+                                UtilStyle.Css_Height(size) as any,
+                                UtilConst.Operation.ADD,
+                                UtilStyle.Css_Padding(size) as any,
+                            ),
+                            height: UtilStyle.Css_SizeCalc(
+                                UtilStyle.Css_BorderWidth(size) as any,
+                                UtilConst.Operation.ADD,
+                                UtilStyle.Css_Padding(size) as any,
+                                UtilConst.Operation.ADD,
+                                UtilStyle.Css_Height(size) as any,
+                                UtilConst.Operation.ADD,
+                                UtilStyle.Css_Padding(size) as any,
+                                UtilConst.Operation.ADD,
+                                UtilStyle.Css_BorderWidth(size) as any,
+                            ),
+                            boxSizing: "border-box",
+                            verticalAlign: "middle",
+                        },
                         children: [
                             this.executeSchemaPart(Schemas.TABLE_HEADER_COL_SELECTOR.part, {}),
                         ],
@@ -257,7 +279,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                 }
                 return cells;
             },
-            [prop_order, prop_header, prop_hasColNumber, prop_hasColSelector, prop_tableItemHeadClass, prop_tableItemHeadStyles, prop_headerIconSize, prop_headerIconColor, prop_rowOptions],
+            [prop_order, prop_header, prop_hasColNumber, prop_hasColSelector, prop_tableItemHeadClass, prop_tableItemHeadStyles, prop_headerIconSize, prop_headerIconColor, prop_rowOptions, prop_size],
             this.getScope(),
         );
 
@@ -296,15 +318,16 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const prop_tableItemBodyClass = data?.["prop_tableItemBodyClass"] ?? bind.prop_tableItemBodyClass;
         const prop_tableItemBodyStyles = data?.["prop_tableItemBodyStyles"] ?? bind.prop_tableItemBodyStyles;
         const prop_tableItemBodyHoverStyles = data?.["prop_tableItemBodyHoverStyles"] ?? bind.prop_tableItemBodyHoverStyles;
-        const prop_hasColNumber       = data?.["prop_hasColNumber"]       ?? bind.prop_hasColNumber;
-        const prop_rowOptions         = data?.["prop_rowOptions"]         ?? bind.prop_rowOptions;
-        const prop_rowOptionsColor    = data?.["prop_rowOptionsColor"]    ?? bind.prop_rowOptionsColor;
+         const prop_hasColNumber       = data?.["prop_hasColNumber"]       ?? bind.prop_hasColNumber;
+         const prop_rowOptions         = data?.["prop_rowOptions"]         ?? bind.prop_rowOptions;
+         const prop_marginAfterHoverRow = data?.["prop_marginAfterHoverRow"] ?? bind.prop_marginAfterHoverRow;
+         const prop_rowOptionsColor    = data?.["prop_rowOptionsColor"]    ?? bind.prop_rowOptionsColor;
         const prop_rowOptionsItemColor = data?.["prop_rowOptionsItemColor"] ?? bind.prop_rowOptionsItemColor;
         const prop_size               = data?.["prop_size"]               ?? bind.prop_size;
         const directionRtl            = CoreConfig.Settings.DirectionRtl.observable();
 
         const bodyRows = CoreObservable.App.computed(
-            (order, header, tableData, valueType, valueRow, valueCol, valueColBackgroundColor, valueColTextColor, itemBodyClass, itemBodyStyles, itemBodyHoverStyles, hasColNumber, rowOptions, rowOptionsColor, rowOptionsItemColor, size, isRtl) => {
+            (order, header, tableData, valueType, valueRow, valueCol, valueColBackgroundColor, valueColTextColor, itemBodyClass, itemBodyStyles, itemBodyHoverStyles, hasColNumber, rowOptions, marginAfterHoverRow, rowOptionsColor, rowOptionsItemColor, size, isRtl) => {
                 if (!header || !Array.isArray(header)) return [];
                 const orderedHeader = this.fn_getOrderedHeader(order, header);
                 if (!tableData || !Array.isArray(tableData)) return [];
@@ -314,6 +337,10 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                     const isRowSelected = valueRow === bodyIndex && (valueType === TableSelectedType.ROW || valueType === TableSelectedType.BOTH);
                     const cells: any[] = [];
                     const isRowHovered = new CoreObservable.App(false);
+                    const lastCellHeader = orderedHeader.filter((item) => item && Object.prototype.hasOwnProperty.call(itemBody, item.id)).pop();
+                    const optionsWidth = Array.isArray(rowOptions) && rowOptions.length > 0
+                        ? `calc((${UtilStyle.Css_Height(size)} + ${UtilStyle.Css_Padding(size)} + ${UtilStyle.Css_Padding(size)}) * ${rowOptions.length} + var(--marginSmall) * ${rowOptions.length - 1} + ${UtilStyle.Css_Padding(size)} + ${UtilStyle.Css_Padding(size)})`
+                        : null;
                     if (hasColNumber) {
                         cells.push(CoreReactive.App.part("td", {
                             className: ["p-0", "text-center"],
@@ -359,6 +386,10 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                                                 ...(isColSelected && selectedBackgroundColor ? {backgroundColor: selectedBackgroundColor} : {}),
                                                 ...(isColSelected && selectedTextColor ? {color: selectedTextColor} : {}),
                                                 ...(isColSelected ? {borderRadius: UtilStyle.Css_BorderRadius(selectedSize)} : {}),
+                                                ...(itemHeader === lastCellHeader && marginAfterHoverRow && optionsWidth ? {
+                                                    width: isHovered ? `calc(100% - ${optionsWidth})` : "100%",
+                                                    marginInlineEnd: isHovered ? optionsWidth : "0",
+                                                } : {}),
                                             }),
                                             [itemBodyStyles, itemBodyHoverStyles, isRowHovered, valueColBackgroundColor, valueColTextColor, prop_size],
                                             this.getScope(),
@@ -368,7 +399,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                                                 this.fn_onSelectCol(event, itemHeader.id, headerIndex, bodyIndex, content);
                                             },
                                         },
-                                        children: [content],
+                                        children: [itemHeader.renderCell ? itemHeader.renderCell(itemBody, bodyIndex) : content],
                                     }),
                                 ],
                             }));
@@ -390,7 +421,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                 }
                 return rows;
             },
-            [prop_order, prop_header, prop_data, prop_valueType, prop_valueRow, prop_valueCol, prop_valueCol_backgroundColor, prop_valueCol_textColor, prop_tableItemBodyClass, prop_tableItemBodyStyles, prop_tableItemBodyHoverStyles, prop_hasColNumber, prop_rowOptions, prop_rowOptionsColor, prop_rowOptionsItemColor, prop_size, directionRtl],
+            [prop_order, prop_header, prop_data, prop_valueType, prop_valueRow, prop_valueCol, prop_valueCol_backgroundColor, prop_valueCol_textColor, prop_tableItemBodyClass, prop_tableItemBodyStyles, prop_tableItemBodyHoverStyles, prop_hasColNumber, prop_rowOptions, prop_marginAfterHoverRow, prop_rowOptionsColor, prop_rowOptionsItemColor, prop_size, directionRtl],
             this.getScope(),
         );
 
@@ -647,8 +678,8 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                         prop_columns: columnsArr as any,
                         prop_showListSelected: false,
                         prop_icon: InputSelectColumnIcon as any,
-                        prop_inputBackgroundColor: null,
-                        prop_backgroundColorIcon: prop_backgroundColorIconColumnSelector,
+                        prop_inputBackgroundColor: prop_backgroundColorIconColumnSelector,
+                        prop_backgroundColorIcon: null,
                         prop_colorIcon: prop_colorIconColumnSelector,
                     } as any,
                     {

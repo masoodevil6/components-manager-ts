@@ -1,6 +1,10 @@
 ///------------------------------
 import {ClScope as Scope}     from "../class/ClScope";
 import {ObservableValue} from "../types"
+import {
+    Capture_ComponentWorkflowComposition,
+    With_ComponentWorkflowComposition,
+} from "../../module_components/tools/workflow/ComponentWorkflowComposition";
 
 type Subscriber<T> = (value: T) => void;
 type Mapping<T, U> = ((value: T) => U) | { [key: string]: U | ClObservable<U> | undefined; default?: U | ClObservable<U> };
@@ -221,7 +225,15 @@ export class ClObservable<T> {
 
         const getValues = () => observables.map(o => o.get());
 
-        const evaluate = (): TResult | null => {
+        // Branches may create components long after the owning render returned.
+        // Capture the owner chain so those children are built in the same event
+        // runtime as the component that rendered this condition.
+        const workflowComposition = Capture_ComponentWorkflowComposition();
+        const runInComposition = <T>(render: () => T): T => workflowComposition
+            ? With_ComponentWorkflowComposition(workflowComposition, render)
+            : render();
+
+        const evaluate = (): TResult | null => runInComposition(() => {
 
             const values = getValues();
 
@@ -230,7 +242,7 @@ export class ClObservable<T> {
             }
 
             return onFalse ? onFalse() : null;
-        };
+        });
 
         const derived = new ClObservable<TResult | null>(evaluate());
 

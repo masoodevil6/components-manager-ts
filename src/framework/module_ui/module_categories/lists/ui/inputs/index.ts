@@ -15,6 +15,8 @@ export {InputEmail} from "./inputEmail"
 export {InputSize} from "./inputSize"
 export {InputPhone} from "./inputPhone"
 export {InputColor} from "./inputColor"
+export {InputColorSimple} from "./inputColorSimple"
+export {InputIcon} from "./inputIcon"
 
 export {InputFile} from "./inputFile"
 export {InputAcl} from "./inputAcl"

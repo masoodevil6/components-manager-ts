@@ -2,8 +2,8 @@
   "version": 1,
   "apiVersion": 1,
   "entryPoint": "component-manager/lazy/icons",
-  "publicSubpathCount": 177,
-  "iconDefinitionCount": 188,
+  "publicSubpathCount": 213,
+  "iconDefinitionCount": 224,
   "icons": [
     {
       "slug": "arrowChevronDown",
@@ -676,6 +676,16 @@
       ]
     },
     {
+      "slug": "menuDownload",
+      "exportPath": "component-manager/icons/menuDownload",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.MenuDownload"
+      ]
+    },
+    {
       "slug": "menuFloat",
       "exportPath": "component-manager/icons/menuFloat",
       "exports": [
@@ -706,6 +716,16 @@
       ]
     },
     {
+      "slug": "menuLogout",
+      "exportPath": "component-manager/icons/menuLogout",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.MenuLogout"
+      ]
+    },
+    {
       "slug": "menuNested",
       "exportPath": "component-manager/icons/menuNested",
       "exports": [
@@ -726,6 +746,16 @@
       ]
     },
     {
+      "slug": "menuUpload",
+      "exportPath": "component-manager/icons/menuUpload",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.MenuUpload"
+      ]
+    },
+    {
       "slug": "panelCategories",
       "exportPath": "component-manager/icons/panelCategories",
       "exports": [
@@ -733,6 +763,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelCategories"
+      ]
+    },
+    {
+      "slug": "panelCategory",
+      "exportPath": "component-manager/icons/panelCategory",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelCategory"
       ]
     },
     {
@@ -756,6 +796,16 @@
       ]
     },
     {
+      "slug": "panelDatabaseModule",
+      "exportPath": "component-manager/icons/panelDatabaseModule",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelDatabaseModule"
+      ]
+    },
+    {
       "slug": "panelDatabaseModuleGroup",
       "exportPath": "component-manager/icons/panelDatabaseModuleGroup",
       "exports": [
@@ -773,6 +823,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelDebugLog"
+      ]
+    },
+    {
+      "slug": "panelDebugLogList",
+      "exportPath": "component-manager/icons/panelDebugLogList",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelDebugLogList"
       ]
     },
     {
@@ -826,6 +886,16 @@
       ]
     },
     {
+      "slug": "panelFileUser",
+      "exportPath": "component-manager/icons/panelFileUser",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelFileUser"
+      ]
+    },
+    {
       "slug": "panelHierarchies",
       "exportPath": "component-manager/icons/panelHierarchies",
       "exports": [
@@ -836,6 +906,16 @@
       ]
     },
     {
+      "slug": "panelHierarchy",
+      "exportPath": "component-manager/icons/panelHierarchy",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelHierarchy"
+      ]
+    },
+    {
       "slug": "panelHierarchyModuleGroup",
       "exportPath": "component-manager/icons/panelHierarchyModuleGroup",
       "exports": [
@@ -843,6 +923,46 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelHierarchyModuleGroup"
+      ]
+    },
+    {
+      "slug": "panelHierarchyModules",
+      "exportPath": "component-manager/icons/panelHierarchyModules",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelHierarchyModules"
+      ]
+    },
+    {
+      "slug": "panelHierarchyPassword",
+      "exportPath": "component-manager/icons/panelHierarchyPassword",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelHierarchyPassword"
+      ]
+    },
+    {
+      "slug": "panelHierarchyUser",
+      "exportPath": "component-manager/icons/panelHierarchyUser",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelHierarchyUser"
+      ]
+    },
+    {
+      "slug": "panelHome",
+      "exportPath": "component-manager/icons/panelHome",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelHome"
       ]
     },
     {
@@ -866,6 +986,16 @@
       ]
     },
     {
+      "slug": "panelMusicMusicPage",
+      "exportPath": "component-manager/icons/panelMusicMusicPage",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelMusicMusicPage"
+      ]
+    },
+    {
       "slug": "panelMusicSinger",
       "exportPath": "component-manager/icons/panelMusicSinger",
       "exports": [
@@ -873,6 +1003,26 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelMusicSinger"
+      ]
+    },
+    {
+      "slug": "panelMusicSingerPage",
+      "exportPath": "component-manager/icons/panelMusicSingerPage",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelMusicSingerPage"
+      ]
+    },
+    {
+      "slug": "panelProjectManagerLog",
+      "exportPath": "component-manager/icons/panelProjectManagerLog",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelProjectManagerLog"
       ]
     },
     {
@@ -886,6 +1036,16 @@
       ]
     },
     {
+      "slug": "panelProjectModule",
+      "exportPath": "component-manager/icons/panelProjectModule",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelProjectModule"
+      ]
+    },
+    {
       "slug": "panelProjectModuleGroup",
       "exportPath": "component-manager/icons/panelProjectModuleGroup",
       "exports": [
@@ -896,6 +1056,16 @@
       ]
     },
     {
+      "slug": "panelProjectModules",
+      "exportPath": "component-manager/icons/panelProjectModules",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelProjectModules"
+      ]
+    },
+    {
       "slug": "panelProjects",
       "exportPath": "component-manager/icons/panelProjects",
       "exports": [
@@ -903,6 +1073,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelProjects"
+      ]
+    },
+    {
+      "slug": "panelProjectUser",
+      "exportPath": "component-manager/icons/panelProjectUser",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelProjectUser"
       ]
     },
     {
@@ -936,6 +1116,16 @@
       ]
     },
     {
+      "slug": "panelSettingCustomForm",
+      "exportPath": "component-manager/icons/panelSettingCustomForm",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSettingCustomForm"
+      ]
+    },
+    {
       "slug": "panelSettingLanguage",
       "exportPath": "component-manager/icons/panelSettingLanguage",
       "exports": [
@@ -943,6 +1133,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelSettingLanguage"
+      ]
+    },
+    {
+      "slug": "panelSettingLanguageKeys",
+      "exportPath": "component-manager/icons/panelSettingLanguageKeys",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSettingLanguageKeys"
       ]
     },
     {
@@ -956,6 +1156,26 @@
       ]
     },
     {
+      "slug": "panelSettingLoginPriority",
+      "exportPath": "component-manager/icons/panelSettingLoginPriority",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSettingLoginPriority"
+      ]
+    },
+    {
+      "slug": "panelSettingLoginRule",
+      "exportPath": "component-manager/icons/panelSettingLoginRule",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSettingLoginRule"
+      ]
+    },
+    {
       "slug": "panelSettingModuleGroup",
       "exportPath": "component-manager/icons/panelSettingModuleGroup",
       "exports": [
@@ -963,6 +1183,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelSettingModuleGroup"
+      ]
+    },
+    {
+      "slug": "panelSettingModules",
+      "exportPath": "component-manager/icons/panelSettingModules",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSettingModules"
       ]
     },
     {
@@ -986,6 +1216,16 @@
       ]
     },
     {
+      "slug": "panelSiteRelease",
+      "exportPath": "component-manager/icons/panelSiteRelease",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSiteRelease"
+      ]
+    },
+    {
       "slug": "panelSitesModule",
       "exportPath": "component-manager/icons/panelSitesModule",
       "exports": [
@@ -1006,6 +1246,66 @@
       ]
     },
     {
+      "slug": "panelSiteUrl",
+      "exportPath": "component-manager/icons/panelSiteUrl",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSiteUrl"
+      ]
+    },
+    {
+      "slug": "panelSiteUrlPattern",
+      "exportPath": "component-manager/icons/panelSiteUrlPattern",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelSiteUrlPattern"
+      ]
+    },
+    {
+      "slug": "panelTable",
+      "exportPath": "component-manager/icons/panelTable",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelTable"
+      ]
+    },
+    {
+      "slug": "panelTableColumn",
+      "exportPath": "component-manager/icons/panelTableColumn",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelTableColumn"
+      ]
+    },
+    {
+      "slug": "panelTableColumnRelation",
+      "exportPath": "component-manager/icons/panelTableColumnRelation",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelTableColumnRelation"
+      ]
+    },
+    {
+      "slug": "panelTableColumnValue",
+      "exportPath": "component-manager/icons/panelTableColumnValue",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelTableColumnValue"
+      ]
+    },
+    {
       "slug": "panelTableDiagram",
       "exportPath": "component-manager/icons/panelTableDiagram",
       "exports": [
@@ -1013,6 +1313,26 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelTableDiagram"
+      ]
+    },
+    {
+      "slug": "panelUserLoginHistory",
+      "exportPath": "component-manager/icons/panelUserLoginHistory",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelUserLoginHistory"
+      ]
+    },
+    {
+      "slug": "panelUserLoginRemote",
+      "exportPath": "component-manager/icons/panelUserLoginRemote",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelUserLoginRemote"
       ]
     },
     {
@@ -1036,6 +1356,16 @@
       ]
     },
     {
+      "slug": "panelUserPost",
+      "exportPath": "component-manager/icons/panelUserPost",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelUserPost"
+      ]
+    },
+    {
       "slug": "panelUserPosts",
       "exportPath": "component-manager/icons/panelUserPosts",
       "exports": [
@@ -1046,6 +1376,26 @@
       ]
     },
     {
+      "slug": "panelUserPostUser",
+      "exportPath": "component-manager/icons/panelUserPostUser",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelUserPostUser"
+      ]
+    },
+    {
+      "slug": "panelUserRemote",
+      "exportPath": "component-manager/icons/panelUserRemote",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelUserRemote"
+      ]
+    },
+    {
       "slug": "panelUsers",
       "exportPath": "component-manager/icons/panelUsers",
       "exports": [
@@ -1053,6 +1403,16 @@
       ],
       "frameworkPaths": [
         "Framework.Icons.PanelUsers"
+      ]
+    },
+    {
+      "slug": "panelUserStatus",
+      "exportPath": "component-manager/icons/panelUserStatus",
+      "exports": [
+        "Definition"
+      ],
+      "frameworkPaths": [
+        "Framework.Icons.PanelUserStatus"
       ]
     },
     {

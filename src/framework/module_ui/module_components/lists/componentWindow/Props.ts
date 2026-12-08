@@ -167,6 +167,13 @@ export const Props = {
         description:  Keys.category.components.window.props.showAccept.description,
     }),
 
+    prop_closeOnAccept: Define_ComponentProp<boolean>({
+        prop: "prop_closeOnAccept",
+        default: true,
+        name: "Close on accept",
+        description: "Close automatically after ACCEPT. Set false to close manually after validation.",
+    }),
+
     prop_closeOnOverlay: Define_ComponentProp<boolean>({
         prop:         "prop_closeOnOverlay",
         default:      true,

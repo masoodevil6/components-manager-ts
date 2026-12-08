@@ -1,0 +1,1 @@
+export {CameraQrCodeReader} from "./Definition";

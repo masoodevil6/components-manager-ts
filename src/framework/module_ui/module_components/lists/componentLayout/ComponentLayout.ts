@@ -1,5 +1,7 @@
 import * as CoreReactive from "@/core_reactive";
 import * as CoreObservable from "@/core_observable";
+import * as CoreConfig from "@/core_configs";
+import * as UtilStyle from "@/util_styles";
 import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
@@ -17,6 +19,7 @@ export type ComponentLayoutConfigType = StructurePropsType & PropsType & {
 
 export class ComponentLayout extends ComponentLayoutBase<ReturnType<typeof createLayoutStep>>{
     private _CONTENT_RENDERER: LayoutContentRenderer | null = null;
+    private _COLUMN_MARGIN: CoreObservable.App<any> | null = null;
 
     constructor(
         config?: Partial<StructurePropsType & PropsConfigType> & {content?: LayoutContentRenderer},
@@ -26,6 +29,11 @@ export class ComponentLayout extends ComponentLayoutBase<ReturnType<typeof creat
         const {content, ...props} = config ?? {};
         super(identity, createLayoutStep());
         this._CONTENT_RENDERER = typeof content === "function" ? content : null;
+        this._COLUMN_MARGIN = CoreObservable.App.computed(
+            (sizeName) => UtilStyle.Css_Margin(sizeName),
+            [CoreConfig.Settings.SizeName.observable()],
+            this.getScope(),
+        );
         this.renderComponent(props as any, methods as any, identity?.events ?? null);
     }
 
@@ -90,6 +98,7 @@ export class ComponentLayout extends ComponentLayoutBase<ReturnType<typeof creat
 
     private renderLayoutContent(content: unknown, column: LayoutColumn): CoreReactive.App {
         const items = this.getLayoutItems(content);
+        const columnMargin = this._COLUMN_MARGIN as CoreObservable.App<any>;
         const activeChildren = this.beginWorkflowChildComposition();
         let renderedItems: CoreReactive.App[];
         try {
@@ -104,11 +113,22 @@ export class ComponentLayout extends ComponentLayoutBase<ReturnType<typeof creat
                     ...(columnClass ? [columnClass, "m-0", "p-0"] : []),
                     ...this.normalizeClasses(item.class),
                 ];
+                const content = this.normalizeContent(item.content, item.workflowChildName);
+                const contentWithSpacing = columnClass
+                    ? CoreReactive.App.div({
+                        stylesBind: {
+                            marginBottom: columnMargin,
+                            marginLeft: columnMargin,
+                            marginRight: columnMargin,
+                        },
+                        children: [content],
+                    })
+                    : content;
 
                 return CoreReactive.App.div({
                     className: classes,
                     styles: {...(item.styles ?? {})},
-                    children: [this.normalizeContent(item.content, item.workflowChildName)],
+                    children: [contentWithSpacing],
                 });
             });
         } finally {

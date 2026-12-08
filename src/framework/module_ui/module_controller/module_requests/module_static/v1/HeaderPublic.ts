@@ -1,3 +1,4 @@
+import {applyHeaderLanguageAction, withHeaderLanguageOption} from "./HeaderLanguage";
 import {RequestManager} from "../../class/RequestManager";
 import {HttpStatusCode} from "@/util_consts";
 import {RequestMethod} from "../../types/RequestMethod";
@@ -43,10 +44,18 @@ export const headerPublic = (params: HeaderPublicParams = {}) => {
         {name: "home", title: "Home"},
         {name: "public", title: pageTitle},
     ]);
-    const optionsList = parseList(params.optionsList, [
+    const optionsList = withHeaderLanguageOption(parseList(params.optionsList, [
         {id: "help", title: "Help", action: "help"},
-    ]);
+    ]));
     const workflowChildName = params.workflowChildName?.trim() || "header";
+    const customSelectOption = params.methods?.SELECT_OPTION;
+    const methods = {
+        ...(params.methods ?? {}),
+        SELECT_OPTION: function(this: any, event: Event, args: {NAME?: string; ITEM?: unknown}) {
+            applyHeaderLanguageAction(args?.NAME);
+            customSelectOption?.call(this, event, args);
+        },
+    };
 
     return new RequestManager({
         state: HttpStatusCode.OK,
@@ -58,7 +67,7 @@ export const headerPublic = (params: HeaderPublicParams = {}) => {
             pageNav,
             optionsList,
             workflowChildName,
-            methods: params.methods ?? {},
+            methods,
         },
         source: HEADER_PUBLIC_WIDGET_SOURCE,
         reference: {

@@ -6,6 +6,7 @@ export const Keys = {category: {components: {inputSimple: {
                 props: {
                     inputName: { name: CreateTranslationKey(), description: CreateTranslationKey() },
                     inputDisable: { name: CreateTranslationKey(), description: CreateTranslationKey() },
+                    inputReadOnly: { name: CreateTranslationKey(), description: CreateTranslationKey() },
                     inputValue: { name: CreateTranslationKey(), description: CreateTranslationKey() },
                     inputClass: { name: CreateTranslationKey(), description: CreateTranslationKey() },
                     inputStyles: { name: CreateTranslationKey(), description: CreateTranslationKey() },

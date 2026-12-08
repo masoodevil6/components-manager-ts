@@ -2,6 +2,8 @@
 
 یک فرم HTML را از componentهای فرزند می‌سازد و می‌تواند داده را به URL بفرستد، از controller استفاده کند یا submit را به برنامهٔ مصرف‌کننده بسپارد.
 
+`prop_formBefore` محتوای اختیاری داخل کادر فرم و پیش از عنصر بومی `<form>` است. مانند `prop_forms` محتوای DOM، reactive یا کامپوننت می‌پذیرد، اما ورودی‌های آن به فرم بومی متصل نیستند و markerهای `component-validate` در این ناحیه در اعتبارسنجی ارسال لحاظ نمی‌شوند. برای محتوای مقدماتی و ورودی‌های موقت استفاده کنید؛ داده‌های قابل ارسال را در `prop_forms` قرار دهید. به ورودی‌های موقت، ویژگی `form` مرتبط با فرم بومی ندهید.
+
 ## خلاصهٔ مصرف‌کننده
 
 `component_form` · slug: `form` · نسخه: `v1.0.0`  
@@ -54,6 +56,15 @@ const form = createForm({
 
 این prop فقط روی درخواست خودکار `componentForm` اثر می‌گذارد. برای ارسال دستی یا `prop_controller`، درخواست را در handler خودتان تنظیم کنید. چون فرم با `FormData` ارسال می‌شود، `Content-Type` را دستی تعیین نکنید تا مرورگر boundary را درست اضافه کند.
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `fn_submit(event?)` | ارسال از والد | اجرای اعتبارسنجی و مسیر ارسال فعلی فرم؛ پس از dispose بدون عملیات. | `Event` اختیاری | `Promise<void>` |
+| `fn_checkValidation()` | بررسی اعتبارسنجی | دریافت همهٔ خطاهای فعلی بدون ارسال یا تغییر پیام‌های ارسال؛ پس از dispose نتیجه نامعتبر است. | — | `{status: boolean; errors: string[]}` |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -75,6 +86,7 @@ callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌
 | `prop_controller` | controller/handler / `null` | منبعی که `RequestState` برمی‌گرداند. |
 | `prop_runFetch` | `boolean` / `true` | ارسال خودکار؛ `false` callback دستی submit را فعال می‌کند. |
 | `prop_btnSubmit` | object / عنوان `Submit` | عنوان و استایل دکمه. |
+| `prop_showBtnSubmit` | `boolean` / `true` | با `false` دکمهٔ submit ساخته نمی‌شود؛ ارسال با `fn_submit()` همچنان اعتبارسنجی را اجرا می‌کند. |
 
 `SUBMIT` اطلاعات `URL`, `FORM` و `EXTRA_DATA` را می‌دهد. `GET_RESPONSE` شروع promise درخواست را گزارش می‌کند و `RESPONSE` نتیجهٔ نهایی را در `RESULT_EXP` و `RESPONSE` می‌دهد.
 
@@ -184,3 +196,31 @@ document.querySelector<HTMLElement>("#app")!.append(form.getElement());
 | `prop_componentBorderRightHas` | حاشیه راست | boolean | فعال بودن حاشیه راست |
 | `prop_componentBorderBottomHas` | حاشیه پایین | boolean | فعال بودن حاشیه پایین |
 | `prop_componentBorderLeftHas` | حاشیه چپ | boolean | فعال بودن حاشیه چپ |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.fetch.form.form`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentForm/props` |
+| `methods` | `component-manager://source/components/componentForm/methods` |
+| `schemas` | `component-manager://source/components/componentForm/schemas` |
+| `main` | `component-manager://source/components/componentForm/main` |
+| `definition` | `component-manager://source/components/componentForm/definition` |

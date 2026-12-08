@@ -33,6 +33,27 @@ document.querySelector<HTMLElement>("#app")!.append(widget.getElement());
 
 برای controller باید `prop_controller` پاسخ معتبر `RequestState` برگرداند. برای HTTP از `prop_fetch: {url, data?, method?, headers?, contentType?}` استفاده کنید. `RETRY_CLICK` برای retry و `RESPONSE` برای دریافت پاسخ/داده است.
 
+## کنترل زمان شروع
+
+به‌صورت پیش‌فرض `prop_start: true` است و widget پس از ساخته‌شدن، منبع تنظیم‌شده را یک‌بار اجرا می‌کند. برای آماده‌سازی صفحه یا داده‌ها پیش از درخواست، `prop_start: false` قرار دهید؛ سپس هر زمان لازم بود مقدار را با `widget.get("prop_start")` بررسی کنید و `widget.fn_start()` را صدا بزنید. این متد prop را `true` می‌کند و controller یا درخواست HTTP را اجرا می‌کند؛ اگر هر دو تنظیم شده باشند، controller اولویت دارد. شروع اولیه فقط یک‌بار انجام می‌شود؛ تغییر prop پس از شروع، درخواست را متوقف یا دوباره اجرا نمی‌کند. برای درخواست مجدد از `widget.request()` یا retry استفاده کنید.
+
+```ts
+const widget = createWidget({
+  prop_start: false,
+  prop_fetch: {
+    url: "/api/profile",
+    method: "GET"
+  }
+});
+
+document.querySelector<HTMLElement>("#app")!.append(widget.getElement());
+
+// پس از آماده‌شدن داده‌ها یا وضعیت احراز هویت:
+if (!widget.get("prop_start")) {
+  await widget.fn_start();
+}
+```
+
 ## ارسال header در درخواست HTTP
 
 برای درخواست خودکار، headerها را داخل `prop_fetch.headers` قرار دهید. این گزینه برای headerهایی مثل `Authorization` و `Accept` به `fetch` مرورگر فرستاده می‌شود:
@@ -54,6 +75,15 @@ const widget = createWidget({
 
 `headers` از نوع `HeadersInit` است. چون بدنهٔ درخواست با `FormData` ساخته می‌شود، `Content-Type` را دستی تنظیم نکنید؛ مرورگر باید مقدار و boundary مربوط به multipart را بسازد.
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| `fn_start()` | شروع کنترل‌شده | controller یا درخواست HTTP تنظیم‌شده را شروع می‌کند. شروع اولیه یک‌بار انجام می‌شود؛ اگر منبعی تنظیم نشده باشد مقدار خالی برمی‌گرداند. | — | `Promise<TFetchRequestResult \| null \| void>` |
+| `request(fetchConfig?: WidgetFetchConfig)` | ارسال درخواست دوباره | یک درخواست HTTP دیگر با تنظیمات داده‌شده (یا `prop_fetch` فعلی) ارسال می‌کند. | `fetchConfig?` | `Promise<TFetchRequestResult \| null>` |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -74,6 +104,7 @@ callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌
 | `prop_widgetWidth` / `prop_widgetHeight` | `string \| null` | `null` | اندازهٔ frame محتوا. |
 | `prop_widgetMinHeight` | `string \| null` | `null` | کمینهٔ ارتفاع. |
 | `prop_widgetStyles` | `Record<string,string>` | `{"min-height":"80px"}` | styleهای محتوا. |
+| `prop_start` | `boolean` | `true` | شروع خودکار منبع درخواست؛ با `false` شروع را تا فراخوانی `widget.fn_start()` عقب می‌اندازد. |
 | `prop_fetch` | `{url; data?; method?; headers?; contentType?}` | `{url:"", data:null}` | تنظیم HTTP خودکار. |
 | `prop_controller` | controller یا handler | `null` | درخواست controller؛ باید RequestState برگرداند. |
 | `prop_showSuccessMessages` | نمایش پیام موفقیت | `false` | پیام‌های پاسخ موفق را نمایش می‌دهد. پیام‌های خطا و سیاست `app.errors.showPage` مستقل از این prop هستند. |
@@ -219,3 +250,31 @@ document.querySelector<HTMLElement>("#app")!.append(widget.getElement());
 | `prop_componentBorderRightHas` | حاشیه راست | boolean | فعال بودن حاشیه راست |
 | `prop_componentBorderBottomHas` | حاشیه پایین | boolean | فعال بودن حاشیه پایین |
 | `prop_componentBorderLeftHas` | حاشیه چپ | boolean | فعال بودن حاشیه چپ |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.fetch.form.widget`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentWidget/props` |
+| `methods` | `component-manager://source/components/componentWidget/methods` |
+| `schemas` | `component-manager://source/components/componentWidget/schemas` |
+| `main` | `component-manager://source/components/componentWidget/main` |
+| `definition` | `component-manager://source/components/componentWidget/definition` |

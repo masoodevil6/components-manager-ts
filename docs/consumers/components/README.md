@@ -23,8 +23,11 @@
 | Inputs → V1 | Input Phone | `componentInputPhone` | [راهنما](./fetch/inputs/v1/input-phone.md) |
 | Inputs → V1 | Round Button | `componentButtonRound` | [راهنما](./fetch/inputs/v1/button-round.md) |
 | Inputs → V1 | Input Color | `componentInputColor` | [راهنما](./fetch/inputs/v1/input-color.md) |
+| Inputs → V1 | Input Color Simple | `componentInputColorSimple` | [راهنما](./fetch/inputs/v1/input-color-simple.md) |
+| Inputs → V1 | Input Icon | `componentInputIcon` | [راهنما](./fetch/inputs/v1/input-icon.md) |
 | Inputs → V1 | Input File | `componentInputFile` | [راهنما](./fetch/inputs/v1/input-file.md) |
 | Inputs → V1 | Input ACL | `componentInputAcl` | [راهنما](./fetch/inputs/v1/input-acl.md) |
+| Inputs → V1 | Input Date | `componentInputDate` | [راهنما](./fetch/inputs/v1/input-date.md) |
 | Inputs → V1 | Validate | `componentValidate` | [راهنما](./fetch/inputs/v1/validate.md) |
 | Inputs → Simple | Button | `componentButton` | [راهنما](./fetch/inputs/simple/button.md) |
 | Inputs → Simple | Input Simple | `componentInputSimple` | [راهنما](./fetch/inputs/simple/input-simple.md) |
@@ -37,6 +40,8 @@
 | Form | Iframe | `componentIframe` | [راهنما](./fetch/form/iframe.md) |
 | Loading | Loading | `componentLoading` | [راهنما](./fetch/loading/loading.md) |
 | Loading | Web Code | `componentWebCode` | [راهنما](./fetch/loading/web-code.md) |
+| Steppers | Stepper | `componentStepper` | [راهنما](./fetch/steppers/stepper.md) |
+| Steppers | Progress Stepper | `componentProgressStepper` | [راهنما](./fetch/steppers/progress-stepper.md) |
 
 ## Basic Components
 
@@ -65,10 +70,17 @@
 | Breadcrumb | Breadcrumb With Arrow | `componentBreadcrumbWithArrow` | [راهنما](./contents/breadcrumb/breadcrumb-with-arrow.md) |
 | Breadcrumb | Breadcrumb Shadow | `componentBreadcrumbShadow` | [راهنما](./contents/breadcrumb/breadcrumb-shadow.md) |
 | Titles | Magnific Title | `componentTitleMagnific` | [راهنما](./contents/titles/title-magnific.md) |
+| Page Init | Page Number | `componentPageNumber` | [راهنما](./contents/page-init/page-number.md) |
+| Page Init | Page Data | `componentPageData` | [راهنما](./contents/page-init/page-data.md) |
+| QR Code | QR Code Generator | `componentQrCode` | [راهنما](./contents/qr-code/generator.md) |
+| QR Code | Camera QR Code Reader | `componentCameraQrCodeReader` | [راهنما](./contents/qr-code/camera-reader.md) |
+| QR Code | Upload QR Code Reader | `componentUploadQrCodeReader` | [راهنما](./contents/qr-code/upload-reader.md) |
+| QR Code | QR Code Reader | `componentQrCodeReader` | [راهنما](./contents/qr-code/reader.md) |
 | Windows | Window | `componentWindow` | [راهنما](./contents/windows/window.md) |
 | Windows | Window Confirm | `componentWindowConfirm` | [راهنما](./contents/windows/window-confirm.md) |
 | Table | Table | `componentTable` | [راهنما](./contents/table/table.md) |
 | Table | Table Responsible | `componentTableResponsible` | [راهنما](./contents/table/table-responsible.md) |
+| Table | Table Edit | `componentTableEdit` | [راهنما](./contents/table/table-edit.md) |
 | Messages | Messages | `componentMessages` | [راهنما](./contents/messages/messages.md) |
 | مستقیم زیر Content Components | Border | `componentBorder` | [راهنما](./contents/border/border.md) |
 | مستقیم زیر Content Components | Error Is Empty | `componentErrorIsEmpty` | [راهنما](./contents/error-is-empty/error-is-empty.md) |

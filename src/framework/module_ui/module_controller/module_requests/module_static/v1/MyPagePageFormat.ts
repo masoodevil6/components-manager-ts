@@ -8,6 +8,7 @@ import {RequestManager} from "../../class/RequestManager";
 import {HttpStatusCode} from "@/util_consts";
 import {RequestMethod} from "../../types/RequestMethod";
 import type {JsonValue} from "../../../../module_components/lists/componentJsonTree/Types";
+import {applyHeaderLanguageAction, withHeaderLanguageOption} from "./HeaderLanguage";
 import {PAGE_FORMAT_WIDGET_SOURCE} from "./MyPagePageFormatSource";
 
 export const MY_PAGE_PAGE_FORMAT_SOURCE = "framework.ui.controller.requests.static.v1.myPage.tools.pageFormat";
@@ -109,7 +110,7 @@ export function updatePageFormat(params: PageFormatUpdateParams): boolean {
 export const pageFormat = (params: PageFormatControllerParams = {}) => {
     const sessionKey = params.sessionKey?.trim() || MY_PAGE_PAGE_FORMAT_SOURCE;
     const workflowNodeNames = {...Core.Dictionary.WorkflowNodeNames, ...(params.workflowNodeNames ?? {})};
-    const headerMethods = params.headerMethods ?? createHeaderMethods(workflowNodeNames);
+    const headerMethods = createHeaderMethods(workflowNodeNames, params.headerMethods);
     return new RequestManager({
         state: HttpStatusCode.OK,
         status: true,
@@ -123,12 +124,12 @@ export const pageFormat = (params: PageFormatControllerParams = {}) => {
             content: params.content ?? null,
             sidebar: params.sidebar ?? null,
             asideWidth: params.asideWidth ?? "280px",
-            headerOptionsList: params.headerOptionsList ?? [{
+            headerOptionsList: withHeaderLanguageOption(params.headerOptionsList ?? [{
                 id: "open-page-settings",
                 title: "Settings",
                 icon: UiIcons.Src.FileSetting.Definition,
                 action: "open-page-settings",
-            }],
+            }]),
             headerMethods,
             workflowNodeNames,
             onPageCreated: (page: any, header: any, contentTransition: any, sidebarTransition: any) => {
@@ -145,18 +146,30 @@ export const pageFormat = (params: PageFormatControllerParams = {}) => {
     }).get();
 };
 
-function createHeaderMethods(workflowNodeNames: Record<string, string>) {
+function createHeaderMethods(
+    workflowNodeNames: Record<string, string>,
+    customMethods: Record<string, (...args: any[]) => any> | null | undefined,
+) {
     let workflowTreeUnsubscribe: (() => void) | null = null;
     let settingContentWidget: any = null;
     let workflowData: CoreObservable.App<JsonValue> | null = null;
 
     return {
-        BACK: () => navigateToPage("/v2/home"),
-        SELECT_NAV_ITEM: (_event: Event, args: {NAME?: string}) => {
+        ...(customMethods ?? {}),
+        BACK: customMethods?.BACK ?? (() => navigateToPage("/v2/home")),
+        SELECT_NAV_ITEM: customMethods?.SELECT_NAV_ITEM ?? ((_event: Event, args: {NAME?: string}) => {
             if (args?.NAME === "home") navigateToPage("/v2/home");
             if (args?.NAME === "components") navigateToPage("/v2/components");
-        },
+        }),
         SELECT_OPTION: function(this: any, _event: Event, args: {NAME?: string}) {
+            if (applyHeaderLanguageAction(args?.NAME)) {
+                customMethods?.SELECT_OPTION?.call(this, _event, args);
+                return;
+            }
+            if (customMethods?.SELECT_OPTION) {
+                customMethods.SELECT_OPTION.call(this, _event, args);
+                return;
+            }
             if (args?.NAME !== "open-page-settings") return;
             const source = this.getComponentWorkflow() as CoreEvent.TStepRef;
             const settingMatch = CoreEvent.findWorkflowNodes(source, workflowNodeNames.setting)

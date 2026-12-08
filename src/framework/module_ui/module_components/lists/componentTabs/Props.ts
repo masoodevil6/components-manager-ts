@@ -30,14 +30,14 @@ export const Props = {
 
     prop_borderBackgroundSelected: Define_ComponentProp<string | null>({
         prop:         "prop_borderBackgroundSelected",
-        default:      UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
+        default:      UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_3),
         name:         Keys.category.components.tabs.props.borderBackgroundSelected.name,
         description:  Keys.category.components.tabs.props.borderBackgroundSelected.description,
     }),
 
     prop_borderBackgroundUnselected: Define_ComponentProp<string | null>({
         prop:         "prop_borderBackgroundUnselected",
-        default:      UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_3),
+        default:      UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
         name:         Keys.category.components.tabs.props.borderBackgroundUnselected.name,
         description:  Keys.category.components.tabs.props.borderBackgroundUnselected.description,
     }),
@@ -132,14 +132,14 @@ export const Props = {
 
     prop_titleColorSelected: Define_ComponentProp<string | null>({
         prop:         "prop_titleColorSelected",
-        default:      UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
+        default:      UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
         name:         Keys.category.components.tabs.props.titleColorSelected.name,
         description:  Keys.category.components.tabs.props.titleColorSelected.description,
     }),
 
     prop_titleColorUnselected: Define_ComponentProp<string | null>({
         prop:         "prop_titleColorUnselected",
-        default:      UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
+        default:      UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
         name:         Keys.category.components.tabs.props.titleColorUnselected.name,
         description:  Keys.category.components.tabs.props.titleColorUnselected.description,
     }),

@@ -95,8 +95,11 @@ export class ClReactiveElement {
         this.element.addEventListener("mouseleave", () => this.hover.set(false));
 
         this.focus = new CoreObservable.App(false);
-        this.element.addEventListener("focus", () => this.focus.set(true), true);
-        this.element.addEventListener("blur", () => this.focus.set(false), true);
+        // Focus listeners make SVG shapes implicitly focusable in Chromium.
+        if (this.element.namespaceURI !== "http://www.w3.org/2000/svg") {
+            this.element.addEventListener("focus", () => this.focus.set(true), true);
+            this.element.addEventListener("blur", () => this.focus.set(false), true);
+        }
 
         this.active = new CoreObservable.App(false);
         this.element.addEventListener("mousedown", () => this.active.set(true));

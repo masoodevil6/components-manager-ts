@@ -31,6 +31,12 @@ const ROOT_DEFINITION: TCategoryComponentDefinition = {
             description: Keys.category.components.fetch.inputs.description,
             components: [],
         },
+        {
+            id: "steppers",
+            name: Keys.category.components.fetch.steppers.name,
+            description: Keys.category.components.fetch.steppers.description,
+            components: [],
+        },
     ],
 };
 
@@ -73,6 +79,8 @@ const INPUT_COMPONENT_LOADERS: Record<string, () => Promise<Function>> = {
     component_input_size: () => import("../inputs/inputSize").then(({InputSize}) => InputSize),
     component_input_phone: () => import("../inputs/inputPhone").then(({InputPhone}) => InputPhone),
     component_input_color: () => import("../inputs/inputColor").then(({InputColor}) => InputColor),
+    component_input_color_simple: () => import("../inputs/inputColorSimple").then(({InputColorSimple}) => InputColorSimple),
+    component_input_icon: () => import("../inputs/inputIcon").then(({InputIcon}) => InputIcon),
     component_input_file: () => import("../inputs/inputFile").then(({InputFile}) => InputFile),
     component_input_acl: () => import("../inputs/inputAcl").then(({InputAcl}) => InputAcl),
     component_input_date: () => import("../inputs/inputDate").then(({InputDate}) => InputDate),
@@ -108,6 +116,8 @@ const INPUTS_V1_COMPONENTS = [
     createLazyComponent("component_input_size", "componentInputSize"),
     createLazyComponent("component_input_phone", "componentInputPhone"),
     createLazyComponent("component_input_color", "componentInputColor"),
+    createLazyComponent("component_input_color_simple", "componentInputColorSimple"),
+    createLazyComponent("component_input_icon", "componentInputIcon"),
     createLazyComponent("component_input_file", "componentInputFile"),
     createLazyComponent("component_input_acl", "componentInputAcl"),
     createLazyComponent("component_input_date", "componentInputDate"),
@@ -124,6 +134,7 @@ const INPUTS_V1_DEFINITION: TCategoryComponentDefinition = {
 const GROUP_LOADERS: Record<string, () => Promise<DefinitionModule>> = {
     form: () => import("./form/Definition"),
     loading: () => import("./loading/Definition"),
+    steppers: () => import("./steppers/Definition"),
 };
 
 const INPUTS_LOADERS: Record<string, () => Promise<DefinitionModule>> = {

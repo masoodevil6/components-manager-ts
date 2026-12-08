@@ -67,6 +67,14 @@ void mountEmailInput();
 
 ورودی ساده مقدار خالی را هنگام تغییر به `null` تبدیل می‌کند. برای استایل خود input از `prop_inputClass` و `prop_inputStyles` استفاده کنید؛ `classList` و `styles` به wrapper کامپوننت مربوط‌اند.
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| — | بدون متد کمکی اختصاصی | این کامپوننت متد helper اختصاصی برای فراخوانی مستقیم ندارد. | — | — |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -94,6 +102,7 @@ callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌
 | `prop_inputName` | `string \| null` | `null` | مقدار attribute `name` فیلد. |
 | `prop_inputValue` | `string \| null` | `null` | مقدار ورودی؛ تغییر کاربر این prop را به‌روزرسانی می‌کند. رشتهٔ خالی در event به `null` تبدیل می‌شود. |
 | `prop_inputDisable` | `boolean` | `false` | غیرفعال‌کردن input و عملیات پاک‌کردن. |
+| `prop_inputReadOnly` | `boolean` | `false` | متن را فقط‌خواندنی می‌کند و امکان فوکوس و کلیک را حفظ می‌کند. |
 | `prop_inputType` | `string` | `"string"` | نوع ورودی: `string`, `number`, `email`, `password`, `tel`, `url`, `search`, `date`, `time`, `datetime-local`. مقدار `string` به input متنی بومی نگاشت می‌شود. |
 | `prop_inputPlaceholder` | `string \| null` | `null` | متن راهنمای ورودی. |
 | `prop_inputFor` | `string \| null` | `null` | مقدار attribute بومی `for` در input. |
@@ -159,11 +168,6 @@ async function mountInputSimpleDefault() {
 void mountInputSimpleDefault();
 ```
 
-## منابع مصرف‌کننده
-
-- [راهنمای lazy framework](../../../../README.md#lazy-loading)
-- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md)
-
 ## Propهای تکمیلی
 
 این جدول propهای مصرف‌کننده‌ای را فهرست می‌کند که در توضیحات و مثال‌های قبلی این راهنما نیامده‌اند.
@@ -176,3 +180,31 @@ void mountInputSimpleDefault();
 | `prop_structureClass` | کلاس‌های ساختار | string[] | فهرست کلاس‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
 | `prop_structureStyles` | استایل‌های ساختار | Record<string, any> | استایل‌های CSS اعمال‌شده روی لایهٔ ساختاری کامپوننت. |
 | `prop_workflowChildName` | نام فرزند workflow | string \| null | نام پایدار این نمونه در workflow والد؛ در slot نام‌دار می‌تواند از نام slot گرفته شود. |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.fetch.inputs.simple.input-simple`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentInputSimple/props` |
+| `methods` | `component-manager://source/components/componentInputSimple/methods` |
+| `schemas` | `component-manager://source/components/componentInputSimple/schemas` |
+| `main` | `component-manager://source/components/componentInputSimple/main` |
+| `definition` | `component-manager://source/components/componentInputSimple/definition` |

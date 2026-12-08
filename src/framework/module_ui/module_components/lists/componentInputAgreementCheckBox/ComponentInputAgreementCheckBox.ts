@@ -416,6 +416,13 @@ export class ComponentInputAgreementCheckBox extends ComponentInputAgreementChec
             if (itemCheckBox && itemCheckBox.id) {
                 return CoreReactive.App.part("section", {
                     attrs: { ...attrsDefault },
+                    stylesBind: {
+                        marginTop: CoreObservable.App.computed(
+                            (sizeName: any) => UtilStyle.Css_Margin(sizeName),
+                            [CoreConfig.Settings.SizeName.observable()],
+                            this.getScope(),
+                        ),
+                    },
                     children: [
                         new ComponentInputCheckBox(
                             {

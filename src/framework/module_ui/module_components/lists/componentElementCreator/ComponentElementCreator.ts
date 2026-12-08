@@ -735,7 +735,25 @@ export class ComponentElementCreator extends ComponentStructure.Component<
         });
     }
 
-    private createSettingsPropsBody(componentReference: Function, properties: Record<string, any>): CoreReactive.App {
+    /** Embed the same property controls used by the component settings dialog. */
+    async call_createPropertiesEditor(
+        componentReference: Function,
+        properties: Record<string, any>,
+        onChange: (properties: Record<string, any>) => void,
+        excludedProps: string[] = [],
+    ): Promise<CoreReactive.App | null> {
+        this.disposeSettingsPropChildren();
+        const generation = this._SETTINGS_PROP_GENERATION;
+        this._SETTINGS_DRAFT = {...properties};
+        this._EMBEDDED_PROPERTIES_CHANGE = onChange;
+        await Promise.all([this.loadSettingsComponents(), this.loadSettingsPropertyComponents()]);
+        if (this._DISPOSED || generation !== this._SETTINGS_PROP_GENERATION) return null;
+        return this.createSettingsPropsBody(componentReference, properties, excludedProps);
+    }
+
+    private _EMBEDDED_PROPERTIES_CHANGE: ((properties: Record<string, any>) => void) | null = null;
+
+    private createSettingsPropsBody(componentReference: Function, properties: Record<string, any>, excludedProps: string[] = []): CoreReactive.App {
         let componentInstance: any = null;
         let propDefinitions: any[] = [];
         try {
@@ -768,7 +786,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
 
         const groupElements: any[] = [];
         for (const group of groups) {
-            const visibleProps = group.props.filter((prop) => prop.OptionShow === true);
+            const visibleProps = group.props.filter((prop) => prop.OptionShow === true && !excludedProps.includes(prop.prop));
             const editors = visibleProps.map((prop) => this.createSettingsEditor(prop, properties));
             if (editors.length === 0) continue;
 
@@ -1524,12 +1542,14 @@ export class ComponentElementCreator extends ComponentStructure.Component<
                 if (isJsonEditor && typeof value === "string") {
                     try {
                         this._SETTINGS_DRAFT[propName] = JSON.parse(value);
+                        this._EMBEDDED_PROPERTIES_CHANGE?.({...this._SETTINGS_DRAFT});
                     } catch {
                         // Keep the last valid draft while the JSON editor has incomplete text.
                     }
                     return;
                 }
                 this._SETTINGS_DRAFT[propName] = this.coerceSettingsValue(value, initialValue);
+                this._EMBEDDED_PROPERTIES_CHANGE?.({...this._SETTINGS_DRAFT});
             };
 
             const values = [componentArgs, dataArgs];
@@ -1663,6 +1683,7 @@ export class ComponentElementCreator extends ComponentStructure.Component<
 
     private disposeSettingsPropChildren(): void {
         this._SETTINGS_PROP_GENERATION++;
+        this._EMBEDDED_PROPERTIES_CHANGE = null;
         this._SETTINGS_PROPS_BODY_COMPONENT = null;
         this._SETTINGS_PROPS_BODY_PENDING = null;
         const children = this._SETTINGS_PROP_CHILDREN.splice(0).reverse();

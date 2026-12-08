@@ -49,9 +49,45 @@ function createDocReader(assetsRoot, documents) {
     };
 }
 
+function createSourceIndex(sourceManifest) {
+    const entries = [];
+    const byKey = new Map();
+    for (const [category, items] of Object.entries(sourceManifest.categories ?? {})) {
+        for (const item of items ?? []) {
+            for (const file of item.files ?? []) {
+                const entry = {category, item, file};
+                entries.push(entry);
+                for (const itemKey of new Set([item.id, item.name, item.slug].filter(Boolean))) {
+                    byKey.set(`${category}\u0000${itemKey}\u0000${file.id}`, entry);
+                }
+            }
+        }
+    }
+    return {entries, byKey};
+}
+
+function sourceResourceName(entry) {
+    return ["source", entry.category, entry.item.id, entry.file.id]
+        .map((value) => String(value).replace(/[^A-Za-z0-9._-]/g, "-"))
+        .join("-");
+}
+
+function sourceText(assetsRoot, entry) {
+    return readFileSync(resolveAssetPath(assetsRoot, entry.file.path), "utf8");
+}
+
 export function createComponentManagerMcpServer({assetsRoot, version}) {
     const documentsManifest = readJson(assetsRoot, "docs/mcp/consumer-documents.json");
+    const sourceManifest = readJson(assetsRoot, "source-manifest.json");
+    if (sourceManifest.packageVersion !== version) {
+        throw new Error(`MCP source snapshot version ${sourceManifest.packageVersion} does not match server version ${version}.`);
+    }
+    const sourceIndex = createSourceIndex(sourceManifest);
     const readDocument = createDocReader(assetsRoot, documentsManifest.documents);
+    const documentSearchIndex = documentsManifest.documents.map((document) => ({
+        document,
+        fields: [document.title, document.id, document.summary, ...document.keywords, readDocument(document.id).text],
+    }));
     const componentSource = documentsManifest.discoverySources.find(({id}) => id === "components");
     const iconSource = documentsManifest.discoverySources.find(({id}) => id === "icons");
     if (!componentSource || !iconSource) throw new Error("Consumer MCP discovery sources are incomplete.");
@@ -61,7 +97,7 @@ export function createComponentManagerMcpServer({assetsRoot, version}) {
     const server = new McpServer({
         name: "component-manager",
         version,
-        instructions: "Read-only MCP tools for consumer-facing component-manager documentation, component metadata, and icon metadata. Use search_consumer_docs before reading a guide; component and icon manifests are discovery metadata, not executable UI factories.",
+        instructions: "Read-only MCP tools for consumer-facing component-manager documentation, component metadata, icon metadata, and version-matched public source snapshots. Use search_consumer_docs before reading a guide and search_sources before reading a source file; manifests and source snapshots are not executable UI factories.",
     });
 
     server.registerResource(
@@ -70,6 +106,29 @@ export function createComponentManagerMcpServer({assetsRoot, version}) {
         {title: "Consumer documentation index", description: "Manifest of consumer guides and their stable resource URIs.", mimeType: "application/json"},
         async (uri) => ({contents: [{uri: uri.href, mimeType: "application/json", text: JSON.stringify(documentsManifest, null, 2)}]}),
     );
+
+    server.registerResource(
+        "source-discovery-manifest",
+        "component-manager://discovery/source",
+        {title: "Public source discovery manifest", description: "Version-matched, read-only source files bundled with this MCP package.", mimeType: "application/json"},
+        async (uri) => ({contents: [{uri: uri.href, mimeType: "application/json", text: JSON.stringify(sourceManifest, null, 2)}]}),
+    );
+
+    server.registerResource(
+        "source-discovery-manifest-schema",
+        "component-manager://discovery/source/schema",
+        {title: "Public source discovery manifest schema", description: "Schema for the version-matched source discovery manifest.", mimeType: "application/schema+json"},
+        async (uri) => ({contents: [{uri: uri.href, mimeType: "application/schema+json", text: readFileSync(resolveAssetPath(assetsRoot, "docs/mcp/source-manifest.schema.json"), "utf8")}]}),
+    );
+
+    for (const entry of sourceIndex.entries) {
+        server.registerResource(
+            sourceResourceName(entry),
+            entry.file.uri,
+            {title: `${entry.item.name} ${entry.file.id} source`, description: `Read-only source snapshot for package ${sourceManifest.packageVersion}.`, mimeType: "text/plain"},
+            async (uri) => ({contents: [{uri: uri.href, mimeType: "text/plain", text: sourceText(assetsRoot, entry)}]}),
+        );
+    }
 
     const sourceById = new Map([["components", componentSource], ["icons", iconSource]]);
     for (const sourceId of ["components", "icons"]) {
@@ -101,7 +160,7 @@ export function createComponentManagerMcpServer({assetsRoot, version}) {
     server.registerTool(
         "search_consumer_docs",
         {
-            description: "Search consumer-facing guides for installation, components, icons, language, controllers, pages, workflow, configuration, and utilities.",
+            description: "Search titles, metadata, and full text of consumer guides, including props, helper methods, examples, validation, installation, components, icons, and application APIs.",
             inputSchema: z.object({
                 query: z.string().trim().min(1).describe("Terms describing the consumer task or API"),
                 kind: z.enum(DOCUMENT_KINDS).optional().describe("Optional documentation kind filter"),
@@ -110,11 +169,11 @@ export function createComponentManagerMcpServer({assetsRoot, version}) {
         },
         async ({query, kind, limit = 10}) => {
             const queryTokens = tokenize(query);
-            const results = documentsManifest.documents
-                .filter((document) => !kind || document.kind === kind)
-                .map((document) => ({
+            const results = documentSearchIndex
+                .filter(({document}) => !kind || document.kind === kind)
+                .map(({document, fields}) => ({
                     document,
-                    score: scoreMatch(queryTokens, [document.title, document.id, document.summary, ...document.keywords]),
+                    score: scoreMatch(queryTokens, fields),
                 }))
                 .filter(({score}) => score > 0)
                 .sort((left, right) => right.score - left.score || left.document.path.localeCompare(right.document.path))
@@ -222,6 +281,71 @@ export function createComponentManagerMcpServer({assetsRoot, version}) {
                 .slice(0, limit)
                 .map(({icon, score}) => ({...icon, score}));
             return textResult(results);
+        },
+    );
+
+    server.registerTool(
+        "search_sources",
+        {
+            description: "Search version-matched public source files by category, component or icon name, slug, and file id.",
+            inputSchema: z.object({
+                query: z.string().trim().min(1).describe("Component, icon, category, or source file term"),
+                category: z.string().trim().optional().describe("Optional source category, for example components or icons"),
+                limit: z.number().int().min(1).max(50).optional().describe("Maximum results; defaults to 10"),
+            }),
+        },
+        async ({query, category, limit = 10}) => {
+            const queryTokens = tokenize(query);
+            const results = sourceIndex.entries
+                .filter(({category: entryCategory}) => !category || entryCategory === category)
+                .map((entry) => ({
+                    entry,
+                    score: scoreMatch(queryTokens, [
+                        entry.category,
+                        entry.item.id,
+                        entry.item.name,
+                        entry.item.slug,
+                        entry.file.id,
+                        entry.file.sourcePath,
+                        entry.file.path,
+                    ]),
+                }))
+                .filter(({score}) => score > 0)
+                .sort((left, right) => right.score - left.score || left.entry.file.uri.localeCompare(right.entry.file.uri))
+                .slice(0, limit)
+                .map(({entry, score}) => ({
+                    category: entry.category,
+                    item: {id: entry.item.id, name: entry.item.name, ...(entry.item.slug ? {slug: entry.item.slug} : {})},
+                    file: entry.file,
+                    packageVersion: sourceManifest.packageVersion,
+                    sourceRevision: sourceManifest.sourceRevision ?? null,
+                    score,
+                }));
+            return textResult(results);
+        },
+    );
+
+    server.registerTool(
+        "read_source",
+        {
+            description: "Read one version-matched public source file from the installed component-manager MCP package.",
+            inputSchema: z.object({
+                category: z.string().trim().min(1).describe("Source category, for example components or icons"),
+                item: z.string().trim().min(1).describe("Stable source item id, name, or slug"),
+                file: z.string().trim().min(1).describe("Source file id returned by search_sources"),
+            }),
+        },
+        async ({category, item, file}) => {
+            const entry = sourceIndex.byKey.get(`${category}\u0000${item}\u0000${file}`);
+            if (!entry) return {...textResult(`Source file not found: ${category}/${item}/${file}`), isError: true};
+            return textResult({
+                packageVersion: sourceManifest.packageVersion,
+                sourceRevision: sourceManifest.sourceRevision ?? null,
+                category,
+                item: {id: entry.item.id, name: entry.item.name, ...(entry.item.slug ? {slug: entry.item.slug} : {})},
+                file: entry.file,
+                content: sourceText(assetsRoot, entry),
+            });
         },
     );
 

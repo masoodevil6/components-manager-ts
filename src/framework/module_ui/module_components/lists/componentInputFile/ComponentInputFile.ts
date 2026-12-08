@@ -453,6 +453,14 @@ export class ComponentInputFile extends ComponentInputFileBase<ReturnType<typeof
         return this._VALIDATE_RUNTIME_PROMISE;
     }
 
+    call_getFiles(): File[] {return [...this._VALID_FILES.get()];}
+
+    /** Replace files through the same validation and native FileList pipeline as user selection. */
+    fn_setFiles(files: File[], event: Event = new Event("files-change")): void {
+        if (!Array.isArray(files) || files.some((file) => !(file instanceof File))) throw new TypeError("Expected File[]");
+        this.processFiles(files, event);
+    }
+
     private processFiles(files: File[], event: Event): void {
         const maxSize = this._COMPONENT_PROPS_BIND.prop_maxSize.get();
         const maxCount = this._COMPONENT_PROPS_BIND.prop_maxCount.get();

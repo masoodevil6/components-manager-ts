@@ -10,6 +10,7 @@ export const Schemas = {
     ROOT: {
         part: "part-custom-form-root",
         props: [
+            Props.prop_showBtnSubmit,
             Props.prop_customFormMode,
             Props.prop_customFormGroups,
             Props.prop_customFormValues,

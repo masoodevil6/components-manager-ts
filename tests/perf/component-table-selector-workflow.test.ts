@@ -10,6 +10,7 @@ import {ComponentTable} from "../../src/framework/module_ui/module_components/li
 import * as CoreConfig from "@/core_configs";
 import * as UiIcons from "@/ui_icons";
 import * as UtilStyle from "@/util_styles";
+import * as UtilConst from "@/util_consts";
 
 const categories = vi.hoisted(() => ({
     InputListSelector: null as any,
@@ -229,9 +230,16 @@ describe("ComponentTable column selector workflow", () => {
         expect(popup!.style.overflowY).toBe("visible");
         expect(popup!.querySelector("[data-float-menu-scroll-content]")).not.toBeNull();
         const scrollRegion = popup!.querySelector<HTMLElement>("[data-float-menu-scroll-region]")!;
+        const menuBody = popup!.querySelector<HTMLElement>('[data-part-name="part-formFloatMenu-body"]')!;
+        const menuBodyContent = popup!.querySelector<HTMLElement>('[data-part-name="part-formFloatMenu-body-content"]')!;
         const buttons = popup!.querySelector<HTMLElement>('[data-part-name="part-formFloatMenu-body-buttons"]')!;
         expect(scrollRegion.style.overflowY).toBe("auto");
         expect(scrollRegion.contains(buttons)).toBe(false);
+        expect(menuBody.style.isolation).toBe("isolate");
+        expect(menuBodyContent.style.zIndex).toBe("0");
+        expect(buttons.style.position).toBe("relative");
+        expect(Number(buttons.style.zIndex)).toBeGreaterThan(Number(menuBodyContent.style.zIndex));
+        expect(Number(buttons.style.zIndex)).toBe(UtilStyle.Css_ZIndex(UtilConst.ZIndex.page_setting) + 1);
         vi.spyOn(popup!, "getBoundingClientRect").mockReturnValue({height: 400} as DOMRect);
         vi.spyOn(scrollRegion, "getBoundingClientRect").mockReturnValue({height: 300} as DOMRect);
         (floatMenu as any).constrainPortalContentHeight(popup, 250);

@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest";
+import * as CoreEvent from "@/core_event";
+import * as Core from "@/core";
+import * as CoreReactive from "@/core_reactive";
+import * as CoreObservable from "@/core_observable";
 import {runComponentScenario} from "../../src/framework/module_performance/core/ComponentScenario";
+import {Consumer} from "../../src/consumer";
 import {ComponentCustomForm} from "../../src/framework/module_ui/module_components/lists/componentCustomForm/ComponentCustomForm";
 import {CustomFormFieldType, CustomFormMode} from "../../src/framework/module_ui/module_components/lists/componentCustomForm/Props";
+import {ComponentCodeMirror} from "../../src/framework/module_ui/module_components/lists/componentCodeMirror/ComponentCodeMirror";
 import {customFormPerformanceScenarios} from "../../src/framework/module_ui/module_components/lists/componentCustomForm/performance";
+import {
+    Get_ComponentWorkflowChildren,
+    Get_ComponentWorkflowMetadata,
+} from "../../src/framework/module_core/module_components/tools/workflow/ComponentWorkflowComposition";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -29,6 +39,150 @@ async function waitForEditControls(form: ComponentCustomForm): Promise<void> {
 }
 
 describe("CustomForm performance scenarios", () => {
+    it("renders lazy run fields in the consumer's event runtime", async () => {
+        const app = Consumer.create({id: "test.custom-form-consumer-runtime"});
+        let form: ComponentCustomForm | null = null;
+
+        app.events.run(() => {
+            form = new ComponentCustomForm({
+                prop_customFormMode: CustomFormMode.RUN,
+                prop_customFormGroups: [{
+                    id: "consumer-run-group",
+                    title: "Consumer run group",
+                    fields: [{id: "name", name: "name", label: "Name", type: CustomFormFieldType.INPUT}],
+                }],
+            } as any);
+            document.body.appendChild(form.getElement());
+        });
+
+        try {
+            await (form as any)._FIELD_RUNTIME_PROMISE;
+
+            const ownerWorkflow = form!.getComponentWorkflow();
+            const children = Get_ComponentWorkflowChildren(ownerWorkflow);
+            expect(form!.getElement().querySelector('input[name="name"]')).not.toBeNull();
+            expect(form!.getElement().querySelector("component-form")).not.toBeNull();
+            expect(form!.getElement().querySelector("component-collapse-line")).not.toBeNull();
+            expect(form!.getElement().querySelector("[data-field-runtime-loading]")).toBeNull();
+            expect(children.length).toBeGreaterThan(0);
+            for (const [, child] of children) {
+                expect(CoreEvent.getDispatcherFor(child)).toBe(CoreEvent.getDispatcherFor(ownerWorkflow));
+            }
+        } finally {
+            form?.dispose();
+            app.dispose();
+        }
+    });
+
+    it("renders lazy edit groups in the consumer's event runtime", async () => {
+        const app = Consumer.create({id: "test.custom-form-consumer-edit-runtime"});
+        let form: ComponentCustomForm | null = null;
+
+        app.events.run(() => {
+            form = new ComponentCustomForm({
+                prop_customFormMode: CustomFormMode.EDIT,
+                prop_customFormGroups: [{
+                    id: "consumer-edit-group",
+                    title: "Consumer edit group",
+                    fields: [{id: "name", name: "name", label: "Name", type: CustomFormFieldType.INPUT}],
+                }],
+            } as any);
+            document.body.appendChild(form.getElement());
+        });
+
+        try {
+            await waitForEditControls(form!);
+
+            const ownerWorkflow = form!.getComponentWorkflow();
+            const dispatcher = CoreEvent.getDispatcherFor(ownerWorkflow);
+            let titleInputWorkflow: CoreEvent.TStepRef | null = null;
+            const inspectChildren = (workflow: CoreEvent.TStepRef): void => {
+                for (const [, child] of Get_ComponentWorkflowChildren(workflow)) {
+                    expect(CoreEvent.getDispatcherFor(child)).toBe(dispatcher);
+                    const metadata = Get_ComponentWorkflowMetadata(child);
+                    if (metadata?.component?.name === "componentInput"
+                        && metadata.childName?.includes(Core.Dictionary.WorkflowNodeNames.customFormGroupTitle)) {
+                        titleInputWorkflow = child;
+                    }
+                    inspectChildren(child);
+                }
+            };
+
+            expect(form!.getElement().querySelector("[data-layout-creator-loading]")).toBeNull();
+            expect(form!.getElement().querySelector('input[name="name"]')).not.toBeNull();
+            inspectChildren(ownerWorkflow);
+            expect(titleInputWorkflow).not.toBeNull();
+            const componentAncestors: string[] = [];
+            let ancestor = (titleInputWorkflow as any)?.getParent();
+            while (ancestor) {
+                const metadata = Get_ComponentWorkflowMetadata(ancestor);
+                if (metadata?.kind === "component" && metadata.component?.name) {
+                    componentAncestors.push(metadata.component.name);
+                }
+                ancestor = ancestor.getParent();
+            }
+            expect(componentAncestors).toContain("componentCollapse");
+        } finally {
+            form?.dispose();
+            app.dispose();
+        }
+    });
+
+    it("runs CodeMirror output in the editor's consumer event runtime", async () => {
+        const app = Consumer.create({id: "test.custom-form-code-mirror-runtime"});
+        let codeMirror: ComponentCodeMirror | null = null;
+        let form: ComponentCustomForm | null = null;
+
+        app.events.run(() => {
+            codeMirror = new ComponentCodeMirror({
+                prop_canRun: true,
+                prop_value: "render custom form",
+                prop_run: () => {
+                    const submittedData = new CoreObservable.App(undefined);
+                    const result = CoreReactive.App.div({attrs: {"data-test-result": "true"}});
+                    submittedData.subscribe((value) => result.getElement().textContent = JSON.stringify(value));
+                    form = new ComponentCustomForm({
+                        prop_customFormMode: CustomFormMode.RUN,
+                        prop_customFormGroups: [
+                            {
+                                id: "code-mirror-account",
+                                title: "Account details",
+                                fields: [{id: "name", name: "name", label: "Name", type: CustomFormFieldType.INPUT}],
+                            },
+                            {
+                                id: "code-mirror-preferences",
+                                title: "Preferences",
+                                fields: [{id: "about", name: "about", label: "About", type: CustomFormFieldType.TEXTAREA}],
+                            },
+                        ],
+                    } as any);
+                    return CoreReactive.App.div({
+                        children: [form, result],
+                    }).getElement();
+                },
+            } as any);
+            document.body.appendChild(codeMirror.getElement());
+        });
+
+        try {
+            codeMirror!.run();
+            await (form as any)._FIELD_RUNTIME_PROMISE;
+
+            const editorWorkflow = codeMirror!.getComponentWorkflow();
+            const formWorkflow = form!.getComponentWorkflow();
+            expect(CoreEvent.getDispatcherFor(formWorkflow)).toBe(CoreEvent.getDispatcherFor(editorWorkflow));
+            expect(Get_ComponentWorkflowChildren(editorWorkflow).some(([, child]) => child.identity === formWorkflow.identity)).toBe(true);
+            expect(form!.getElement().querySelector('input[name="name"]')).not.toBeNull();
+            expect(form!.getElement().querySelector("component-collapse-line")).not.toBeNull();
+            expect(codeMirror!.getElement().querySelector("[data-test-result='true']")).not.toBeNull();
+            expect(form!.getElement().querySelector("[data-field-runtime-loading]")).toBeNull();
+        } finally {
+            codeMirror?.dispose();
+            form?.dispose();
+            app.dispose();
+        }
+    });
+
     it("loads run controls without loading editor layout support", async () => {
         const loadLayoutCreatorRuntime = vi.spyOn(ComponentCustomForm.prototype as any, "loadLayoutCreatorRuntime");
         const form = new ComponentCustomForm({
@@ -200,6 +354,7 @@ describe("CustomForm performance scenarios", () => {
 
         expect(loadLayoutCreatorRuntime).toHaveBeenCalled();
         expect((form as any)._LAYOUT_CREATOR_RUNTIME).not.toBeNull();
+        expect(root.querySelector("[data-layout-creator-loading]")).toBeNull();
         const text = root.textContent ?? "";
         expect((root.querySelector('input[name="custom-form-group-title-mixed"]') as HTMLInputElement)?.value).toBe("Mixed fields");
         expect(text.includes("Name")).toBe(true);

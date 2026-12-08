@@ -41,6 +41,8 @@ const formKeys = KeysFetch.category.components.fetch.form.props;
 const basicKeys = KeysBasic.category.components.basic.props;
 
 export const Props = {
+    prop_showBtnSubmit: defineFormProp<boolean>("prop_showBtnSubmit", true, "Show submit button", "Create the submit button when true."),
+    prop_formBefore: defineFormProp<any>("prop_formBefore", null, "Content before native form", "Content inside the form frame, outside the native form and its submission values."),
     prop_forms: defineFormProp<any>("prop_forms", null, formKeys.forms.name, formKeys.forms.description),
     prop_formClass: defineFormProp<string[]>("prop_formClass", ["m-2", "d-block", "p-0"], formKeys.formClass.name, formKeys.formClass.description),
     prop_formStyles: defineFormProp<Record<string, string>>("prop_formStyles", {}, formKeys.formStyles.name, formKeys.formStyles.description),

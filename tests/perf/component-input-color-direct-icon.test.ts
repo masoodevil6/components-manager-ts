@@ -4,6 +4,23 @@ import * as ComponentInputColor from "@/ui_components/lists/componentInputColor/
 import {colorSelector} from "@/ui_components/lists/componentInputColor/Props";
 
 describe("ComponentInputColor inline icons", () => {
+    it("renders the compact color control instead of stringifying a nested observable", () => {
+        const component = new ComponentInputColor.Component({
+            prop_colorSelector: colorSelector.COLOR,
+            prop_value: "#336699",
+        });
+
+        try {
+            const root = component.getElement();
+            expect(root.textContent).not.toContain("[object Object]");
+            const swatch = root.querySelector<HTMLElement>("[data-part-name='part-input-color-form-color-box']");
+            expect(swatch).not.toBeNull();
+            expect(swatch?.style.backgroundColor).toBe("rgb(51, 102, 153)");
+        } finally {
+            component.dispose();
+        }
+    });
+
     it("renders the empty swatch icon directly and reacts when a color is set", () => {
         const component = new ComponentInputColor.Component({
             prop_colorSelector: colorSelector.COLOR,

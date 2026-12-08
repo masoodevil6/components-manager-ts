@@ -11,4 +11,6 @@ export const CATEGORY_METADATA: readonly ComponentRegistryCategoryEntry[] = Obje
     Object.freeze({key: "contents/messages", name: CategoryKeys.category.components.contents.messages.name}),
     Object.freeze({key: "contents/breadcrumb", name: CategoryKeys.category.components.contents.breadcrumb.name}),
     Object.freeze({key: "contents/titles", name: CategoryKeys.category.components.contents.titles.name}),
+    Object.freeze({key: "contents/pageInit", name: CategoryKeys.category.components.contents.pageInit.name}),
+    Object.freeze({key: "contents/qrCode", name: CategoryKeys.category.components.contents.qrCode.name}),
 ]);

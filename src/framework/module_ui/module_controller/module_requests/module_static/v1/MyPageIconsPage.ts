@@ -6,6 +6,7 @@ import * as UiCategory from "@/ui_categories";
 import * as UiCategories from "@/ui_categories";
 import * as UiIcons from "@/ui_icons";
 import type {MenuMoreItem} from "../../../../module_components/lists/componentMenuMore/Props";
+import {colorSelector} from "../../../../module_components/lists/componentInputColor/Props";
 import {createPageSearchWorkflow} from "./PageSearchWorkflow";
 import {RequestManager} from "../../class/RequestManager";
 import {HttpStatusCode} from "@/util_consts";
@@ -25,7 +26,10 @@ export type IconsPageControllerParams = Record<string, unknown> & {
 
 export const iconsPage = (params: IconsPageControllerParams = {}) => {
     const workflowNodeNames = {...Core.Dictionary.WorkflowNodeNames, ...(params.workflowNodeNames ?? {})};
-    const catalog = createIconsCatalog();
+    const iconSize = new CoreObservable.App<number>(48);
+    const primaryColor = new CoreObservable.App<string>("#4f46e5");
+    const secondaryColor = new CoreObservable.App<string>("#e11d48");
+    const catalog = createIconsCatalog(iconSize, primaryColor, secondaryColor);
     const selectedCategory = new CoreObservable.App("");
     const searchText = new CoreObservable.App("");
     const searchWorkflow = createPageSearchWorkflow((query) => searchText.set(query));
@@ -43,7 +47,7 @@ export const iconsPage = (params: IconsPageControllerParams = {}) => {
             },
         },
     });
-    const content = createIconsCatalogContent(catalog, selectedCategory, searchText);
+    const content = createIconsCatalogContent(catalog, selectedCategory, searchText, iconSize, primaryColor, secondaryColor);
     return new RequestManager({
         state: HttpStatusCode.OK,
         status: true,
@@ -82,7 +86,11 @@ type IconsCatalog = {
     menuItems: MenuMoreItem[];
 };
 
-function createIconsCatalog(): IconsCatalog {
+function createIconsCatalog(
+    iconSize: CoreObservable.App<number>,
+    primaryColor: CoreObservable.App<string>,
+    secondaryColor: CoreObservable.App<string>,
+): IconsCatalog {
     const entries: IconEntry[] = [];
     const categoryLabels = new Map<string, string>();
     const rootsById = new Map<string, IconCategoryDefinition>();
@@ -133,8 +141,8 @@ function createIconsCatalog(): IconsCatalog {
                 description,
                 workflowChildName: `icon-${toWorkflowName(`${categoryPath}-${titleKey}-${entries.length}`)}`,
                 render: () => typeof icon === "function"
-                    ? icon({size: 48})
-                    : UiIcons.CreateIcon(icon, {size: 48}),
+                    ? icon({size: iconSize, primaryColor, secondaryColor})
+                    : UiIcons.CreateIcon(icon, {size: iconSize, primaryColor, secondaryColor}),
             });
         }
         for (const child of category.children ?? []) visitCategory(child, pathParts, labels);
@@ -160,8 +168,62 @@ function createIconsCatalogContent(
     catalog: IconsCatalog,
     selectedCategory: CoreObservable.App<string>,
     searchText: CoreObservable.App<string>,
+    iconSize: CoreObservable.App<number>,
+    primaryColor: CoreObservable.App<string>,
+    secondaryColor: CoreObservable.App<string>,
 ): CoreReactive.App {
     let renderedComponents: Array<{dispose?: () => void}> = [];
+
+    const pageTitle = UiCategory.UI.Contents.Titles.TitleMagnific({
+        prop_workflowChildName: "icons-page-title",
+        prop_title: "Icons",
+        prop_description: "Browse the icon collection and customize the preview size and colors.",
+        prop_icon: UiIcons.Src.Site.Definition,
+    } as any);
+    const primaryColorInput = UiCategory.UI.Inputs.InputColor({
+        prop_workflowChildName: "icons-primary-color",
+        prop_labelTitle: "Primary color",
+        prop_value: primaryColor.get(),
+        prop_colorSelector: colorSelector.COLOR,
+    } as any, {
+        CHANGE: (_event: Event, _dataArgs: unknown, componentArgs: {COLOR?: string | null}) => {
+            if (componentArgs.COLOR) primaryColor.set(componentArgs.COLOR);
+        },
+    } as any);
+    const secondaryColorInput = UiCategory.UI.Inputs.InputColor({
+        prop_workflowChildName: "icons-secondary-color",
+        prop_labelTitle: "Secondary color",
+        prop_value: secondaryColor.get(),
+        prop_colorSelector: colorSelector.COLOR,
+    } as any, {
+        CHANGE: (_event: Event, _dataArgs: unknown, componentArgs: {COLOR?: string | null}) => {
+            if (componentArgs.COLOR) secondaryColor.set(componentArgs.COLOR);
+        },
+    } as any);
+    const iconSizeInput = UiCategory.UI.Inputs.InputSize({
+        prop_workflowChildName: "icons-preview-size",
+        prop_labelTitle: "Icon size (px)",
+        prop_value: iconSize.get(),
+        prop_min: 16,
+        prop_max: 128,
+    } as any, {
+        INPUT_CHANGE: (_event: Event, _dataArgs: unknown, componentArgs: {VALUE?: number | null}) => {
+            if (componentArgs.VALUE != null && Number.isFinite(componentArgs.VALUE)) iconSize.set(componentArgs.VALUE);
+        },
+    } as any);
+    const settings = CoreReactive.App.section({
+        className: ["row", "g-3", "align-items-end"],
+        children: [
+            CoreReactive.App.section({className: ["col-12", "col-md-4"], children: [primaryColorInput.getElement()]}),
+            CoreReactive.App.section({className: ["col-12", "col-md-4"], children: [secondaryColorInput.getElement()]}),
+            CoreReactive.App.section({className: ["col-12", "col-md-4"], children: [iconSizeInput.getElement()]}),
+        ],
+    });
+    const settingsCard = UiCategory.UI.Contents.CardViewInfo({
+        prop_workflowChildName: "icons-preview-settings",
+        prop_title: "Preview settings",
+        prop_content: settings.getElement(),
+    } as any);
 
     const renderCards = (selectedPath: string, currentSearch: string): CoreReactive.App => {
         renderedComponents.forEach((component) => component.dispose?.());
@@ -238,8 +300,8 @@ function createIconsCatalogContent(
         [selectedCategory, searchText],
     );
     return CoreReactive.App.section({
-        className: ["d-flex", "flex-column", "w-100"],
-        children: [results],
+        className: ["d-flex", "flex-column", "w-100", "gap-3"],
+        children: [pageTitle.getElement(), settingsCard.getElement(), results],
     });
 }
 
@@ -252,4 +314,3 @@ function toWorkflowName(value: string): string {
     }
     return `${slug}-${(hash >>> 0).toString(36)}`;
 }
-

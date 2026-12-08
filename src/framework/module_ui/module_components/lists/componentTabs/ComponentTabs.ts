@@ -178,7 +178,7 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
                 if (!tabs || !Array.isArray(tabs)) return [];
                 return tabs.map((itemTab, i) => {
                     const tabColClass = CoreObservable.App.computed(
-                        (view: TabsViewType) => {
+                        (view: TabsViewType, directionRtl: boolean) => {
                             switch (view) {
                                 case "full_width":
                                     switch (tabs.length) {
@@ -189,17 +189,19 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
                                         default: return "col-md-3";
                                     }
                                 case "float":
-                                    return "float-start";
+                                    // Bootstrap's float-start/float-end utilities are physical
+                                    // directions in the LTR stylesheet; choose explicitly for RTL.
+                                    return directionRtl ? "float-end" : "float-start";
                                 default:
                                     return "col-md-12";
                             }
                         },
-                        [prop_tabsView],
+                        [prop_tabsView, CoreConfig.Settings.DirectionRtl.observable()],
                         this.getScope(),
                     );
 
                     return CoreReactive.App.section({
-                        styles: { cursor: "pointer" },
+                        styles: { cursor: "pointer", minWidth: "0", maxWidth: "100%" },
                         className: ["p-0"],
                         classBind: [tabColClass],
                         children: [
@@ -325,7 +327,7 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
         const bgBefore = prop_borderBackgroundBefore?.get?.() ?? "";
         const bgAfter  = prop_borderBackgroundAfter?.get?.()  ?? "";
 
-        const contentHeight = CoreObservable.App.computed(
+        const contentMinHeight = CoreObservable.App.computed(
             (sizeName: any) => UtilStyle.Css_Height(sizeName),
             [CoreConfig.Settings.SizeName.observable()],
             this.getScope(),
@@ -335,13 +337,15 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
 #${attrsDefault?.id}:before{
     content:             "";
     width:               calc(100% - 10px);
-    height:              115%;
+    height:              100%;
     display:             block;
     position:            absolute;
     top:                 0;
     left:                5px;
     background-color:    ${bgBefore};
     clip-path:           ellipse(75% 50% at 50% 0);
+    pointer-events:      none;
+    z-index:             -1;
 }
 #${attrsDefault?.id}:after{
     background-color:    ${bgAfter} !important;
@@ -351,16 +355,27 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
         return CoreReactive.App.section({
             attrs: { ...attrsDefault },
             stylesCustom,
-            stylesBind: {
-                height: contentHeight,
+            // Intrinsic title/icon widths must contribute to fit-content tabs.
+            // Bootstrap percentage columns and row gutters cannot do that.
+            styles: {
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5em",
+                minWidth: "0",
+                maxWidth: "100%",
+                position: "relative",
+                isolation: "isolate",
+                overflow: "hidden",
             },
-            className: ["row"],
+            stylesBind: {
+                minHeight: contentMinHeight,
+            },
             children: [
                 this.executeSchemaPart(
                     Schemas.FORM_TABS_BORDER_CONTENT_TITLE.part,
                     { itemTab: extra.itemTab },
                 ),
-                this.executeSchemaPart(
+                extra.itemTab.icon == null ? null : this.executeSchemaPart(
                     Schemas.FORM_TABS_BORDER_CONTENT_ICON.part,
                     { itemTab: extra.itemTab },
                 ),
@@ -399,14 +414,15 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
 
         return CoreReactive.App.section({
             attrs: { ...attrsDefault },
-            className: ["text-center", "col-5", "px-0"],
+            styles: {display: "flex", alignItems: "center", flex: "0 0 auto"},
+            className: ["text-center", "px-0"],
             children: [CoreReactive.App.section({
                 styles: {display: "block", width: "100%"},
                 children: [CoreReactive.App.section({
                     styles: {display: "block", width: "100%"},
                     children: [CoreReactive.App.i({
                         attrsBind: {title: itemTab.title as any},
-                        styles: {outline: "none"},
+                         styles: {outline: "none", display: "inline-flex", verticalAlign: "middle"},
                         stylesBind: prop_iconStyles as any,
                         classBind: [prop_iconClass as any],
                         on: {
@@ -452,12 +468,6 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
             this.getScope(),
         );
 
-        const lineHeight = CoreObservable.App.computed(
-            (sizeName: any) => UtilStyle.Css_Height(sizeName),
-            [CoreConfig.Settings.SizeName.observable()],
-            this.getScope(),
-        );
-
         const fontSize = CoreObservable.App.computed(
             (sizeName: any) => UtilStyle.Css_FontSize(sizeName),
             [CoreConfig.Settings.SizeName.observable()],
@@ -465,13 +475,18 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
         );
 
         const stylesMerged = CoreObservable.App.computed(
-            (titleStyles: Record<string, string> | null, color: string | null, lh: any, fs: any) => ({
+            (titleStyles: Record<string, string> | null, color: string | null, fs: any) => ({
+                flex: "1 1 auto",
+                minWidth: "0",
+                overflow: "hidden",
+                overflowWrap: "anywhere",
+                textOverflow: "ellipsis",
+                lineHeight: "1.5",
                 ...(titleStyles ?? {}),
                 color: color ?? undefined,
-                lineHeight: lh,
                 fontSize:   fs,
             }),
-            [prop_titleStyles, colorBind, lineHeight, fontSize],
+            [prop_titleStyles, colorBind, fontSize],
             this.getScope(),
         );
 
@@ -479,7 +494,7 @@ export class ComponentTabs extends ComponentTabsBase<ReturnType<typeof createTab
             attrs: { ...attrsDefault },
             stylesBind: stylesMerged,
             classBind: [prop_titleClass as any],
-            className: ["text-center", "col-7", "px-0"],
+            className: ["text-center", "px-0"],
             children: [
                 CoreReactive.App.b({
                     children: [itemTab.title as any],

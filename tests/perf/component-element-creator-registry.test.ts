@@ -24,9 +24,14 @@ describe("ComponentElementCreator registry loading", () => {
             "contents/table",
             "contents/messages",
             "contents/breadcrumb",
+            "contents/titles",
+            "contents/pageInit",
+            "contents/qrCode",
         ]);
         expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_progress_linear")?.categoryPath)
             .toBe("charts/progress");
+        expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_input_icon")?.categoryPath)
+            .toBe("inputs");
     });
 
     it("retries generated category metadata after an import failure", async () => {

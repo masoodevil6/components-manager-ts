@@ -16,6 +16,7 @@
 | _PANEL_SETTING_LANGUAGE | PanelSettingLanguage | `component-manager/icons/panelSettingLanguage` |
 | _PANEL_DEBUG_LOG | PanelDebugLog | `component-manager/icons/panelDebugLog` |
 | _PANEL_PROJECTS | PanelProjects | `component-manager/icons/panelProjects` |
+| _PANEL_HOME | PanelHome | `component-manager/icons/panelHome` |
 | _PANEL_PROJECT_MANAGERS | PanelProjectManagers | `component-manager/icons/panelProjectManagers` |
 | _PANEL_HIERARCHIES | PanelHierarchies | `component-manager/icons/panelHierarchies` |
 | _PANEL_CATEGORIES | PanelCategories | `component-manager/icons/panelCategories` |

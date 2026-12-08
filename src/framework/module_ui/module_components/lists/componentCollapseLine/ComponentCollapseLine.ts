@@ -156,20 +156,17 @@ export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<
     ): CoreReactive.App {
         const bind = this._COMPONENT_PROPS_BIND;
         const color = data?.["prop_lineBackground"] ?? bind.prop_lineBackground;
-        const thickness = data?.["prop_collapseLineThickness"] ?? bind.prop_collapseLineThickness;
         const isCenter = data?.["prop_isCenter"] ?? bind.prop_isCenter;
         const sizeName = CoreConfig.Settings.SizeName.observable();
         const lineStyles = CoreObservable.App.computed(
-            (lineColor: string | null, lineThickness: string | number, centered: boolean, currentSizeName: any) => ({
+            (lineColor: string | null, centered: boolean, currentSizeName: any) => ({
                 display: "block",
                 flex: centered || !isLineStart ? "1 1 auto" : "0 0 0",
                 minWidth: "0",
-                height: isLineStart
-                    ? typeof lineThickness === "number" ? `${lineThickness}px` : lineThickness
-                    : UtilStyle.Css_BorderWidth(currentSizeName),
+                height: UtilStyle.Css_BorderWidth(currentSizeName),
                 backgroundColor: lineColor ?? "transparent",
             }),
-            [color, thickness, isCenter, sizeName],
+            [color, isCenter, sizeName],
             this.getScope(),
         );
 
@@ -351,7 +348,14 @@ export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<
             this.getScope(),
         );
         const content = CoreObservable.App.computed(
-            (value: unknown) => this.normalizeContent(value),
+            (value: unknown) => {
+                const activeChildren = this.beginWorkflowChildComposition();
+                try {
+                    return this.normalizeContent(value);
+                } finally {
+                    this.endWorkflowChildComposition(activeChildren);
+                }
+            },
             [body],
             this.getScope(),
         );
@@ -380,6 +384,7 @@ export class ComponentCollapseLine extends ComponentCollapseLineBase<ReturnType<
         if (typeof content === "string" || typeof content === "number") return String(content);
         if (typeof HTMLElement !== "undefined" && content instanceof HTMLElement) return content;
         if (content instanceof CoreReactive.App) return content;
+        if (typeof content?.getComponentWorkflow === "function") return this.renderWorkflowSlot(content);
         if (typeof content?.getReactiveElement === "function") return content.getReactiveElement();
         if (typeof content?.getElement === "function") return content.getElement();
         if (CoreObservable.App.isObservable(content)) {

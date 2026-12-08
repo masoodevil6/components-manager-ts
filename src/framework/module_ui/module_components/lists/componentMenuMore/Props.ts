@@ -25,11 +25,14 @@ export type MenuMoreItem = {
     title?: string;
     ariaLabel?: string;
     icon?: UiIcons.IIconDefinition | null;
+    iconOnly?: boolean;
     action?: string;
     openOn?: "click" | "hover";
     disabled?: boolean;
     separator?: boolean;
     children?: MenuMoreEntry[];
+    /** Wrap the action button with a custom selector, such as an input picker. */
+    renderSelector?: (button: HTMLElement) => CoreReactive.App;
 };
 
 /** A bordered group can organize menu entries at the root or inside a submenu. */

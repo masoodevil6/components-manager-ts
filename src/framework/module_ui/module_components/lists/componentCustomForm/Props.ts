@@ -4,6 +4,9 @@ import {Keys} from "../../../module_categories/languages/keys/components/fetch";
 import {LayoutColumn} from "../componentLayout/Props";
 import type {PropsConfigType as ComponentFormPropsConfigType} from "../componentForm/Props";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
+import type {CustomFormValidation} from "./CustomFormValidation";
+import type {CustomFormStepperOptions} from "./Stepper";
+export type {CustomFormValidation, CustomFormValidationRule, CustomFormValidationRuleType} from "./CustomFormValidation";
 
 export enum CustomFormMode {
     EDIT = "EDIT",
@@ -12,10 +15,14 @@ export enum CustomFormMode {
 
 export enum CustomFormFieldType {
     INPUT = "INPUT",
+    FILE = "FILE",
     TEXTAREA = "TEXTAREA",
     CHECKBOX = "CHECKBOX",
     RADIO = "RADIO",
     SELECT = "SELECT",
+    ACL = "ACL",
+    DATE = "DATE",
+    TABLE_EDIT = "TABLE_EDIT",
 }
 
 export type CustomFormOption = {label: string; value: string | number};
@@ -28,6 +35,7 @@ export type CustomFormField = {
     value?: unknown;
     placeholder?: string | null;
     required?: boolean;
+    validation?: CustomFormValidation;
     options?: CustomFormOption[];
     props?: Record<string, unknown>;
     col?: LayoutColumn | null;
@@ -37,6 +45,12 @@ export type CustomFormGroup = {
     id: string;
     title: string;
     bodyIsOpen?: boolean;
+    /** Render the group body without a collapse header in RUN mode. */
+    showHeader?: boolean;
+    /** Allow the user to toggle this group in RUN mode. Defaults to false. */
+    canDisable?: boolean;
+    /** Exclude this group's fields from interaction and submission. Defaults to false. */
+    disable?: boolean;
     columns?: 1 | 2 | 3 | 4;
     fields: CustomFormField[];
 };
@@ -62,6 +76,19 @@ export type CustomFormFormOptions = Partial<Pick<ComponentFormPropsConfigType,
 const translation = Keys.category.components.fetch.form.customForm;
 
 export const Props = {
+    prop_showBtnSubmit: Define_ComponentProp<boolean>({
+        prop: "prop_showBtnSubmit",
+        default: true,
+        name: "Show submit button",
+        description: "Create the submit button when true. Use fn_submit() to submit from the parent.",
+    }),
+    /** Runtime-only configuration; excluded from schema import/export and EDIT. */
+    prop_customFormStepper: Define_ComponentProp<CustomFormStepperOptions | null>({
+        prop: "prop_customFormStepper",
+        default: null,
+        name: translation.stepper.name,
+        description: translation.stepper.description,
+    }),
     prop_customFormMode: Define_ComponentProp<CustomFormMode>({
         prop: "prop_customFormMode",
         default: CustomFormMode.EDIT,

@@ -10,7 +10,7 @@ export const Schemas = {
 
     MAIN: {
         part: "part-input-date-main",
-        props: [],
+        props: [Props.prop_labelTitle],
         name: Keys.category.components.inputDate.schemas.main.name,
         description: Keys.category.components.inputDate.schemas.main.description,
     },

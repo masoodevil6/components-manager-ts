@@ -1,0 +1,11 @@
+export {ComponentQrCode as Component} from "./ComponentQrCode";
+export {ComponentQrCodeBase as Base} from "./ComponentQrCodeBase";
+export {Props} from "./Props";
+export type {PropsType, PropsConfigType} from "./Props";
+export {Schemas} from "./Schemas";
+export type {SchemasType} from "./Schemas";
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType} from "./Methods";
+export {Definition} from "./Definition";
+export {createQrCodeStep} from "./Step";
+export {Examples} from "./examples";

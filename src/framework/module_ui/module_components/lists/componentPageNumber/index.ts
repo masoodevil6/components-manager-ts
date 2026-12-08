@@ -1,0 +1,10 @@
+export {ComponentPageNumber as Component} from "./ComponentPageNumber";
+export {ComponentPageNumberBase as Base} from "./ComponentPageNumberBase";
+export {Props} from "./Props";
+export type {PropsType, PropsConfigType} from "./Props";
+export {Schemas} from "./Schemas";
+export type {SchemasType} from "./Schemas";
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType} from "./Methods";
+export {Definition} from "./Definition";
+export {Examples} from "./examples";

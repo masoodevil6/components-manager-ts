@@ -12,7 +12,7 @@ export type CardRowInfoRow = {
     icon?: UiIcons.IIconDefinition | null;
     iconColor?: string | null;
     iconSize?: number;
-    content?: string;
+    content?: string | HTMLElement;
     title?: string;
 };
 

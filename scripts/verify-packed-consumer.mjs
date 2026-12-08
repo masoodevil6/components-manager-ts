@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -75,13 +76,16 @@ try {
     assert.ok(packedManifest.bin?.["component-manager-mcp"], "MCP CLI command is missing from package metadata");
     const mcpCli = join(installedPackage, packedManifest.bin["component-manager-mcp"]);
     assert.ok(existsSync(mcpCli), "MCP CLI is missing from the tarball");
+    for (const guide of ["README.md", "component-discovery.md", "consumer-discovery.md"]) {
+        assert.ok(existsSync(join(installedPackage, "dist/package/mcp/assets/docs/mcp", guide)), `Linked MCP contract guide ${guide} is missing from the tarball`);
+    }
 
     const mcpClient = new Client({name: "component-manager-packed-smoke", version: "1.0.0"});
     try {
         await mcpClient.connect(new StdioClientTransport({command: process.execPath, args: [mcpCli]}));
         const {tools} = await mcpClient.listTools();
         const toolNames = new Set(tools.map(({name}) => name));
-        for (const name of ["search_consumer_docs", "read_consumer_doc", "search_components", "get_component", "search_icons"]) {
+        for (const name of ["search_consumer_docs", "read_consumer_doc", "search_components", "get_component", "search_icons", "search_sources", "read_source"]) {
             assert.ok(toolNames.has(name), `MCP tool ${name} is missing from the packed server`);
         }
 
@@ -92,6 +96,13 @@ try {
         const inputGroupDoc = matchingDocs.find(({id}) => id.includes("input-group"));
         const readDoc = await mcpClient.callTool({name: "read_consumer_doc", arguments: {id: inputGroupDoc.id}});
         assert.match(readDoc.content.find(({type}) => type === "text")?.text ?? "", /componentInputGroup/);
+
+        const fullTextSearch = await mcpClient.callTool({name: "search_consumer_docs", arguments: {
+            query: "prop_customFormStepper finalize", kind: "component-guide",
+        }});
+        const fullTextDocs = JSON.parse(fullTextSearch.content.find(({type}) => type === "text")?.text ?? "[]");
+        assert.ok(fullTextDocs.some(({id}) => id === "consumer.components.fetch.form.custom-form"), "MCP must discover APIs documented in guide bodies");
+        assert.ok(fullTextDocs.every(({kind}) => kind === "component-guide"), "Full-text search must preserve kind filtering");
 
         const componentSearch = await mcpClient.callTool({name: "search_components", arguments: {query: "componentInputGroup"}});
         const components = JSON.parse(componentSearch.content.find(({type}) => type === "text")?.text ?? "[]");
@@ -107,6 +118,33 @@ try {
         assert.ok(resources.some(({uri}) => uri === "component-manager://consumer-docs/consumer.index"), "consumer guide resources are not registered");
         const indexResource = await mcpClient.readResource({uri: "component-manager://discovery/consumer-documents"});
         assert.match(indexResource.contents[0]?.text ?? "", /consumer\.index/);
+        const apiReference = await mcpClient.readResource({uri: "component-manager://consumer-docs/consumer.api-reference"});
+        assert.match(apiReference.contents[0]?.text ?? "", /prop_customFormStepper/);
+
+        const sourceDiscovery = await mcpClient.readResource({uri: "component-manager://discovery/source"});
+        const sourceManifest = JSON.parse(sourceDiscovery.contents[0].text);
+        assert.equal(sourceManifest.packageVersion, packageMetadata.version);
+        for (const items of Object.values(sourceManifest.categories)) {
+            for (const item of items) {
+                for (const file of item.files) {
+                    const bytes = readFileSync(join(installedPackage, "dist/package/mcp/assets", file.path));
+                    assert.equal(bytes.byteLength, file.bytes, `Source byte count differs for ${file.uri}`);
+                    assert.equal(`sha256:${createHash("sha256").update(bytes).digest("hex")}`, file.hash, `Source hash differs for ${file.uri}`);
+                }
+            }
+        }
+        const sourceSearch = await mcpClient.callTool({name: "search_sources", arguments: {query: "componentCustomForm", category: "components"}});
+        const sourceResults = JSON.parse(sourceSearch.content.find(({type}) => type === "text")?.text ?? "[]");
+        assert.ok(sourceResults.length > 0 && sourceResults.every(({category}) => category === "components"));
+        const sourceEntry = sourceResults[0];
+        const sourceRead = await mcpClient.callTool({name: "read_source", arguments: {category: sourceEntry.category, item: sourceEntry.item.id, file: sourceEntry.file.id}});
+        assert.ok(!sourceRead.isError);
+        const sourceData = JSON.parse(sourceRead.content.find(({type}) => type === "text").text);
+        assert.equal(sourceData.packageVersion, packageMetadata.version);
+        const sourceResource = await mcpClient.readResource({uri: sourceEntry.file.uri});
+        assert.equal(sourceResource.contents[0].text, sourceData.content);
+        const missingSource = await mcpClient.callTool({name: "read_source", arguments: {category: "components", item: "missing-component", file: "main"}});
+        assert.equal(missingSource.isError, true);
     } finally {
         await mcpClient.close();
     }

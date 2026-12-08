@@ -228,6 +228,13 @@ export class ClEventDispatcher {
         return this.emits.has(step.identity);
     }
 
+    /** Detach an emit handler so it can follow its step into another runtime. */
+    takeEmit(step: TStepRef): TEmitHandler | undefined {
+        const handler = this.emits.get(step.identity);
+        if (handler !== undefined) this.emits.delete(step.identity);
+        return handler;
+    }
+
     /** ظرفیت بافر trace — برای stats */
     getTraceCapacity(): number {
         return ClEventDispatcher.TRACE_LIMIT;

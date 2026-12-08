@@ -1,0 +1,10 @@
+export {ComponentTableEdit as Component} from "./ComponentTableEdit";
+export {Definition} from "./Definition";
+export {Props} from "./Props";
+export type {PropsType, PropsConfigType} from "./Props";
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType} from "./Methods";
+export {Schemas} from "./Schemas";
+export type {SchemasType} from "./Schemas";
+export type * from "./Types";
+export {Examples} from "./examples";

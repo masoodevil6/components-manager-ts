@@ -64,6 +64,14 @@ async function mountColumnSelector() {
 void mountColumnSelector();
 ```
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| — | بدون متد کمکی اختصاصی | این کامپوننت متد helper اختصاصی برای فراخوانی مستقیم ندارد. | — | — |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -100,6 +108,8 @@ callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌
 | `prop_heightBody` | `string \| null` | `300px` | ارتفاع پنل. |
 | `prop_heightItems` | `number` | `45` | ارتفاع هر ردیف بر حسب پیکسل. |
 | `prop_titleAll` | `string` | `"Select All"` | عنوان گزینهٔ انتخاب همه. |
+
+آیکون بازکننده در مرکز ناحیهٔ خود قرار می‌گیرد و ارتفاع ناحیهٔ انتخاب‌شده از توکن‌های اندازهٔ کتابخانه (`borderWidth + padding + height + padding + borderWidth`) محاسبه می‌شود؛ بنابراین با خالی‌بودن فهرست انتخاب‌شده نیز ارتفاع استاندارد حفظ می‌شود.
 
 ## مثال‌های ثبت‌شده
 
@@ -203,3 +213,31 @@ void mountIconOnlySelector();
 | `prop_labelTooltipDescription` | متن توضیحات | string \| null | محتوای tooltip؛ مقدار null آن را مخفی می‌کند |
 | `prop_backgroundColorIcon` | رنگ پس‌زمینه آیکون | string \| null | رنگ پس‌زمینه آیکون انتخاب‌گر |
 | `prop_colorIcon` | رنگ آیکون | string \| null | رنگ آیکون انتخاب‌گر |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-list-selector`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentInputListSelector/props` |
+| `methods` | `component-manager://source/components/componentInputListSelector/methods` |
+| `schemas` | `component-manager://source/components/componentInputListSelector/schemas` |
+| `main` | `component-manager://source/components/componentInputListSelector/main` |
+| `definition` | `component-manager://source/components/componentInputListSelector/definition` |

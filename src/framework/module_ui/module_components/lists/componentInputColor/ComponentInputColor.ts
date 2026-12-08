@@ -226,7 +226,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
     private renderFormFallback(data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
         const bind = this._COMPONENT_PROPS_BIND;
         const display = data?.prop_colorSelector ?? bind.prop_colorSelector;
-        return CoreObservable.App.conditionWhen([display], (mode: colorSelector) => mode === colorSelector.Full,
+        return CoreReactive.App.section({children: [CoreObservable.App.conditionWhen([display], (mode: colorSelector) => mode === colorSelector.Full,
             () => CoreReactive.App.section({
                 className: ["d-flex", "align-items-center", "w-100", "cursor-pointer"],
                 on: {click: () => this.ensurePickerRuntime()},
@@ -248,7 +248,7 @@ export class ComponentInputColor extends ComponentInputColorBase<ReturnType<type
                     children: [this.executeSchemaPart(Schemas.FORM_COLOR_BOX.part, {})],
                 }),
             this.getScope(),
-        ) as any;
+        )]});
     }
 
     private ensurePickerRuntime(): void {

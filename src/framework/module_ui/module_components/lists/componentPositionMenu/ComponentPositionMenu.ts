@@ -249,6 +249,19 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
         return this._FLOAT_MENU_RUNTIME_PROMISE;
     }
 
+    /** Open from an external action without depending on a bubbling selector click. */
+    openMenu(event: Event = new Event("click")): void {
+        if (this._DISPOSED) return;
+        if (!this._FLOAT_MENU_INSTANCE) {
+            this.requestOpenAfterFloatMenuLoad(event);
+            return;
+        }
+        if (this.get("prop_menuIsOpen")) return;
+        this.set("prop_menuIsOpen", true);
+        this._FLOAT_MENU_INSTANCE.setShow(true);
+        this.handleMenuOpened(event);
+    }
+
     /** Close the currently displayed floating menu and clear its outside-click listener. */
     closeMenu(): void {
         if (this._FLOAT_MENU_INSTANCE?.setShow) {
@@ -324,6 +337,8 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
             ],
             on: {
                 click: (event: Event) => {
+                    if ((event.target as Element | null)?.closest?.("[data-float-menu-trigger-ignore]")) return;
+
                     if (!this._FLOAT_MENU_INSTANCE) {
                         this.requestOpenAfterFloatMenuLoad(event);
                         return;
@@ -364,6 +379,12 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
                 ...attrsDefault,
             },
             className: ["rounded"],
+            styles: {
+                display: "flex",
+                flexDirection: "column",
+                position: "relative",
+                isolation: "isolate",
+            },
             children: [
                 this.executeSchemaPart(Schemas.FORM_FLOAT_MENU_BODY_CONTENT.part, {}),
                 this.executeSchemaPart(Schemas.FORM_FLOAT_MENU_BODY_BUTTONS.part, {}),
@@ -438,7 +459,7 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
         return CoreReactive.App.section({
             attrs: {...attrsDefault},
             className: ["d-block", "w-100"],
-            styles: {minHeight: "0", boxSizing: "border-box"},
+            styles: {minHeight: "0", boxSizing: "border-box", position: "relative", zIndex: "0"},
             children: [
                 this._BODY_CONTENT_BORDER?.getReactiveElement() ?? scrollRegion,
             ],
@@ -477,6 +498,10 @@ export class ComponentPositionMenu extends ComponentPositionMenuBase<ReturnType<
                         flexDirection:  "row",
                         justifyContent: "space-between",
                         gap:            "0.5rem",
+                        position:       "relative",
+                        // Keep the action footer above scrollers and nested component layers.
+                        zIndex:         String(UtilStyle.Css_ZIndex(UtilConst.ZIndex.page_setting) + 1),
+                        flex:           "0 0 auto",
                     },
                     stylesBind: {
                         height:      this.getStyleButtonsHeight(),

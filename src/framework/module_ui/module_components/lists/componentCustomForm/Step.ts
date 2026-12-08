@@ -10,6 +10,7 @@ export function createCustomFormStep() {
             [Core.Dictionary.WorkflowNodeNames.customFormGroupSettings]: endpoint(),
             templateChange: endpoint(),
             valueChange: endpoint(),
+            fieldEvent: endpoint(),
             submit: endpoint(),
             getResponse: endpoint(),
             response: endpoint(),

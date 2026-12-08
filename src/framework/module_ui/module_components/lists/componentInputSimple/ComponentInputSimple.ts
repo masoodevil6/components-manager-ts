@@ -16,6 +16,14 @@ import {ComponentBorder} from "../componentBorder/ComponentBorder";
 import {createInlineIconSvg} from "../componentIcon/InlineElement";
 import {Definition as CalcCrossIcon} from "../../../module_icons/src/calcCross/Definition";
 
+function clearIconSize(size: UtilConst.Sizes): string {
+    return UtilStyle.Css_SizeCalc(
+        UtilStyle.Css_BorderWidth(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Padding(size) as any,
+        UtilConst.Operation.ADD, UtilStyle.Css_Padding(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Height(size) as any,
+        UtilConst.Operation.ADD, UtilStyle.Css_BorderWidth(size) as any,
+    );
+}
+
 export class ComponentInputSimple extends ComponentInputSimpleBase<ReturnType<typeof createInputSimpleStep>>{
     private readonly _FOCUSED = new CoreObservable.App(false);
     private _INPUT: HTMLInputElement | null = null;
@@ -122,6 +130,7 @@ export class ComponentInputSimple extends ComponentInputSimpleBase<ReturnType<ty
         const bind = this._COMPONENT_PROPS_BIND;
         const name = data?.["prop_inputName"] ?? bind.prop_inputName;
         const disabled = data?.["prop_inputDisable"] ?? bind.prop_inputDisable;
+        const readOnly = data?.["prop_inputReadOnly"] ?? bind.prop_inputReadOnly;
         const value = data?.["prop_inputValue"] ?? bind.prop_inputValue;
         const classes = data?.["prop_inputClass"] ?? bind.prop_inputClass;
         const styles = data?.["prop_inputStyles"] ?? bind.prop_inputStyles;
@@ -130,9 +139,17 @@ export class ComponentInputSimple extends ComponentInputSimpleBase<ReturnType<ty
         const inputFor = data?.["prop_inputFor"] ?? bind.prop_inputFor;
         const min = data?.["prop_inputMin"] ?? bind.prop_inputMin;
         const max = data?.["prop_inputMax"] ?? bind.prop_inputMax;
-        const sizing = CoreObservable.App.computed((sizeName) => ({
-            fontSize: UtilStyle.Css_FontSize(sizeName), padding: UtilStyle.Css_Padding(sizeName),
-        }), [CoreConfig.Settings.SizeName.observable()], this.getScope());
+        // The clear control follows the component's direction, while the input
+        // can use a different text direction (for example an LTR URL in RTL UI).
+        const sizing = CoreObservable.App.computed((sizeName, isDisabled, rtl) => {
+            const padding = UtilStyle.Css_Padding(sizeName);
+            const clearPadding = isDisabled ? padding : `calc(${clearIconSize(sizeName)} + ${padding})`;
+            return {
+                fontSize: UtilStyle.Css_FontSize(sizeName), padding,
+                paddingLeft: rtl ? clearPadding : padding,
+                paddingRight: rtl ? padding : clearPadding,
+            };
+        }, [CoreConfig.Settings.SizeName.observable(), disabled, CoreConfig.Settings.DirectionRtl.observable()], this.getScope());
 
         const input = CoreReactive.App.input({
             attrs: {...attrsDefault},
@@ -145,7 +162,10 @@ export class ComponentInputSimple extends ComponentInputSimpleBase<ReturnType<ty
                 for: inputFor,
                 disabled: CoreObservable.App.computed((status) => status ? "disabled" : null, [disabled], this.getScope()),
             },
-            propsBind: {value: CoreObservable.App.computed((currentValue) => currentValue ?? "", [value], this.getScope())},
+            propsBind: {
+                value: CoreObservable.App.computed((currentValue) => currentValue ?? "", [value], this.getScope()),
+                readOnly: CoreObservable.App.computed((status) => status === true, [readOnly], this.getScope()),
+            },
             className: ["d-block"], classBind: [classes],
             styles: {border: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", outline: "none", boxShadow: "none", boxSizing: "border-box"},
             stylesBind: CoreObservable.App.computed((baseStyles, customStyles) => ({...baseStyles, ...customStyles}), [sizing, styles], this.getScope()),
@@ -173,11 +193,7 @@ export class ComponentInputSimple extends ComponentInputSimpleBase<ReturnType<ty
     private renderClearIcon(attrsDefault: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {
         const disabled = data?.["prop_inputDisable"] ?? this._COMPONENT_PROPS_BIND.prop_inputDisable;
         const sizeName = CoreConfig.Settings.SizeName.observable();
-        const iconSize = CoreObservable.App.computed((size) => UtilStyle.Css_SizeCalc(
-            UtilStyle.Css_BorderWidth(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Padding(size) as any,
-            UtilConst.Operation.ADD, UtilStyle.Css_Padding(size) as any, UtilConst.Operation.ADD, UtilStyle.Css_Height(size) as any,
-            UtilConst.Operation.ADD, UtilStyle.Css_BorderWidth(size) as any,
-        ), [sizeName], this.getScope());
+        const iconSize = CoreObservable.App.computed(clearIconSize, [sizeName], this.getScope());
         const clearSvg = createInlineIconSvg(CalcCrossIcon);
         const iconElement = clearSvg.getElement();
         iconElement.style.height = "calc(var(--borderWidthMedium) + var(--paddingMedium) + var(--paddingMedium) + var(--heightMedium) + var(--borderWidthMedium))";

@@ -1,5 +1,4 @@
-import * as CoreReactive from "@/core_reactive";
-import * as UiCategory from "@/ui_categories";
+import {createWorkflowPageContent} from "../../../../module_pages/pages/workflow/Content";
 import {RequestManager} from "../../class/RequestManager";
 import {HttpStatusCode} from "@/util_consts";
 import {RequestMethod} from "../../types/RequestMethod";
@@ -12,16 +11,7 @@ export type WorkflowPageControllerParams = Record<string, unknown> & {
 
 /** Supplies the existing /workflow content to the shared v2 page shell. */
 export const workflowPage = (params: WorkflowPageControllerParams = {}) => {
-    const workflowContent = UiCategory.UI.Contents.Workflow();
-    const content = CoreReactive.App.section({
-        className: ["row", "p-0", "m-0", "w-100"],
-        children: [
-            CoreReactive.App.section({
-                className: ["col-12", "p-2", "m-2"],
-                children: [workflowContent.getElement()],
-            }),
-        ],
-    });
+    const content = createWorkflowPageContent();
 
     return new RequestManager({
         state: HttpStatusCode.OK,

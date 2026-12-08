@@ -41,6 +41,7 @@ import {PropsConfigType as ValidatePropsConfigType} from "./Props";
 export class ComponentValidate extends ComponentValidateBase<ReturnType<typeof createValidateStep>>{
 
     private validateState = ComponentValidateTrait.createState();
+    private disposed = false;
 
 
     constructor(
@@ -62,7 +63,7 @@ export class ComponentValidate extends ComponentValidateBase<ReturnType<typeof c
             identity?.events ?? null,
         );
 
-        setTimeout(() => this.fn_setupValueWatcher(), 0);
+        this.fn_setupValueWatcher();
     }
 
 
@@ -70,6 +71,9 @@ export class ComponentValidate extends ComponentValidateBase<ReturnType<typeof c
        Plan 9.1 â€” Component Disposal
     --------------------------------------------- */
     dispose(): void {
+        if (this.disposed) return;
+        this.disposed = true;
+        this.getScope().dispose();
         this.disposeStep();
     }
 
@@ -236,7 +240,7 @@ export class ComponentValidate extends ComponentValidateBase<ReturnType<typeof c
     private fn_setupValueWatcher() {
         const propValueObs = this.getObservable("prop_value");
         if (propValueObs != null) {
-            (propValueObs as CoreObservable.App<any>).subscribe(() => this.fn_readyListRules());
+            (propValueObs as CoreObservable.App<any>).subscribe(() => this.fn_readyListRules(), this.getScope());
             this.fn_readyListRules();
         } else {
             this.fn_connectToInputReference();
@@ -245,7 +249,8 @@ export class ComponentValidate extends ComponentValidateBase<ReturnType<typeof c
         CoreConfig.App
             .state(CoreConfig.States.Language)
             .observable()
-            .subscribe(() => this.fn_readyListRules());
+            .subscribe(() => this.fn_readyListRules(), this.getScope());
+        this.getObservable("prop_listRules")?.subscribe(() => this.fn_readyListRules(), this.getScope());
     }
 
     private fn_connectToInputReference() {

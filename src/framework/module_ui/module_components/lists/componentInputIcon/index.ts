@@ -1,0 +1,11 @@
+export {ComponentInputIcon as Component} from "./ComponentInputIcon";
+export {ComponentInputIconBase as Base} from "./ComponentInputIconBase";
+export {Definition} from "./Definition";
+export {Props} from "./Props";
+export type {PropsType, PropsConfigType, InputIconValue} from "./Props";
+export {Schemas} from "./Schemas";
+export type {SchemasType} from "./Schemas";
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType, MethodsComponentArgs, MethodsDataArgs} from "./Methods";
+export {createInputIconStep} from "./Step";
+export {Examples} from "./examples";

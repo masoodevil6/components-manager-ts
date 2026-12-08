@@ -135,6 +135,7 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
                         content: item.content,
                         icon: item.icon ?? undefined,
                         width: item.width,
+                        renderCell: item.renderCell,
                     })),
                     [bind.prop_header],
                     this.getScope(),
@@ -143,10 +144,11 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
                 prop_hasColSelector: bind.prop_doColSelector,
                 prop_doColSelector: bind.prop_doColSelector,
                 prop_headerIconSize: bind.prop_headerIconSize,
-                prop_backgroundColorIconColumnSelector: bind.prop_columnSelectorBackgroundColor,
-                prop_colorIconColumnSelector: bind.prop_columnSelectorColor,
-                prop_rowOptions: bind.prop_rowOptions,
-                prop_tableItemHeadStyles: this.createHeaderStyles(),
+                 prop_backgroundColorIconColumnSelector: bind.prop_columnSelectorBackgroundColor,
+                 prop_colorIconColumnSelector: bind.prop_columnSelectorColor,
+                 prop_rowOptions: bind.prop_rowOptions,
+                 prop_marginAfterHoverRow: bind.prop_marginAfterHoverRow,
+                 prop_tableItemHeadStyles: this.createHeaderStyles(),
                 prop_tableItemBodyStyles: this.createBodyStyles(),
                 prop_tableItemBodyHoverStyles: this.createHoverStyles(),
             } as any, {
@@ -274,7 +276,7 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
                     iconColor: iconColor || null,
                     iconSize,
                     title: item.content ?? item.id,
-                    content: String(this.unwrapCellValue(row[item.id])),
+                    content: item.renderCell ? item.renderCell(row, rowIndex) : String(this.unwrapCellValue(row[item.id])),
                 }));
             this._CARD_CONTEXTS.set(childName, {row, rowIndex, options: Array.isArray(options) ? options : []});
 
@@ -290,7 +292,12 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
                 } as any);
                 this._CARD_COMPONENTS.set(childName, card);
             } else {
-                card.set("prop_rows", cardRows as any);
+                const previousRows = card.get("prop_rows");
+                if (previousRows.length !== cardRows.length || cardRows.some((item, index) => {
+                    const previous = previousRows[index];
+                    return item.id !== previous.id || item.icon !== previous.icon || item.iconColor !== previous.iconColor
+                        || item.iconSize !== previous.iconSize || item.title !== previous.title || item.content !== previous.content;
+                })) card.set("prop_rows", cardRows as any);
                 card.set("prop_options", this.toMenuItems(options, row) as any);
                 card.set("prop_borderStyles", this._CARD_BORDER_STYLES as any);
             }
@@ -327,6 +334,7 @@ export class ComponentTableResponsible extends ComponentTableResponsibleBase<Ret
             title: option.title,
             ariaLabel: option.title,
             icon: option.icon ?? null,
+            iconOnly: option.iconOnly,
             action: option.action,
         }));
     }

@@ -16,6 +16,7 @@ describe("fetch category registry loader", () => {
             ["form", []],
             ["loading", []],
             ["inputs", []],
+            ["steppers", []],
         ]);
     });
 
@@ -62,13 +63,15 @@ describe("fetch category registry loader", () => {
         expect(getRegistryShape(loadedV1)).toEqual(getRegistryShape(publicV1));
         expect(loadedV1.components.map(({info}: any) => info))
             .toEqual(publicV1.components.map(({info}: any) => info));
-        expect(loadedV1.components).toHaveLength(19);
+        expect(loadedV1.components).toHaveLength(23);
         expect(loadedV1.components.every((component: any) => typeof component.loadComponent === "function")).toBe(true);
 
         const selected = loadedV1.components.find((component: any) => component.info.id === "component_input_json");
         const loadedComponent = await selected.loadComponent();
         expect((loadedComponent as any).info.id).toBe("component_input_json");
         expect(selected).not.toBe(loadedComponent);
+        const icon = loadedV1.components.find((component: any) => component.info.id === "component_input_icon");
+        expect((await icon.loadComponent()).info.id).toBe("component_input_icon");
     });
 
     it("preserves the complete public fetch registry for All", async () => {

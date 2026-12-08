@@ -11,7 +11,8 @@ import {PartAttrDefault} from "@/core_components";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {ComponentInputDateBase} from "./ComponentInputDateBase";
-import {InputDateType, PropsConfigType} from "./Props";
+import {InputDateType, InputDateValuePreset, PropsConfigType} from "./Props";
+import {resolveInputDateValuePresetTimestamp} from "./DateValuePreset";
 import {TableSelectedType} from "../componentTable/Props";
 import {Schemas} from "./Schemas";
 import {MethodsConfigType} from "./Methods";
@@ -54,6 +55,8 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
     private _CALENDAR_TYPE: CoreObservable.App<InputDateType> | null = null;
     private _SELECTED_YEAR: CoreObservable.App<number | null> | null = null;
     private _SELECTED_MONTH: CoreObservable.App<number | null> | null = null;
+    private _DRAFT_DATE: CoreObservable.App<Date | null> | null = null;
+    private _VALUE_BEFORE_DISABLE: number | null = null;
     private _MENU_SECTION_TWO_BORDER: any = null;
     private _CALENDAR_TABLE: any = null;
     private _DISPOSED = false;
@@ -65,6 +68,25 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
     ) {
         super(identity, createInputDateStep());
         this.renderComponent(config as any, methods as any, identity?.events ?? null);
+        const status = this._COMPONENT_PROPS_BIND.prop_status;
+        const value = this._COMPONENT_PROPS_BIND.prop_value;
+        const initialPreset = this._COMPONENT_PROPS_BIND.prop_initialValuePreset.get() as InputDateValuePreset | null;
+        if (value.get() == null && initialPreset != null) {
+            const calendarType = this.resolveCalendarType(
+                this._COMPONENT_PROPS_BIND.prop_type.get(),
+                CoreConfig.Settings.DirectionRtl.get(),
+            );
+            this.set("prop_value", resolveInputDateValuePresetTimestamp(initialPreset, calendarType));
+        }
+        status.subscribe((enabled) => this.syncEnabledStatus(enabled), this.getScope());
+        value.subscribe((dateValue) => {
+            if (!status.get()) {
+                if (dateValue != null) this.set("prop_value", null);
+                return;
+            }
+            if (dateValue == null) this.set("prop_value", this.getTodayTimestamp());
+        }, this.getScope());
+        this.syncEnabledStatus(status.get());
     }
 
     dispose(): void {
@@ -88,6 +110,7 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
         this._CALENDAR_TYPE = null;
         this._SELECTED_YEAR = null;
         this._SELECTED_MONTH = null;
+        this._DRAFT_DATE = null;
         this._MENU_SECTION_TWO_BORDER = null;
         this._CALENDAR_TABLE = null;
         this._RUNTIME_PROMISE = null;
@@ -150,7 +173,17 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                         prop_menuBackgroundColor_body: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
                         prop_menuBtnAcceptHas: true,
                         prop_menuBtnRejectHas: true,
-                    } as any, {} as any),
+                    } as any, {
+                        CLICK_OPEN: () => {
+                            if (!this.get("prop_status")) {
+                                this._POSITION_MENU?.closeMenu();
+                                return;
+                            }
+                            this.beginDateDraft();
+                        },
+                        CLICK_ACCEPT: (event: Event) => this.acceptDateDraft(event),
+                        CLICK_REJECT: () => this.discardDateDraft(),
+                    } as any),
                 );
                 this._POSITION_MENU.set(
                     "prop_menuBody",
@@ -158,10 +191,25 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                 );
             }
 
+            const hiddenName = this._COMPONENT_PROPS_BIND.prop_name;
+            const hiddenValue = CoreObservable.App.computed(
+                (value: number | null) => value == null ? "" : String(value),
+                [this._COMPONENT_PROPS_BIND.prop_value],
+                this.getScope(),
+            );
+            const formValue = CoreReactive.App.input({
+                // Set type before the reactive value binding. For hidden inputs,
+                // assigning value while the input is still text can leave the
+                // form submission value stale in DOM implementations.
+                props: {type: "hidden"},
+                attrsBind: {name: hiddenName},
+                propsBind: {value: hiddenValue},
+            });
+
             return CoreReactive.App.part("section", {
                 attrs: {...attrs},
                 className: ["d-block", "w-100"],
-                children: [this._POSITION_MENU.getReactiveElement()],
+                children: [this._POSITION_MENU.getReactiveElement(), formValue],
             });
         }, [this._RUNTIME_READY], this.getScope()) as any;
     }
@@ -170,10 +218,17 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
         if (!this._HEADER) {
             const runtime = this._RUNTIME;
             if (!runtime) return CoreReactive.App.part("section", {attrs: {...attrs}});
+            const labelTitle = CoreObservable.App.computed(
+                (customTitle: string | null, _language: unknown) => customTitle?.trim()
+                    ? customTitle
+                    : CoreLanguage.App.translate(Keys.category.components.inputDate.texts.label).get(),
+                [this._COMPONENT_PROPS_BIND.prop_labelTitle, CoreConfig.Settings.Language.observable()],
+                this.getScope(),
+            );
             this._HEADER_LABEL = this.createWorkflowChild(
                 Core.Dictionary.WorkflowNodeNames.inputDateHeaderLabel,
                 () => new runtime.Label.Component({
-                    prop_labelTitle: CoreLanguage.App.translate(Keys.category.components.inputDate.texts.label).get(),
+                    prop_labelTitle: labelTitle as any,
                     classList: ["d-block"],
                     styles: {marginBlockEnd: UtilStyle.Css_Margin(CoreConfig.Settings.SizeName.get())},
                 } as any, {} as any),
@@ -181,6 +236,13 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
             const controls = this.executeSchemaPart(Schemas.HEADER_CONTROLS.part, {});
             this._HEADER = CoreReactive.App.part("section", {
                 attrs: {...attrs},
+                attrsBind: {
+                    "data-float-menu-trigger-ignore": CoreObservable.App.computed(
+                        (enabled: boolean) => enabled ? null : "",
+                        [this._COMPONENT_PROPS_BIND.prop_status],
+                        this.getScope(),
+                    ),
+                },
                 className: ["d-flex", "flex-column", "w-100"],
                 children: [this._HEADER_LABEL.getReactiveElement(), controls],
             });
@@ -194,7 +256,20 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
             if (!runtime) return CoreReactive.App.part("section", {attrs: {...attrs}});
             const bind = this._COMPONENT_PROPS_BIND;
             const iconShow = data?.["prop_iconShow"] ?? bind.prop_iconShow;
+            const status = data?.["prop_status"] ?? bind.prop_status;
             const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
+            const language = CoreConfig.Settings.Language.observable();
+            const disabled = CoreObservable.App.computed((enabled: boolean) => !enabled, [status], this.getScope());
+            const triggerIgnore = CoreObservable.App.computed((enabled: boolean) => enabled ? null : "", [status], this.getScope());
+            const committedInputValue = CoreObservable.App.computed(
+                (value: number | null, requestedType: InputDateType | null, isRtl: boolean, currentLanguage: any) => {
+                    const date = this.getDateFromTimestamp(value);
+                    if (!date) return "";
+                    return this.formatDate(date, this.resolveCalendarType(requestedType, isRtl), currentLanguage);
+                },
+                [bind.prop_value, bind.prop_type, directionRtl, language],
+                this.getScope(),
+            );
             const leftBorderRadiusHas = CoreObservable.App.computed(
                 (isRtl: boolean, showIcon: boolean) => !isRtl && !showIcon,
                 [directionRtl, iconShow],
@@ -270,19 +345,16 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                 this._HEADER_BORDER,
                 Core.Dictionary.WorkflowNodeNames.inputDateHeaderInput,
                 () => new runtime.InputSimple.Component({
+                    prop_inputName: null,
+                    prop_inputDisable: disabled,
+                    prop_inputReadOnly: true,
+                    prop_inputValue: committedInputValue,
                     prop_inputBorderTopLeftRadiusHas: leftBorderRadiusHas,
                     prop_inputBorderBottomLeftRadiusHas: leftBorderRadiusHas,
                     prop_inputBorderTopRightRadiusHas: rightBorderRadiusHas,
                     prop_inputBorderBottomRightRadiusHas: rightBorderRadiusHas,
                     styles: CoreObservable.App.computed((sizeName: any, showIcon: boolean) => {
                         const padding = UtilStyle.Css_Padding(sizeName) as any;
-                        const checkboxWidth = UtilStyle.Css_SizeCalc(
-                            padding,
-                            UtilConst.Operation.ADD,
-                            UtilStyle.Css_Height(sizeName) as any,
-                            UtilConst.Operation.ADD,
-                            padding,
-                        );
                         const iconWidth = UtilStyle.Css_SizeCalc(
                             UtilStyle.Css_IconSize(sizeName) as any,
                             UtilConst.Operation.ADD,
@@ -291,8 +363,8 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                             padding,
                         );
                         const width = showIcon && prop_icon != null
-                            ? UtilStyle.Css_SizeCalc("100%" as any, UtilConst.Operation.MINUS, checkboxWidth as any, UtilConst.Operation.MINUS, iconWidth as any)
-                            : UtilStyle.Css_SizeCalc("100%" as any, UtilConst.Operation.MINUS, checkboxWidth as any);
+                            ? UtilStyle.Css_SizeCalc("100%" as any, UtilConst.Operation.MINUS, iconWidth as any)
+                            : UtilStyle.Css_SizeCalc("100%" as any);
                         return {width, minWidth: UtilStyle.Css_SizeUnit(0, UtilConst.Units.PERCENT), flex: "0 0 auto"};
                     }, [CoreConfig.Settings.SizeName.observable(), iconShow], this.getScope()),
                 } as any, {} as any),
@@ -301,7 +373,23 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                 this._HEADER_BORDER,
                 Core.Dictionary.WorkflowNodeNames.inputDateHeaderCheckBox,
                 () => {
-                    const checkbox = new runtime.InputCheckBox.Component({} as any, {
+                    const checkbox = new runtime.InputCheckBox.Component({
+                        prop_value: status,
+                        prop_borderIconStyles: CoreObservable.App.computed(
+                            (isRtl: boolean) => isRtl
+                                ? {
+                                    "border-top-right-radius": UtilStyle.Style_Important(UtilStyle.Css_SizeUnit(0, UtilConst.Units.PEXEL)),
+                                    "border-bottom-right-radius": UtilStyle.Style_Important(UtilStyle.Css_SizeUnit(0, UtilConst.Units.PEXEL)),
+                                }
+                                : {
+                                    "border-top-left-radius": UtilStyle.Style_Important(UtilStyle.Css_SizeUnit(0, UtilConst.Units.PEXEL)),
+                                    "border-bottom-left-radius": UtilStyle.Style_Important(UtilStyle.Css_SizeUnit(0, UtilConst.Units.PEXEL)),
+                                },
+                            [directionRtl],
+                            this.getScope(),
+                        ),
+                        styles: CoreObservable.App.computed((boxSize: string) => ({width: boxSize, flex: "0 0 auto"}), [iconBoxSize], this.getScope()),
+                    } as any, {
                         CLICK: () => {
                             if (this._POSITION_MENU?.get("prop_menuIsOpen")) {
                                 this._POSITION_MENU.closeMenu();
@@ -323,8 +411,15 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                     className: ["d-flex", "w-100"],
                     styles: {display: "flex", flexDirection: "row", alignItems: "stretch", height: "100%"},
                     children: [
-                        this._HEADER_ICON.getReactiveElement(),
-                        this._HEADER_INPUT.getReactiveElement(),
+                        CoreReactive.App.part("section", {
+                            attrsBind: {"data-float-menu-trigger-ignore": triggerIgnore},
+                            className: ["d-flex"],
+                            styles: {display: "flex", flex: "1 1 auto", minWidth: "0"},
+                            children: [
+                                this._HEADER_ICON.getReactiveElement(),
+                                this._HEADER_INPUT.getReactiveElement(),
+                            ],
+                        }),
                         this._HEADER_CHECKBOX.getReactiveElement(),
                     ],
                 }),
@@ -422,13 +517,33 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
             const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
             const language = CoreConfig.Settings.Language.observable();
             const calendarType = CoreObservable.App.computed(
-                (requestedType: InputDateType | null, isRtl: boolean) => requestedType ?? (isRtl ? InputDateType.SOLAR : InputDateType.GREGORIAN),
+                (requestedType: InputDateType | null, isRtl: boolean) => this.resolveCalendarType(requestedType, isRtl),
                 [bind.prop_type, directionRtl],
                 this.getScope(),
             );
+            const selectedYear = new CoreObservable.App<number | null>(this.getCurrentYear(calendarType.get()));
+            const selectedMonth = new CoreObservable.App<number | null>(this.getCurrentMonth(calendarType.get()));
+            const draftDate = new CoreObservable.App<Date | null>(null);
+            this._CALENDAR_TYPE = calendarType;
+            this._SELECTED_YEAR = selectedYear;
+            this._SELECTED_MONTH = selectedMonth;
+            this._DRAFT_DATE = draftDate;
+            const initialDate = this.getDateFromTimestamp(bind.prop_value.get());
+            if (initialDate) {
+                draftDate.set(initialDate);
+                const initialParts = this.getCalendarParts(initialDate, calendarType.get());
+                selectedYear.set(initialParts.year);
+                selectedMonth.set(initialParts.month);
+            }
             const yearOptions = CoreObservable.App.computed(
-                (type: InputDateType, currentLanguage: any) => this.getYearOptions(type, currentLanguage),
-                [calendarType, language],
+                (type: InputDateType, currentLanguage: any, previousYears: number, nextYears: number, focusedYear: number | null) => this.getYearOptions(
+                    type,
+                    currentLanguage,
+                    previousYears,
+                    nextYears,
+                    focusedYear,
+                ),
+                [calendarType, language, bind.prop_prevYears, bind.prop_nextYears, selectedYear],
                 this.getScope(),
             );
             const monthOptions = CoreObservable.App.computed(
@@ -436,14 +551,14 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                 [calendarType, language],
                 this.getScope(),
             );
-            const selectedYear = new CoreObservable.App<number | null>(this.getCurrentYear(calendarType.get()));
-            const selectedMonth = new CoreObservable.App<number | null>(this.getCurrentMonth(calendarType.get()));
-            this._CALENDAR_TYPE = calendarType;
-            this._SELECTED_YEAR = selectedYear;
-            this._SELECTED_MONTH = selectedMonth;
             calendarType.subscribe((type) => {
-                selectedYear.set(this.getCurrentYear(type));
-                selectedMonth.set(this.getCurrentMonth(type));
+                const basisDate = draftDate.get() ?? this.getDateFromTimestamp(bind.prop_value.get());
+                const parts = basisDate
+                    ? this.getCalendarParts(basisDate, type)
+                    : {year: this.getCurrentYear(type), month: this.getCurrentMonth(type), day: 1};
+                selectedYear.set(parts.year);
+                selectedMonth.set(parts.month);
+                this.syncCalendarSelection();
             }, this.getScope());
 
             if (!this._YEAR_SELECT) {
@@ -469,7 +584,7 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                     } as any, {
                         SELECT_CHANGE: (_event: Event, _dataArgs: any, componentArgs: any) => {
                             const value = componentArgs?.VALUE;
-                            selectedYear.set(value == null ? null : Number(value));
+                            this.changeCalendarYear(value == null ? null : Number(value));
                         },
                     } as any),
                 );
@@ -512,7 +627,7 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                     } as any, {
                         SELECT_CHANGE: (_event: Event, _dataArgs: any, componentArgs: any) => {
                             const value = componentArgs?.VALUE;
-                            selectedMonth.set(value == null ? null : Number(value));
+                            this.changeCalendarMonth(value == null ? null : Number(value));
                         },
                     } as any),
                 );
@@ -613,6 +728,8 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                     prop_header: calendarHeaders,
                     prop_data: calendarRows,
                     prop_valueType: TableSelectedType.COL,
+                    prop_valueRow: null,
+                    prop_valueCol: null,
                     prop_valueCol_backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1),
                     prop_valueCol_textColor: UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1),
                     prop_hasColNumber: false,
@@ -647,8 +764,11 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
                     prop_tableItemBodyHoverStyles: {
                         backgroundColor: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_5),
                     },
-                } as any, {} as any),
+                } as any, {
+                    SELECT_COL: (event: Event, dataArgs: any) => this.selectCalendarCell(event, dataArgs),
+                } as any),
             );
+            this.syncCalendarSelection();
             const tableContent = CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(
                 (component: any, nestedName?: string) => {
                     if (component !== this._MENU_SECTION_TWO_BORDER) {
@@ -689,6 +809,181 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
         }
     }
 
+    private resolveCalendarType(requestedType: InputDateType | null, isRtl: boolean): InputDateType {
+        return requestedType ?? (isRtl ? InputDateType.SOLAR : InputDateType.GREGORIAN);
+    }
+
+    private syncEnabledStatus(enabled: boolean): void {
+        if (enabled) {
+            const previousValue = this._VALUE_BEFORE_DISABLE;
+            this._VALUE_BEFORE_DISABLE = null;
+            if (this._COMPONENT_PROPS_BIND.prop_value.get() == null) {
+                this.set("prop_value", previousValue ?? this.getTodayTimestamp());
+            }
+            this.beginDateDraft();
+            return;
+        }
+        const currentValue = this._COMPONENT_PROPS_BIND.prop_value.get();
+        if (currentValue != null) this._VALUE_BEFORE_DISABLE = currentValue;
+        if (currentValue != null) this.set("prop_value", null);
+        this._DRAFT_DATE?.set(null);
+        this.syncCalendarSelection();
+        if (this._POSITION_MENU?.get("prop_menuIsOpen")) this._POSITION_MENU.closeMenu();
+    }
+
+    private getTodayTimestamp(): number {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return Math.floor(today.getTime() / 1000);
+    }
+
+    private getDateFromTimestamp(value: unknown): Date | null {
+        if (value == null || value === "") return null;
+        const timestamp = typeof value === "number" ? value : Number(value);
+        if (!Number.isFinite(timestamp)) return null;
+        const date = new Date(timestamp * 1000);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    private formatDate(date: Date, type: InputDateType, language: any): string {
+        const calendar = type === InputDateType.SOLAR ? "persian" : "gregory";
+        return new Intl.DateTimeFormat(this.getIntlLocale(language), {
+            calendar,
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        }).format(date);
+    }
+
+    private getCalendarParts(date: Date, type: InputDateType): {year: number; month: number; day: number} {
+        if (type === InputDateType.SOLAR) {
+            const parts = toJalaali(date);
+            return {year: parts.jy, month: parts.jm, day: parts.jd};
+        }
+        return {year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate()};
+    }
+
+    private createCalendarDate(type: InputDateType, year: number, month: number, day: number): Date | null {
+        if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12) {
+            return null;
+        }
+        const {dayCount} = this.getCalendarMetrics(type, year, month);
+        if (day < 1 || day > dayCount) return null;
+        if (type === InputDateType.SOLAR) {
+            const gregorian = toGregorian(year, month, day);
+            return new Date(gregorian.gy, gregorian.gm - 1, gregorian.gd);
+        }
+        return new Date(year, month - 1, day);
+    }
+
+    private beginDateDraft(): void {
+        if (!this.get("prop_status")) return;
+        if (!this._CALENDAR_TYPE || !this._SELECTED_YEAR || !this._SELECTED_MONTH || !this._DRAFT_DATE) return;
+        const date = this.getDateFromTimestamp(this._COMPONENT_PROPS_BIND.prop_value.get());
+        this._DRAFT_DATE.set(date);
+        const type = this._CALENDAR_TYPE.get();
+        const parts = date
+            ? this.getCalendarParts(date, type)
+            : {year: this.getCurrentYear(type), month: this.getCurrentMonth(type), day: 1};
+        this._SELECTED_YEAR.set(parts.year);
+        this._SELECTED_MONTH.set(parts.month);
+        this.syncCalendarSelection();
+    }
+
+    private acceptDateDraft(event: Event): boolean {
+        if (!this.get("prop_status")) return false;
+        const date = this._DRAFT_DATE?.get() ?? null;
+        const type = this._CALENDAR_TYPE?.get();
+        if (!date || !type) return false;
+        const value = Math.floor(date.getTime() / 1000);
+        this.set("prop_value", value);
+        this.executeMethod("CHANGE", event, {
+            DATE: new Date(date.getTime()),
+            CALENDAR_TYPE: type,
+        });
+        return true;
+    }
+
+    private discardDateDraft(): void {
+        if (!this._DRAFT_DATE) return;
+        const date = this.getDateFromTimestamp(this._COMPONENT_PROPS_BIND.prop_value.get());
+        this._DRAFT_DATE.set(date);
+        if (date && this._CALENDAR_TYPE && this._SELECTED_YEAR && this._SELECTED_MONTH) {
+            const parts = this.getCalendarParts(date, this._CALENDAR_TYPE.get());
+            this._SELECTED_YEAR.set(parts.year);
+            this._SELECTED_MONTH.set(parts.month);
+        }
+        this.syncCalendarSelection();
+    }
+
+    private changeCalendarYear(year: number | null): void {
+        if (year == null || !this._SELECTED_YEAR) return;
+        this._SELECTED_YEAR.set(year);
+        this.preserveDraftDayInCurrentView();
+    }
+
+    private changeCalendarMonth(month: number | null): void {
+        if (month == null || !this._SELECTED_MONTH) return;
+        this._SELECTED_MONTH.set(month);
+        this.preserveDraftDayInCurrentView();
+    }
+
+    private preserveDraftDayInCurrentView(): void {
+        const draft = this._DRAFT_DATE?.get() ?? null;
+        const type = this._CALENDAR_TYPE?.get();
+        const year = this._SELECTED_YEAR?.get();
+        const month = this._SELECTED_MONTH?.get();
+        if (draft && type && year != null && month != null) {
+            const previous = this.getCalendarParts(draft, type);
+            const {dayCount} = this.getCalendarMetrics(type, year, month);
+            const nextDate = this.createCalendarDate(type, year, month, Math.min(previous.day, dayCount));
+            this._DRAFT_DATE?.set(nextDate);
+        }
+        this.syncCalendarSelection();
+    }
+
+    private selectCalendarCell(_event: Event, args: {rowIndex?: number; colIndex?: number}): void {
+        const type = this._CALENDAR_TYPE?.get();
+        const year = this._SELECTED_YEAR?.get();
+        const month = this._SELECTED_MONTH?.get();
+        const rowIndex = Number(args?.rowIndex);
+        const colIndex = Number(args?.colIndex);
+        if (!type || year == null || month == null || !Number.isInteger(rowIndex) || !Number.isInteger(colIndex) || colIndex < 0 || colIndex > 6) {
+            this.syncCalendarSelection();
+            return;
+        }
+        const {firstWeekday, dayCount} = this.getCalendarMetrics(type, year, month);
+        const day = rowIndex * 7 + colIndex - firstWeekday + 1;
+        const date = this.createCalendarDate(type, year, month, day);
+        if (!date || day > dayCount) {
+            this.syncCalendarSelection();
+            return;
+        }
+        this._DRAFT_DATE?.set(date);
+        this.syncCalendarSelection();
+    }
+
+    private syncCalendarSelection(): void {
+        if (!this._CALENDAR_TABLE || !this._CALENDAR_TYPE || !this._SELECTED_YEAR || !this._SELECTED_MONTH) return;
+        const date = this._DRAFT_DATE?.get() ?? null;
+        const year = this._SELECTED_YEAR.get();
+        const month = this._SELECTED_MONTH.get();
+        const type = this._CALENDAR_TYPE.get();
+        let row: number | null = null;
+        let col: number | null = null;
+        if (date && year != null && month != null) {
+            const parts = this.getCalendarParts(date, type);
+            if (parts.year === year && parts.month === month) {
+                const {firstWeekday} = this.getCalendarMetrics(type, year, month);
+                const cellIndex = firstWeekday + parts.day - 1;
+                row = Math.floor(cellIndex / 7);
+                col = cellIndex % 7;
+            }
+        }
+        this._CALENDAR_TABLE.set("prop_valueRow", row);
+        this._CALENDAR_TABLE.set("prop_valueCol", col);
+    }
+
     private getCurrentYear(type: InputDateType): number {
         const now = new Date();
         return type === InputDateType.SOLAR ? toJalaali(now).jy : now.getFullYear();
@@ -699,11 +994,21 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
         return type === InputDateType.SOLAR ? toJalaali(now).jm : now.getMonth() + 1;
     }
 
-    private getYearOptions(type: InputDateType, language: any): Array<{id: number; name: string}> {
+    private getYearOptions(
+        type: InputDateType,
+        language: any,
+        previousYears: number,
+        nextYears: number,
+        focusedYear: number | null,
+    ): Array<{id: number; name: string}> {
         const currentYear = this.getCurrentYear(type);
+        const previous = Math.max(0, Math.floor(Number(previousYears) || 0));
+        const next = Math.max(0, Math.floor(Number(nextYears) || 0));
+        const firstYear = Math.min(currentYear - previous, focusedYear ?? currentYear);
+        const lastYear = Math.max(currentYear + next, focusedYear ?? currentYear);
         const numberFormat = new Intl.NumberFormat(this.getIntlLocale(language), {useGrouping: false});
-        return Array.from({length: 101}, (_value, index) => {
-            const year = currentYear - index;
+        return Array.from({length: lastYear - firstYear + 1}, (_value, index) => {
+            const year = lastYear - index;
             return {id: year, name: numberFormat.format(year)};
         });
     }
@@ -756,6 +1061,23 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
         }));
     }
 
+    private getCalendarMetrics(type: InputDateType, year: number, month: number): {dayCount: number; firstWeekday: number} {
+        if (type === InputDateType.SOLAR) {
+            const firstDate = toGregorian(year, month, 1);
+            const nextDate = month === 12 ? toGregorian(year + 1, 1, 1) : toGregorian(year, month + 1, 1);
+            const firstTimestamp = Date.UTC(firstDate.gy, firstDate.gm - 1, firstDate.gd);
+            const nextTimestamp = Date.UTC(nextDate.gy, nextDate.gm - 1, nextDate.gd);
+            return {
+                dayCount: Math.round((nextTimestamp - firstTimestamp) / 86400000),
+                firstWeekday: (new Date(firstTimestamp).getUTCDay() + 1) % 7,
+            };
+        }
+        return {
+            dayCount: new Date(Date.UTC(year, month, 0)).getUTCDate(),
+            firstWeekday: new Date(Date.UTC(year, month - 1, 1)).getUTCDay(),
+        };
+    }
+
     private getCalendarRows(
         type: InputDateType,
         year: number,
@@ -764,20 +1086,7 @@ export class ComponentInputDate extends ComponentInputDateBase<ReturnType<typeof
     ): Array<Record<string, string>> {
         const locale = this.getIntlLocale(language);
         const numberFormat = new Intl.NumberFormat(locale, {useGrouping: false});
-        let dayCount: number;
-        let firstWeekday: number;
-
-        if (type === InputDateType.SOLAR) {
-            const firstDate = toGregorian(year, month, 1);
-            const nextDate = month === 12 ? toGregorian(year + 1, 1, 1) : toGregorian(year, month + 1, 1);
-            const firstTimestamp = Date.UTC(firstDate.gy, firstDate.gm - 1, firstDate.gd);
-            const nextTimestamp = Date.UTC(nextDate.gy, nextDate.gm - 1, nextDate.gd);
-            dayCount = Math.round((nextTimestamp - firstTimestamp) / 86400000);
-            firstWeekday = (new Date(firstTimestamp).getUTCDay() + 1) % 7;
-        } else {
-            dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
-            firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-        }
+        const {dayCount, firstWeekday} = this.getCalendarMetrics(type, year, month);
 
         const rows = Array.from({length: 6}, () => ({
             day_0: "", day_1: "", day_2: "", day_3: "", day_4: "", day_5: "", day_6: "",

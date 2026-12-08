@@ -196,6 +196,11 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
                 for (const propName of Object.keys(ComponentLabelTraitDefinition.props)) {
                     labelProps[propName] = data?.[propName] ?? bind[propName];
                 }
+                labelProps.styles = CoreObservable.App.computed(
+                    (sizeName: any) => ({marginBottom: UtilStyle.Css_Margin(sizeName)}),
+                    [CoreConfig.Settings.SizeName.observable()],
+                    this.getScope(),
+                );
                 this._LABEL_CHILD = new runtime.Component(labelProps, {
                     CLICK: (event: Event) => this.pr_setChangeValue(event),
                 } as any, {
@@ -251,9 +256,8 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
         const prop_borderIconBackground_selected     = data?.["prop_borderIconBackground_selected"]     ?? bind.prop_borderIconBackground_selected;
         const prop_borderIconBackground_unSelected   = data?.["prop_borderIconBackground_unSelected"]   ?? bind.prop_borderIconBackground_unSelected;
         const prop_borderIconBackground_disable      = data?.["prop_borderIconBackground_disable"]       ?? bind.prop_borderIconBackground_disable;
-        const directionRtl = CoreConfig.Settings.DirectionRtl.observable();
-        const leftBorderRadiusHas = CoreObservable.App.computed((isRtl: boolean) => isRtl, [directionRtl], this.getScope());
-        const rightBorderRadiusHas = CoreObservable.App.computed((isRtl: boolean) => !isRtl, [directionRtl], this.getScope());
+        // Keep the checkbox border in its normal rounded shape on every corner.
+        const borderRadiusHas = CoreObservable.App.computed(() => true, [], this.getScope());
 
         const control = createCheckBoxControl({
             value: prop_value,
@@ -269,15 +273,15 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
             borderIconBackgroundSelected: prop_borderIconBackground_selected,
             borderIconBackgroundUnSelected: prop_borderIconBackground_unSelected,
             borderIconBackgroundDisable: prop_borderIconBackground_disable,
-            borderTopLeftRadiusHas: leftBorderRadiusHas,
-            borderTopRightRadiusHas: rightBorderRadiusHas,
-            borderBottomLeftRadiusHas: leftBorderRadiusHas,
-            borderBottomRightRadiusHas: rightBorderRadiusHas,
+            borderTopLeftRadiusHas: borderRadiusHas,
+            borderTopRightRadiusHas: borderRadiusHas,
+            borderBottomLeftRadiusHas: borderRadiusHas,
+            borderBottomRightRadiusHas: borderRadiusHas,
             icon: bind.prop_icon,
             iconClass: bind.prop_iconClass,
             iconStyles: bind.prop_iconStyles,
             scope: this.getScope(),
-            containerStyles: CoreObservable.App.computed((sizeName: any) => {
+            containerStyles: CoreObservable.App.computed((sizeName: any, isRtl: boolean) => {
                 const iconSize = UtilStyle.Css_IconSize(sizeName) as any;
                 const padding = UtilStyle.Css_Padding(sizeName) as any;
                 const size = UtilStyle.Css_SizeCalc(
@@ -287,8 +291,14 @@ export class ComponentInputCheckBox extends ComponentInputCheckBoxBase<ReturnTyp
                     UtilConst.Operation.ADD,
                     padding,
                 );
-                return {width: size, height: size, flex: "0 0 auto", margin: null};
-            }, [CoreConfig.Settings.SizeName.observable()], this.getScope()),
+                return {
+                    width: size,
+                    height: size,
+                    flex: "0 0 auto",
+                    margin: null,
+                    float: isRtl ? "right" : "left",
+                };
+            }, [CoreConfig.Settings.SizeName.observable(), CoreConfig.Settings.DirectionRtl.observable()], this.getScope()),
             onClick: (event) => this.pr_setChangeValue(event),
             unique: (this as any)._COMPONENT_STEP?.click ?? undefined,
         });

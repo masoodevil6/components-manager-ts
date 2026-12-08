@@ -1,0 +1,50 @@
+import {CreateTranslationKey} from "@/util_brands";
+
+export const Keys = {category: {components: {stepper: {
+    name: CreateTranslationKey(),
+    description: CreateTranslationKey(),
+    props: {
+        steps: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        current: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        params: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        size: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        clickable: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        showBody: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        selectedBackground: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        unselectedBackground: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        selectedColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        unselectedColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        errorBackground: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        class: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        styles: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    schemas: {
+        root: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        list: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        item: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        rail: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        number: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        connector: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        content: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        header: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        title: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        description: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        body: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        message: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    methods: {
+        change: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        click: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+    texts: {
+        completed: CreateTranslationKey(),
+    },
+    examples: {
+        default: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        clickable: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        withBody: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        withError: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        reactive: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+        customColors: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+    },
+}}}};

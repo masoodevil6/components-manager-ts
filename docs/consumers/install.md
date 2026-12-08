@@ -22,7 +22,7 @@ http://localhost:3000/api/packages/masoodevil6/npm/
 
 - نسخهٔ Gitea باید از Package Registry و NPM پشتیبانی کند؛ Package Registry از Gitea 1.17 به بعد موجود است.
 - در Gitea یک Personal Access Token بسازید که مجوز `package` داشته باشد. برای انتشار دسترسی خواندن و نوشتن لازم است؛ برای نصب از بستهٔ خصوصی، دسترسی خواندن کافی است.
-- پیش از انتشار، در صفحهٔ Packages مالک Gitea بررسی کنید که نام و نسخهٔ `component-manager@0.0.12` قبلاً ثبت نشده باشد. Gitea اجازهٔ انتشار دوبارهٔ همان نام و نسخه را نمی‌دهد؛ برای انتشار جدید، شمارهٔ نسخه را افزایش دهید.
+- پیش از انتشار، در صفحهٔ Packages مالک Gitea بررسی کنید که نام و نسخهٔ درج‌شده در `package.json` قبلاً ثبت نشده باشد. Gitea اجازهٔ انتشار دوبارهٔ همان نام و نسخه را نمی‌دهد؛ برای انتشار جدید، شمارهٔ نسخه را افزایش دهید.
 
 جزئیات رسمی در [راهنمای NPM Package Registry گیتیا](https://docs.gitea.com/usage/packages/npm/) آمده است.
 
@@ -58,22 +58,23 @@ npm publish --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 اسکریپت `prepack` در `package.json` هنگام انتشار build را اجرا می‌کند. پس از انتشار، وجود نسخه را بررسی کنید:
 
 ```powershell
-npm view component-manager@0.0.12 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
+$version = node -p "require('./package.json').version"
+npm view "component-manager@$version" --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
 انتشار یک نسخه در registry اقدامی جدا از بررسی محلی است؛ پس از انتشار، همان نام و نسخه را نمی‌توان دوباره منتشر کرد.
 
 ## انتشار نسخهٔ جدید
 
-هر انتشار باید شمارهٔ نسخهٔ تازه‌ای داشته باشد. برای نمونه، پس از انتشار `0.0.11`، انتشار اصلاح بعدی می‌تواند `0.0.12` باشد. برای انتخاب نوع افزایش نسخه، سیاست نسخه‌گذاری پروژه را دنبال کنید: `patch` برای اصلاحات، `minor` برای قابلیت‌های سازگار و `major` برای تغییرات ناسازگار.
+هر انتشار باید شمارهٔ نسخهٔ تازه‌ای داشته باشد. برای انتخاب نوع افزایش نسخه، سیاست پروژه را دنبال کنید: `patch` برای اصلاحات سازگار، `minor` برای قابلیت جدید سازگار و `major` برای تغییر ناسازگار.
 
 پیش از شروع، تغییرات را بازبینی کنید، یادداشت‌های انتشار را در `CHANGELOG.md` به‌روز کنید و مطمئن شوید working tree آمادهٔ ساخت release است. سپس از ریشهٔ پروژه نوع افزایش نسخه را اجرا کنید. فرمان زیر نسخهٔ patch را افزایش می‌دهد و `package.json` و `package-lock.json` را به‌روز می‌کند:
 
 ```powershell
-npm version patch
+npm version patch --no-git-tag-version
 ```
 
-برای افزایش نوع دیگر، `patch` را با `minor` یا `major` جایگزین کنید. `npm version` در مخزن Git معمولاً commit و tag نسخه را نیز می‌سازد؛ پیش از اجرا، working tree را بررسی کنید و بعد از اجرا commit، tag و فایل‌های نسخه را بازبینی کنید. اگر ساخت commit و tag خودکار مطلوب نیست، از `npm --no-git-tag-version version patch` استفاده کنید و commit/tag را طبق روند release پروژه جداگانه بسازید.
+برای افزایش نوع دیگر، `patch` را با `minor` یا `major` جایگزین کنید. گزینهٔ `--no-git-tag-version` فقط `package.json` و `package-lock.json` را هماهنگ می‌کند و commit یا tag نمی‌سازد؛ تغییرات نسخه را همراه تغییرات release بازبینی کنید.
 
 `npm version` در حالت عادی روی working tree ناپاک متوقف می‌شود. بنابراین تغییرات release را ابتدا کامل و بازبینی کنید؛ برای عبور اجباری از این بررسی از `--force` استفاده نکنید، چون ممکن است تغییرات منتشرنشده وارد release شوند.
 
@@ -85,10 +86,11 @@ npm pack --dry-run --ignore-scripts
 npm publish --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
-`npm publish` اسکریپت `prepack` پروژه را اجرا می‌کند و خروجی buildشده را منتشر می‌کند. نسخهٔ منتشرشده را با شمارهٔ جدید بررسی کنید؛ برای نمونه، پس از افزایش patch از `0.0.11` به `0.0.12`:
+`npm publish` اسکریپت `prepack` پروژه را اجرا می‌کند و خروجی buildشده را منتشر می‌کند. نسخهٔ منتشرشده را با شمارهٔ جدید بررسی کنید:
 
 ```powershell
-npm view component-manager@0.0.12 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
+$version = node -p "require('./package.json').version"
+npm view "component-manager@$version" --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
 در صورت push سورس به Gitea، commit و tag مربوط به همان نسخه را نیز جداگانه push کنید. این کار انتشار npm package را جایگزین نمی‌کند؛ `npm publish` همچنان لازم است.

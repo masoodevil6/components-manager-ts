@@ -11,6 +11,7 @@ export enum InputSimpleTypes {
 export const Props = {
     prop_inputName: Define_ComponentProp<string | null>({ prop: "prop_inputName", default: null, name: Keys.category.components.inputSimple.props.inputName.name, description: Keys.category.components.inputSimple.props.inputName.description }),
     prop_inputDisable: Define_ComponentProp<boolean>({ prop: "prop_inputDisable", default: false, name: Keys.category.components.inputSimple.props.inputDisable.name, description: Keys.category.components.inputSimple.props.inputDisable.description }),
+    prop_inputReadOnly: Define_ComponentProp<boolean>({ prop: "prop_inputReadOnly", default: false, name: Keys.category.components.inputSimple.props.inputReadOnly.name, description: Keys.category.components.inputSimple.props.inputReadOnly.description }),
     prop_inputValue: Define_ComponentProp<string | null>({ prop: "prop_inputValue", default: null, name: Keys.category.components.inputSimple.props.inputValue.name, description: Keys.category.components.inputSimple.props.inputValue.description }),
     prop_inputClass: Define_ComponentProp<string[]>({ prop: "prop_inputClass", default: ["form-control"], name: Keys.category.components.inputSimple.props.inputClass.name, description: Keys.category.components.inputSimple.props.inputClass.description }),
     prop_inputStyles: Define_ComponentProp<Record<string, string>>({ prop: "prop_inputStyles", default: {}, name: Keys.category.components.inputSimple.props.inputStyles.name, description: Keys.category.components.inputSimple.props.inputStyles.description }),

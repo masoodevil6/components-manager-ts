@@ -2,7 +2,7 @@
   "name": "internal-consumer-test",
   "private": true,
   "type": "module",
-  "scripts": {"predev": "node ../../scripts/generate-lazy-components.mjs", "dev": "vite --host 127.0.0.1", "prebuild": "node ../../scripts/generate-lazy-components.mjs", "build": "vite build", "preview": "vite preview --host 127.0.0.1"},
+  "scripts": {"predev": "npm --prefix ../.. run build:runtime", "dev": "vite --host 127.0.0.1", "prebuild": "node ../../scripts/generate-lazy-components.mjs", "build": "vite build", "preview": "vite preview --host 127.0.0.1"},
   "dependencies": {"component-manager": "file:../.."},
   "devDependencies": {"vite": "^6.4.1"}
 }

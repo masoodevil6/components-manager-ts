@@ -438,7 +438,7 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
             whiteSpace: "nowrap",
         }), [sizeName, verticalItemLayout, iconFrameSize], this.getScope());
         const button = new ComponentButton({
-            prop_btnTitle: item.title ?? "",
+            prop_btnTitle: "iconOnly" in item && item.iconOnly && item.icon ? "" : item.title ?? "",
             prop_btnIcon: item.icon ? this.createColoredIconDefinition(item.icon) : null,
             prop_btnVariant: "ghost" as any,
             prop_btnSemantic: "custom" as any,
@@ -470,6 +470,10 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
         const buttonRoot = button.getElement() as HTMLElement;
         const buttonElement = buttonRoot.querySelector('[data-part-name="part-button"]') as HTMLButtonElement | null;
         buttonElement?.setAttribute("role", "menuitem");
+        if ("iconOnly" in item && item.iconOnly && item.icon && item.title) {
+            buttonElement?.setAttribute("title", item.title);
+            buttonElement?.setAttribute("aria-label", item.title);
+        }
         if (item.ariaLabel) buttonElement?.setAttribute("aria-label", item.ariaLabel);
         if (hasChildren) buttonElement?.setAttribute("aria-haspopup", "menu");
 
@@ -550,7 +554,9 @@ export class ComponentMenuMore extends CoreComponents.App<PropsType & Record<str
                 },
             },
             children: [
-                button.getReactiveElement(),
+                "renderSelector" in item && item.renderSelector
+                    ? item.renderSelector(buttonRoot)
+                    : button.getReactiveElement(),
                 this.createSubmenuIndicator(level, layout, hasChildren, verticalItemLayout),
             ],
         });

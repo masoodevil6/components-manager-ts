@@ -1,0 +1,13 @@
+export {ComponentInputColorSimple as Component} from "./ComponentInputColorSimple";
+export {ComponentInputColorSimpleBase as Base} from "./ComponentInputColorSimpleBase";
+export {Definition} from "./Definition";
+export {Props} from "./Props";
+export type {PropsType, PropsConfigType} from "./Props";
+export {Schemas} from "./Schemas";
+export type {SchemasType} from "./Schemas";
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType, MethodsComponentArgs, MethodsDataArgs} from "./Methods";
+export {InputColorSimplePalette} from "./Palette";
+export type {InputColorSimpleOption} from "./Palette";
+export {createInputColorSimpleStep} from "./Step";
+export {Examples} from "./examples";

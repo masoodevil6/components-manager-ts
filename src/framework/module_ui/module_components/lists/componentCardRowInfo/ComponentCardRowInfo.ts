@@ -340,7 +340,7 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
                     const validItems = (Array.isArray(items) ? items : [])
                     .filter((row) => row
                         && (typeof row.id === "string" || typeof row.id === "number")
-                        && typeof row.content === "string")
+                        && (typeof row.content === "string" || row.content instanceof HTMLElement))
                     return validItems.map((row, index) => {
                         const isLast = index === validItems.length - 1;
                         const iconSource = row.icon ?? null;
@@ -408,7 +408,7 @@ export class ComponentCardRowInfo extends ComponentCardRowInfoBase<ReturnType<ty
                                 CoreReactive.App.span({
                                     attrs: {"data-part-name": "part-card-row-info-row-content"},
                                     stylesBind: contentStyles as any,
-                                    props: {textContent: row.content ?? ""},
+                                    children: [row.content ?? ""],
                                 }),
                             ],
                         });

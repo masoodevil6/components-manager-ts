@@ -17,6 +17,23 @@
       "entryPoint": true
     },
     {
+      "id": "consumer.api-reference",
+      "uri": "component-manager://consumer-docs/consumer.api-reference",
+      "kind": "guide",
+      "title": "مرجع کامل API کامپوننت‌ها و آیکون‌ها",
+      "summary": "این مرجع از manifestهای عمومی تولید می‌شود و تمام کامپوننت‌ها، مسیرهای بارگذاری، propها، callbackها، رویدادها، مثال‌ها و آیکون‌های قابل کشف را فهرست می‌کند. برای رفتار، helper methodها و نمونه‌های اجرایی، راهنمای هر کامپوننت را بخوانید. نوع‌های TypeScript درج‌شده از metadata هستند؛ declarationهای بسته قرارداد نهایی نوع",
+      "path": "docs/consumers/api-reference.md",
+      "keywords": [
+        "api",
+        "reference",
+        "آیکون‌ها",
+        "مرجع",
+        "کامل",
+        "کامپوننت‌ها"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.basic.builder.element-creator",
       "uri": "component-manager://consumer-docs/consumer.components.basic.builder.element-creator",
       "kind": "component-guide",
@@ -442,6 +459,126 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.contents.page-init.page-data",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.page-init.page-data",
+      "kind": "component-guide",
+      "title": "Page Data (`componentPageData`)",
+      "summary": "خلاصه‌ی متنی صفحه‌بندی به شکل «از X تا Y» و «کل Z». زبان برچسب‌ها به‌صورت پیش‌فرض از جهت صفحه استخراج می‌شود (RTL → فارسی، LTR → انگلیسی) و با proplangSelected قابل تغییر است.",
+      "path": "docs/consumers/components/contents/page-init/page-data.md",
+      "keywords": [
+        "(`componentpagedata`)",
+        "components",
+        "contents",
+        "data",
+        "init",
+        "page"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.page-init.page-number",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.page-init.page-number",
+      "kind": "component-guide",
+      "title": "Page Number (`componentPageNumber`)",
+      "summary": "نوار شماره‌گذاری صفحه با دکمه‌های قبلی/بعدی و بازه‌ای از شماره‌های صفحه. با هر انتخاب، proppageSelected به‌روزرسانی می‌شود و رویداد CHANGEPAGE اجرا می‌شود. جهت چیدمان و جهت فلش‌ها از تنظیم جهت صفحه پیروی می‌کند.",
+      "path": "docs/consumers/components/contents/page-init/page-number.md",
+      "keywords": [
+        "(`componentpagenumber`)",
+        "components",
+        "contents",
+        "init",
+        "number",
+        "page"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.qr-code.camera-reader",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.qr-code.camera-reader",
+      "kind": "component-guide",
+      "title": "Camera QR Code Reader (`componentCameraQrCodeReader`)",
+      "summary": "کد QR را به‌صورت زنده از دوربین دستگاه می‌خواند، مقدار نهایی را در propvalue قرار می‌دهد و پس از خواندن موفق اسکن را متوقف می‌کند.",
+      "path": "docs/consumers/components/contents/qr-code/camera-reader.md",
+      "keywords": [
+        "(`componentcameraqrcodereader`)",
+        "camera",
+        "code",
+        "components",
+        "contents",
+        "qr",
+        "reader"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.qr-code.generator",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.qr-code.generator",
+      "kind": "component-guide",
+      "title": "QR Code Generator (`componentQrCode`)",
+      "summary": "متن ورودی را به کد QR برداری تبدیل می‌کند. مقدار و نسخهٔ کد به‌صورت reactive قابل تغییرند.",
+      "path": "docs/consumers/components/contents/qr-code/generator.md",
+      "keywords": [
+        "(`componentqrcode`)",
+        "code",
+        "components",
+        "contents",
+        "generator",
+        "qr"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.qr-code.reader",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.qr-code.reader",
+      "kind": "component-guide",
+      "title": "QR Code Reader (`componentQrCodeReader`)",
+      "summary": "خوانشگر ترکیبی کد QR با سه روش دوربین، بارگذاری تصویر و ورود دستی؛ مقدار خروجی در propvalue در دسترس است.",
+      "path": "docs/consumers/components/contents/qr-code/reader.md",
+      "keywords": [
+        "(`componentqrcodereader`)",
+        "code",
+        "components",
+        "contents",
+        "qr",
+        "reader"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.qr-code.readme",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.qr-code.readme",
+      "kind": "component-guide",
+      "title": "کد QR",
+      "summary": "این دسته شامل چهار کامپوننت است: تولید کد QR، خواندن با دوربین، خواندن تصویر و خوانشگر ترکیبی دوربین/تصویر/ورود دستی. APIها زیر UI.Contents.QrCode در دسترس‌اند.",
+      "path": "docs/consumers/components/contents/qr-code/README.md",
+      "keywords": [
+        "code",
+        "components",
+        "contents",
+        "qr",
+        "کد"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.qr-code.upload-reader",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.qr-code.upload-reader",
+      "kind": "component-guide",
+      "title": "Upload QR Code Reader (`componentUploadQrCodeReader`)",
+      "summary": "یک تصویر انتخابی را برای یافتن و خواندن کد QR پردازش می‌کند.",
+      "path": "docs/consumers/components/contents/qr-code/upload-reader.md",
+      "keywords": [
+        "(`componentuploadqrcodereader`)",
+        "code",
+        "components",
+        "contents",
+        "qr",
+        "reader",
+        "upload"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.contents.recycler-view.recycler-view",
       "uri": "component-manager://consumer-docs/consumer.components.contents.recycler-view.recycler-view",
       "kind": "component-guide",
@@ -469,6 +606,22 @@
         "components",
         "contents",
         "sidebar"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.contents.table.table-edit",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.table.table-edit",
+      "kind": "component-guide",
+      "title": "Table Edit (`componentTableEdit`)",
+      "summary": "جدول ورود داده بر پایهٔ ComponentTableResponsible؛ هر ستون یک ورودی دارد و در موبایل همان ورودی‌ها در کارت‌های ردیف نمایش داده می‌شوند.",
+      "path": "docs/consumers/components/contents/table/table-edit.md",
+      "keywords": [
+        "(`componenttableedit`)",
+        "components",
+        "contents",
+        "edit",
+        "table"
       ],
       "entryPoint": false
     },
@@ -589,7 +742,7 @@
       "uri": "component-manager://consumer-docs/consumer.components.contents.workflow.workflow",
       "kind": "component-guide",
       "title": "Workflow (`componentWorkflow`)",
-      "summary": "یک canvas آماده برای نمایش و مرور workflow فراهم می‌کند. این wrapper از قابلیت‌های zoom و pan در componentMouseScroller استفاده می‌کند و برای محتوای نموداری، نمای تمام‌صفحه و نوارهای جانبی پیش‌فرض می‌گذارد.",
+      "summary": "با propprogram می‌توان تب‌های تنظیمات تمام مراحل (start، linear و end) را تعریف کرد. هر عضو {name, title, render} یک تب می‌سازد: name شناسهٔ ثابت تب و کلید داده در node.progress[name]، و title عنوان نمایشی است. نام‌ها باید غیرخالی و یکتا باشند؛ public، proto، prototype و constructor رزرو هستند.",
       "path": "docs/consumers/components/contents/workflow/workflow.md",
       "keywords": [
         "(`componentworkflow`)",
@@ -604,7 +757,7 @@
       "uri": "component-manager://consumer-docs/consumer.components.fetch.form.custom-form",
       "kind": "component-guide",
       "title": "Custom Form (`componentCustomForm`)",
-      "summary": "فرم را از schema گروه‌بندی‌شده می‌سازد. در EDIT ساختار و فیلدها قابل تنظیم‌اند و در RUN فرم ساخته‌شده اجرا و submit می‌شود.",
+      "summary": "فرم را از schema گروه‌بندی‌شده می‌سازد. در EDIT ساختار، فیلدها و قوانین validation قابل تنظیم‌اند و در RUN فرم پس از اعتبارسنجی اجرا و submit می‌شود. ورودی مرحله‌ای runtime با propcustomFormStepper، دادهٔ موقت مستقل و ثبت نتیجه فقط پس از تأیید همهٔ مراحل در دسترس است.",
       "path": "docs/consumers/components/fetch/form/custom-form.md",
       "keywords": [
         "(`componentcustomform`)",
@@ -843,6 +996,25 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.fetch.inputs.v1.input-color-simple",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-color-simple",
+      "kind": "component-guide",
+      "title": "Input Color Simple (`componentInputColorSimple`)",
+      "summary": "انتخاب یکی از ۱۶ رنگ ثابت در منوی ۴×۴، با نمونه‌رنگ، نام ترجمه‌شده و علامت انتخاب. کد HEX و دکمهٔ کپی در رابط نمایش داده نمی‌شوند. این کامپوننت در دستهٔ Fetch → Inputs → V1 قرار دارد.",
+      "path": "docs/consumers/components/fetch/inputs/v1/input-color-simple.md",
+      "keywords": [
+        "(`componentinputcolorsimple`)",
+        "color",
+        "components",
+        "fetch",
+        "input",
+        "inputs",
+        "simple",
+        "v1"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.fetch.inputs.v1.input-color",
       "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-color",
       "kind": "component-guide",
@@ -853,6 +1025,24 @@
         "(`componentinputcolor`)",
         "color",
         "components",
+        "fetch",
+        "input",
+        "inputs",
+        "v1"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.fetch.inputs.v1.input-date",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-date",
+      "kind": "component-guide",
+      "title": "Input Date (`componentInputDate`)",
+      "summary": "componentInputDate انتخاب تاریخ میلادی یا شمسی را فراهم می‌کند. مقدار عمومی آن timestamp یونیکس بر حسب ثانیه است؛ مقدار فقط پس از زدن دکمهٔ تأیید ثبت می‌شود.",
+      "path": "docs/consumers/components/fetch/inputs/v1/input-date.md",
+      "keywords": [
+        "(`componentinputdate`)",
+        "components",
+        "date",
         "fetch",
         "input",
         "inputs",
@@ -926,6 +1116,24 @@
         "components",
         "fetch",
         "group",
+        "input",
+        "inputs",
+        "v1"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.fetch.inputs.v1.input-icon",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-icon",
+      "kind": "component-guide",
+      "title": "Input Icon (`componentInputIcon`)",
+      "summary": "انتخاب آیکون همراه اندازه و دو رنگ، با پیش‌نمایش در حالت بسته و داخل منو و امکان بازکردن منو با دکمهٔ دلخواه (propmenuSelector). این کامپوننت در مسیر Fetch → Inputs → V1 → InputIcon قرار دارد.",
+      "path": "docs/consumers/components/fetch/inputs/v1/input-icon.md",
+      "keywords": [
+        "(`componentinputicon`)",
+        "components",
+        "fetch",
+        "icon",
         "input",
         "inputs",
         "v1"
@@ -1160,6 +1368,42 @@
         "fetch",
         "loading",
         "web"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.fetch.steppers.progress-stepper",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.steppers.progress-stepper",
+      "kind": "component-guide",
+      "title": "گام‌شمار پیشرفت (`componentProgressStepper`)",
+      "summary": "componentProgressStepper مراحل دارای درخواست را به‌ترتیب اجرا می‌کند و وضعیت هر مرحله را به‌شکل در انتظار، در حال اجرا، ناموفق یا موفق نشان می‌دهد. این کامپوننت با componentStepper متفاوت است؛ آن کامپوننت برای پیمایش دستی و نمایش عمودی مراحل است.",
+      "path": "docs/consumers/components/fetch/steppers/progress-stepper.md",
+      "keywords": [
+        "(`componentprogressstepper`)",
+        "components",
+        "fetch",
+        "progress",
+        "stepper",
+        "steppers",
+        "پیشرفت",
+        "گام‌شمار"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.components.fetch.steppers.stepper",
+      "uri": "component-manager://consumer-docs/consumer.components.fetch.steppers.stepper",
+      "kind": "component-guide",
+      "title": "گام‌شمار (`componentStepper`)",
+      "summary": "componentStepper یک نمایشگر عمودی مراحل برای فرم‌های چندمرحله‌ای و فرایندهای گام‌به‌گام است. مرحلهٔ جاری، مراحل تکمیل‌شده، مراحل در انتظار و خطای اعتبارسنجی را با شماره، خط اتصال، عنوان و بدنهٔ اختیاری نشان می‌دهد.",
+      "path": "docs/consumers/components/fetch/steppers/stepper.md",
+      "keywords": [
+        "(`componentstepper`)",
+        "components",
+        "fetch",
+        "stepper",
+        "steppers",
+        "گام‌شمار"
       ],
       "entryPoint": false
     },
@@ -2373,6 +2617,22 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.icons.menu-icons.menu-download",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-download",
+      "kind": "icon-guide",
+      "title": "دانلود (`MenuDownload`)",
+      "summary": "پیکان رو به پایین برای دریافت فایل در دستهٔ Menu Icons، با ViewBox برابر 24 × 24.",
+      "path": "docs/consumers/icons/menu-icons/menu-download.md",
+      "keywords": [
+        "(`menudownload`)",
+        "download",
+        "icons",
+        "menu",
+        "دانلود"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.icons.menu-icons.menu-float",
       "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-float",
       "kind": "icon-guide",
@@ -2424,6 +2684,24 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.icons.menu-icons.menu-logout",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-logout",
+      "kind": "icon-guide",
+      "title": "خروج از حساب (`MenuLogout`)",
+      "summary": "این آیکون یک درِ خروج همراه با پیکان رو به بیرون را نشان می‌دهد و برای گزینهٔ خروج از حساب کاربری مناسب است.",
+      "path": "docs/consumers/icons/menu-icons/menu-logout.md",
+      "keywords": [
+        "(`menulogout`)",
+        "icons",
+        "logout",
+        "menu",
+        "از",
+        "حساب",
+        "خروج"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.icons.menu-icons.menu-nested",
       "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-nested",
       "kind": "icon-guide",
@@ -2454,6 +2732,22 @@
         "sidebar",
         "سایدبار",
         "منوی"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.icons.menu-icons.menu-upload",
+      "uri": "component-manager://consumer-docs/consumer.icons.menu-icons.menu-upload",
+      "kind": "icon-guide",
+      "title": "آپلود (`MenuUpload`)",
+      "summary": "پیکان رو به بالا برای بارگذاری فایل در دستهٔ Menu Icons، با ViewBox برابر 24 × 24.",
+      "path": "docs/consumers/icons/menu-icons/menu-upload.md",
+      "keywords": [
+        "(`menuupload`)",
+        "icons",
+        "menu",
+        "upload",
+        "آپلود"
       ],
       "entryPoint": false
     },

@@ -14,6 +14,7 @@ export const Keys = {category: {components: {tableResponsible: {
                     data: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     rowKey: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     rowOptions: {name: CreateTranslationKey(), description: CreateTranslationKey()},
+                    marginAfterHoverRow: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     doColSelector: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     headerBackgroundColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},
                     headerColor: {name: CreateTranslationKey(), description: CreateTranslationKey()},

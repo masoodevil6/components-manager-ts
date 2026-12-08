@@ -1,0 +1,10 @@
+export {ComponentPageData as Component} from "./ComponentPageData";
+export {ComponentPageDataBase as Base} from "./ComponentPageDataBase";
+export {Props} from "./Props";
+export type {PropsType, PropsConfigType, PageDataLanguage, PageDataLangLabels, PageDataLangs} from "./Props";
+export {Schemas} from "./Schemas";
+export type {SchemasType} from "./Schemas";
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType} from "./Methods";
+export {Definition} from "./Definition";
+export {Examples} from "./examples";

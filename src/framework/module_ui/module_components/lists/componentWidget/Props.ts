@@ -57,6 +57,7 @@ export const Props = {
     prop_widgetMinHeight: defineWidgetProp<string | null>("prop_widgetMinHeight", null, widgetKeys.props.widgetMinHeight.name, widgetKeys.props.widgetMinHeight.description),
     prop_widgetWidth: defineWidgetProp<string | null>("prop_widgetWidth", null, widgetKeys.props.widgetWidth.name, widgetKeys.props.widgetWidth.description),
     prop_widgetHeight: defineWidgetProp<string | null>("prop_widgetHeight", null, widgetKeys.props.widgetHeight.name, widgetKeys.props.widgetHeight.description),
+    prop_start: defineWidgetProp<boolean>("prop_start", true, widgetKeys.props.start.name, widgetKeys.props.start.description),
     prop_requestData: defineWidgetProp<unknown>("prop_requestData", null, "Request data", "Data submitted with the request and passed to response source code."),
     prop_fetch: defineWidgetProp<WidgetFetchConfig>("prop_fetch", {url: "", data: null}, widgetKeys.props.fetch.name, widgetKeys.props.fetch.description),
     prop_controller: defineWidgetProp<ControllerRequest>("prop_controller", null, "Controller request", "Internal controller response or a handler that returns a response."),

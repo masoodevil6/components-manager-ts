@@ -25,6 +25,8 @@ export const Schemas = {
         Props.prop_componentBorderBottomHas, Props.prop_componentBorderLeftHas,
     ], name: Keys.category.components.fetch.form.schemas.border.name, description: Keys.category.components.fetch.form.schemas.border.description},
     BODY: {part: "part-form-body", props: [
+        Props.prop_showBtnSubmit,
+        Props.prop_formBefore,
         Props.prop_forms, Props.prop_formClass, Props.prop_formStyles, Props.prop_formsMinHeight,
         Props.prop_btnformClass, Props.prop_btnformStyles, Props.prop_btnSubmit,
         Props.prop_btnSubmitBackground, Props.prop_btnSubmitBackgroundHover, Props.prop_btnSubmitColor,

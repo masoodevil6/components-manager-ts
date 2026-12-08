@@ -14,6 +14,9 @@ describe("contents category registry loader", () => {
             "table",
             "messages",
             "breadcrumb",
+            "titles",
+            "pageInit",
+            "qrCode",
         ]);
     });
 
@@ -37,6 +40,9 @@ describe("contents category registry loader", () => {
             ["table", []],
             ["messages", []],
             ["breadcrumb", []],
+            ["titles", []],
+            ["pageInit", []],
+            ["qrCode", []],
         ]);
     });
 

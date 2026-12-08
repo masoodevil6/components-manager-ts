@@ -1,7 +1,12 @@
 export {ComponentWorkflow as Component} from "./ComponentWorkflow";
 export {Definition} from "./Definition";
 export {Props} from "./Props";
-export type {PropsType, PropsConfigType} from "./Props";
+export type {PropsType, PropsConfigType, WorkflowPaletteShape, WorkflowConfig} from "./Props";
+export type {WorkflowSchema, WorkflowNode, WorkflowRoute} from "./WorkflowSchema";
+export type {WorkflowProgram, WorkflowProgramContext, WorkflowProgramEditor, WorkflowProgress} from "./Program";
+export type {WorkflowSettingValue} from "./WorkflowSchema";
+export type {WorkflowKeys, WorkflowKeySection, WorkflowMessageKey} from "./WorkflowSchema";
 export {Schemas} from "./Schemas";
 export type {SchemasType} from "./Schemas";
-export const Methods = {};
+export {Methods} from "./Methods";
+export type {MethodsType, MethodsConfigType} from "./Methods";

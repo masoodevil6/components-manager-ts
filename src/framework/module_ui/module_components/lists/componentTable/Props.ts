@@ -19,6 +19,8 @@ export type TableHeaderItem = {
     content?: string;
     icon?:   IconDefinition | string | ((size: number, color?: string) => string);
     width?:  number;
+    /** Optional live cell content. Plain data remains independent of the rendered editor. */
+    renderCell?: (row: TableDataRow, rowIndex: number) => HTMLElement;
 };
 
 export type TableDataRow = Record<string, string | number | null | { content: string | number | null }>;
@@ -35,6 +37,8 @@ export type TableActionOption = {
     action: string;
     valueKey: string;
     icon?: IconDefinition | null;
+    /** Hide the visible title in card menus when an icon is provided. */
+    iconOnly?: boolean;
 };
 
 export type TableRowOption = TableLegacyRowOption | TableActionOption;
@@ -275,6 +279,13 @@ export const Props = {
         default:      [],
         name:         Keys.category.components.table.props.rowOptions.name,
         description:  Keys.category.components.table.props.rowOptions.description,
+    }),
+
+    prop_marginAfterHoverRow: Define_ComponentProp<boolean>({
+        prop:         "prop_marginAfterHoverRow",
+        default:      false,
+        name:         Keys.category.components.table.props.marginAfterHoverRow.name,
+        description:  Keys.category.components.table.props.marginAfterHoverRow.description,
     }),
 
     prop_rowOptionsColor: Define_ComponentProp<string>({

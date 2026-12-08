@@ -148,6 +148,41 @@ describe("ComponentTableResponsible", () => {
         });
     });
 
+    it("reserves last-cell space only when margin after row hover is enabled", () => {
+        const component = new ComponentTableResponsible({
+            prop_viewMode: TableResponsibleViewMode.TABLE,
+            prop_doColSelector: false,
+            prop_header: [{id: "name", content: "Name"}],
+            prop_data: [{id: "row-1", name: "Ava"}],
+            prop_rowOptions: [{id: "inspect", title: "Inspect", action: "inspect", valueKey: "id"}],
+        } as any);
+        mounted.push(component);
+        const root = component.getElement();
+        document.body.appendChild(root);
+        const row = root.querySelector<HTMLTableRowElement>("tbody tr")!;
+        const getContent = () => {
+            const currentRow = root.querySelector<HTMLTableRowElement>("tbody tr")!;
+            return currentRow.cells[currentRow.cells.length - 2].firstElementChild as HTMLElement;
+        };
+
+        row.dispatchEvent(new MouseEvent("mouseenter"));
+        let content = getContent();
+        expect(content.style.width).toBe("100%");
+        expect(content.style.marginInlineEnd).toBe("");
+
+        component.set("prop_marginAfterHoverRow", true);
+        root.querySelector<HTMLTableRowElement>("tbody tr")!.dispatchEvent(new MouseEvent("mouseenter"));
+        content = getContent();
+        expect(content.style.width).toContain("calc(");
+        expect(content.style.marginInlineEnd).toContain("calc(");
+
+        component.set("prop_marginAfterHoverRow", false);
+        root.querySelector<HTMLTableRowElement>("tbody tr")!.dispatchEvent(new MouseEvent("mouseenter"));
+        content = getContent();
+        expect(content.style.width).toBe("100%");
+        expect(content.style.marginInlineEnd).toBe("");
+    });
+
     it("switches AUTO presentation at the configured breakpoint and removes the inactive workflow child", async () => {
         window.innerWidth = 600;
         const component = new ComponentTableResponsible({

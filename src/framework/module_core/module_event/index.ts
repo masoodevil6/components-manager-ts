@@ -8,6 +8,7 @@ import type {TStepDefinition}   from "./types";
 import type {TRequestMapEntry}  from "./types";
 import type {TStepInstance}     from "./types";
 import type {TStepRef}          from "./types";
+import type {TEmitHandler}      from "./types";
 import type {TTraceRecord}      from "./class";
 
 /// کلاس‌ها و تایپ‌ها
@@ -66,6 +67,30 @@ const dispatcherContext: ClEventDispatcher[] = (() => {
     return context;
 })();
 
+// Every bundled copy of this module owns one default runtime. Steps created while
+// no runtime is active bind to that default and may still adopt the runtime of
+// the component that attaches them later.
+const DEFAULT_APPS_KEY = Symbol.for("component-manager.core-event.default-apps.v1");
+const defaultApps: WeakSet<object> = (() => {
+    const globalScope = globalThis as any;
+    const existing = globalScope[DEFAULT_APPS_KEY];
+    if (existing !== undefined) {
+        if (!(existing instanceof WeakSet)) {
+            throw new TypeError("[CoreEvent] Shared default runtime registry is invalid.");
+        }
+        return existing as WeakSet<object>;
+    }
+
+    const registry = new WeakSet<object>();
+    Object.defineProperty(globalScope, DEFAULT_APPS_KEY, {
+        value: registry,
+        configurable: false,
+        enumerable: false,
+        writable: false,
+    });
+    return registry;
+})();
+
 /** Run synchronous component/controller construction against a specific event runtime. */
 export function withDispatcher<T>(dispatcher: ClEventDispatcher, callback: () => T): T {
     dispatcherContext.push(dispatcher);
@@ -112,6 +137,18 @@ export const Step = <TDef extends TStepDefinition>(definition: TDef): TStepInsta
  * مصرف:
  *   CoreEvent.SubEvent(parentStep, "messages", childStep);
  */
+
+/**
+ * A step built while no runtime was active belongs to a default runtime and may
+ * still join the runtime of the component that attaches it. Steps that already
+ * have a parent stay in their own runtime.
+ */
+function canAdoptIntoRuntime(step: ClStep, owner: ClEventDispatcher): boolean {
+    if (!defaultApps.has(owner)) return false;
+    if (step.getParent()) return false;
+    return true;
+}
+
 export const SubEvent = (
     parent: TStepRef,
     key:    string,
@@ -123,7 +160,19 @@ export const SubEvent = (
     const dispatcher = getDispatcherFor(parent);
     const childDispatcher = childStep.getEventDispatcher();
     if (childDispatcher && childDispatcher !== dispatcher) {
-        throw new Error("[CoreEvent] A workflow cannot be attached across event runtime boundaries.");
+        if (!canAdoptIntoRuntime(childStep, childDispatcher)) {
+            throw new Error("[CoreEvent] A workflow cannot be attached across event runtime boundaries.");
+        }
+        // The child was created while no runtime was active (for example inside a
+        // promise callback). Move its whole subtree, including emit handlers, into
+        // the owner runtime.
+        const movedEmits: Array<[ClStep, TEmitHandler]> = [];
+        for (const step of [childStep, ...childStep.getAllDescendants()]) {
+            const handler = childDispatcher.takeEmit(step);
+            if (handler) movedEmits.push([step, handler]);
+            childDispatcher.dispose(step);
+        }
+        for (const [step, handler] of movedEmits) dispatcher.registerEmit(step, handler);
     }
 
     // اتصال رسمی از طریق API عمومی ClStep
@@ -212,6 +261,7 @@ export const Response = (value: any = null) => new ClResponse({} as any, "", val
  * (بند ۲۰ پلن 4.3: CoreEvent.monitor برای اتصال Monitor آینده)
  */
 export const App: ClEventDispatcher = new ClEventDispatcher();
+defaultApps.add(App);
 
 /** A node match ranked by its tree distance from the source node. */
 export type TWorkflowNodeMatch = {

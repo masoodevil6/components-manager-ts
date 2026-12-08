@@ -471,7 +471,7 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
         );
 
         return CoreReactive.App.i({
-            className: ["position-relative", "d-block", "w-100", "h-100"],
+            className: ["position-relative", "w-100", "h-100"],
             styles: {outline: "none"},
             stylesBind: iconStyles as any,
             on: {
@@ -626,6 +626,23 @@ export class ComponentInputListSelector extends ComponentInputListSelectorBase<R
                                     prop_borderColor: UtilStyle.Css_Color(
                                         UtilConst.ColorMain.PRIMARY,
                                         UtilConst.ColorGrad.GRADE_1,
+                                    ),
+                                    prop_borderStyles: CoreObservable.App.computed(
+                                        (sizeName: any) => ({
+                                            height: UtilStyle.Css_SizeCalc(
+                                                UtilStyle.Css_BorderWidth(sizeName) as any,
+                                                UtilConst.Operation.ADD,
+                                                UtilStyle.Css_Padding(sizeName) as any,
+                                                UtilConst.Operation.ADD,
+                                                UtilStyle.Css_Height(sizeName) as any,
+                                                UtilConst.Operation.ADD,
+                                                UtilStyle.Css_Padding(sizeName) as any,
+                                                UtilConst.Operation.ADD,
+                                                UtilStyle.Css_BorderWidth(sizeName) as any,
+                                            ),
+                                        }),
+                                        [CoreConfig.Settings.SizeName.observable()],
+                                        this.getScope(),
                                     ),
                                     prop_list: selectedList,
                                     prop_value: selectedIds,

@@ -80,6 +80,7 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
     private _MENU_RUNTIME: InputAclMenuRuntime | null = null;
     private _MENU_RUNTIME_PROMISE: Promise<InputAclMenuRuntime> | null = null;
     private _MENU_RUNTIME_REQUESTED = false;
+    private _MENU_WORKFLOW_COMPOSITION: ReturnType<typeof CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition> = null;
     private _SELECTED_ROWS_UNSUBSCRIBE: (()=>void) | null = null;
     private _AVAILABLE_ROWS_UNSUBSCRIBE: (()=>void) | null = null;
     private _AVAILABLE_WORKFLOW_PARENT: any = null;
@@ -95,7 +96,6 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
 
     constructor(config?:Partial<PropsType & PropsConfigType>, methods?:MethodsConfigType<ComponentInputAcl>, identity?:{unique?:any;emit?:any;events?:Record<string,any>|null}) {
         super(identity, createInputAclStep());
-        this._MENU_OPEN.subscribe((isOpen:boolean)=>this.onPositionMenuVisibilityChanged(isOpen), this.getScope());
         this.renderComponent({...config} as any, methods as any, identity?.events ?? null);
     }
 
@@ -196,8 +196,14 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
     }
 
     private renderMenu(attrs:PartAttrDefault,data:Record<string,CoreObservable.App<any>>):CoreReactive.App {
+        // createComponentElement replaces the render scope. Subscribe while
+        // rendering so the initial render does not dispose this listener.
+        this._MENU_OPEN.subscribe((isOpen:boolean)=>this.onPositionMenuVisibilityChanged(isOpen),this.getScope());
         this._MENU_ATTRS = attrs;
         this._MENU_DATA = data;
+        // The menu body is built after the runtime import resolves, so keep the
+        // owner chain to create those children in this component's event runtime.
+        this._MENU_WORKFLOW_COMPOSITION = CoreComponents.Tools.Workflow.Capture_ComponentWorkflowComposition();
         if (!this._MENU_CONTENT.get()) this._MENU_CONTENT.set(this.renderMenuFallback(attrs, data));
         return CoreReactive.App.part("section",{attrs:{...attrs},className:["position-relative","w-100"],children:[this._MENU_CONTENT]});
     }
@@ -242,7 +248,15 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         void this.loadMenuRuntime().then((runtime)=>{
             if(this._DISPOSED)return;
             this._MENU_RUNTIME=runtime;
-            const content=this.renderMenuWithRuntime(this._MENU_ATTRS??({} as PartAttrDefault),this._MENU_DATA??{},runtime);
+            const attrs=this._MENU_ATTRS??({} as PartAttrDefault);
+            const data=this._MENU_DATA??{};
+            const composition=this._MENU_WORKFLOW_COMPOSITION;
+            const content=composition
+                ? CoreComponents.Tools.Workflow.With_ComponentWorkflowComposition(
+                    composition,
+                    ()=>this.renderMenuWithRuntime(attrs,data,runtime),
+                )
+                : this.renderMenuWithRuntime(attrs,data,runtime);
             this._MENU_CONTENT.set(content);
             if(this._FALLBACK_INPUT){
                 const fallbackIndex=this._CHILDREN.indexOf(this._FALLBACK_INPUT as any);
@@ -310,7 +324,7 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
             prop_menuBody:this.executeSchemaPart(Schemas.SEARCH.part,{}),
             prop_menuBodyWidth:"100%",
             prop_menuBodyHeight:menuBodyHeight as any,
-            prop_menuBackgroundColor:(data?.prop_backgroundColorBodyHeader??bind.prop_backgroundColorBodyHeader) as any,
+            prop_menuBackgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY,UtilConst.ColorGrad.GRADE_1),
             prop_menuBorderColor:(data?.prop_borderColorSelector??bind.prop_borderColorSelector) as any,
             prop_menuBorderWidth:UtilConst.Sizes.M,
             prop_menuIsOpen:this._MENU_OPEN,
@@ -413,7 +427,6 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
             [rtl],
             this.getScope(),
         );
-        const iconColor=UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY,UtilConst.ColorGrad.GRADE_1);
         const buttonStyles={
             height:"2.5rem",
             padding:"0",
@@ -422,16 +435,12 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         };
         const selectAllButton=this.createMenuChild("selectAll",()=>new runtime.Button.Component({
             prop_workflowChildName:"selectAll",
-            prop_btnType:"button",
+            prop_btnType:"submit",
             prop_btnVariant:"icon",
-            prop_btnSemantic:"custom",
+            prop_btnSemantic:"submit",
             prop_btnTitle:CoreLanguage.App.translate(Keys.category.components.inputAcl.texts.selectAll).get(),
             prop_btnTitleStyles:{display:"none"},
             prop_btnIcon:selectAllDefinition as any,
-            prop_btnTitleColor:iconColor,
-            prop_btnTitleColor_hover:iconColor,
-            prop_btnBackgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
-            prop_btnBackgroundColor_hover:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
             prop_btnBorderRadius:"50%",
             prop_btnWidth:"2.5rem",
             prop_btnStyles:buttonStyles,
@@ -445,16 +454,12 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
         } as any));
         const clearAllButton=this.createMenuChild("clearAll",()=>new runtime.Button.Component({
             prop_workflowChildName:"clearAll",
-            prop_btnType:"button",
+            prop_btnType:"submit",
             prop_btnVariant:"icon",
-            prop_btnSemantic:"custom",
+            prop_btnSemantic:"submit",
             prop_btnTitle:CoreLanguage.App.translate(Keys.category.components.inputAcl.texts.clearAll).get(),
             prop_btnTitleStyles:{display:"none"},
             prop_btnIcon:clearAllDefinition as any,
-            prop_btnTitleColor:iconColor,
-            prop_btnTitleColor_hover:iconColor,
-            prop_btnBackgroundColor:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
-            prop_btnBackgroundColor_hover:UtilStyle.Css_Color(UtilConst.ColorMain.SHAN,UtilConst.ColorGrad.GRADE_1),
             prop_btnBorderRadius:"50%",
             prop_btnWidth:"2.5rem",
             prop_btnStyles:buttonStyles,
@@ -565,7 +570,13 @@ export class ComponentInputAcl extends ComponentInputAclBase<ReturnType<typeof c
             prop_widgetWidth:"100%",
             prop_widgetHeight:"100%",
             prop_widgetMinHeight:"0",
-            prop_componentBorderShow:false,
+            // BorderShow controls the entire Widget body, including its rows.
+            // Keep it visible and disable only the decorative border edges.
+            prop_componentBorderShow:true,
+            prop_componentBorderTopHas:false,
+            prop_componentBorderRightHas:false,
+            prop_componentBorderBottomHas:false,
+            prop_componentBorderLeftHas:false,
             prop_componentBorderStructureStyles:{width:"100%",height:"100%","min-height":"0"},
         } as any));
         this._AVAILABLE_WIDGET=widget;

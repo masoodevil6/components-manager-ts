@@ -5,11 +5,16 @@ import * as UtilConst from "@/util_consts";
 import * as ComponentTabs from "../../src/framework/module_ui/module_components/lists/componentTabs/runtime";
 
 let originalSize: any;
+let originalDirection: boolean | undefined;
 
 afterEach(() => {
     if (originalSize !== undefined) {
         CoreConfig.Settings.SizeName.set(originalSize);
         originalSize = undefined;
+    }
+    if (originalDirection !== undefined) {
+        CoreConfig.Settings.DirectionRtl.set(originalDirection);
+        originalDirection = undefined;
     }
     document.body.replaceChildren();
 });
@@ -70,6 +75,35 @@ describe("ComponentTabs direct icons", () => {
             const nextSize = originalSize === UtilConst.Sizes.L ? UtilConst.Sizes.M : UtilConst.Sizes.L;
             CoreConfig.Settings.SizeName.set(nextSize);
             expect(tabs.getElement().querySelector("svg")?.getAttribute("width")).not.toBe(initialWidth);
+        } finally {
+            tabs.dispose();
+        }
+    });
+
+    it("floats tabs toward the inline end in RTL and LTR", async () => {
+        originalDirection = CoreConfig.Settings.DirectionRtl.get();
+        CoreConfig.Settings.DirectionRtl.set(false);
+
+        const tabs = new ComponentTabs.Component({
+            prop_tabsView: "float",
+            prop_tabs: [
+                {id: "first", title: "First", body: "First tab"},
+                {id: "second", title: "Second", body: "Second tab"},
+            ],
+        } as any);
+
+        try {
+            document.body.appendChild(tabs.getElement());
+            const tabList = tabs.getElement().querySelector<HTMLElement>('[data-part-name="part-form-tabs"]');
+            const firstTab = tabList?.children[0] as HTMLElement | undefined;
+
+            await vi.waitFor(() => expect(firstTab?.classList.contains("float-start")).toBe(true));
+
+            CoreConfig.Settings.DirectionRtl.set(true);
+            await vi.waitFor(() => {
+                expect(firstTab?.classList.contains("float-end")).toBe(true);
+                expect(firstTab?.classList.contains("float-start")).toBe(false);
+            });
         } finally {
             tabs.dispose();
         }

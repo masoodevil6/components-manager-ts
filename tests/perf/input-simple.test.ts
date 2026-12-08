@@ -3,6 +3,8 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import "@/framework";
 import "@/ui_components/lists";
 import * as UiCategory from "@/ui_categories";
+import * as CoreConfig from "@/core_configs";
+import * as UtilStyle from "@/util_styles";
 
 afterEach(() => {
     document.body.innerHTML = "";
@@ -59,8 +61,41 @@ describe("ComponentInputSimple", () => {
         const root = inputSimple.getElement() as HTMLElement;
         document.body.appendChild(root);
         expect((root.querySelector(".component-input-simple-clear") as HTMLElement).style.display).toBe("none");
-        expect((root.querySelector("input") as HTMLInputElement).disabled).toBe(true);
+        const input = root.querySelector("input") as HTMLInputElement;
+        expect(input.disabled).toBe(true);
+        const clearSide = CoreConfig.Settings.DirectionRtl.get() ? "paddingLeft" : "paddingRight";
+        const padding = UtilStyle.Css_Padding(CoreConfig.Settings.SizeName.get());
+        expect(input.style[clearSide]).toBe(padding);
+        inputSimple.set("prop_inputDisable", false);
+        const clear = root.querySelector(".component-input-simple-clear") as HTMLElement;
+        expect(clear.style.display).toBe("block");
+        expect(input.style[clearSide]).toBe(`calc(${clear.style.width} + ${padding})`);
+        inputSimple.set("prop_inputDisable", true);
+        expect(input.style[clearSide]).toBe(padding);
         inputSimple.dispose();
+    });
+
+    it.each(["ltr", "rtl"])("reserves the clear side independently of %s input text direction", (direction) => {
+        const originalRtl = CoreConfig.Settings.DirectionRtl.get();
+        const inputSimple = UiCategory.UI.Simples.InputSimple({prop_inputStyles: {direction}});
+        const root = inputSimple.getElement() as HTMLElement;
+        document.body.appendChild(root);
+        const input = root.querySelector("input") as HTMLInputElement;
+        const clear = root.querySelector(".component-input-simple-clear") as HTMLElement;
+        try {
+            for (const rtl of [true, false, true]) {
+                CoreConfig.Settings.DirectionRtl.set(rtl);
+                expect(root.style.direction).toBe(rtl ? "rtl" : "ltr");
+                expect(input.style.direction).toBe(direction);
+                expect(clear.style.insetInlineEnd).toBe("0");
+                const padding = UtilStyle.Css_Padding(CoreConfig.Settings.SizeName.get());
+                expect(input.style[rtl ? "paddingLeft" : "paddingRight"]).toBe(`calc(${clear.style.width} + ${padding})`);
+                expect(input.style[rtl ? "paddingRight" : "paddingLeft"]).toBe(padding);
+            }
+        } finally {
+            inputSimple.dispose();
+            CoreConfig.Settings.DirectionRtl.set(originalRtl);
+        }
     });
 
     it("keeps every corner rounded by default", () => {

@@ -43,6 +43,14 @@ void mountJsonEditor();
 
 `INPUT_CHANGE`, `INPUT_FOCUS` و `INPUT_BLUR` از طریق callbackها در factory دوم قابل تنظیم‌اند. مقدار قابل مشاهده در `componentArgs.VALUE` است.
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| — | بدون متد کمکی اختصاصی | این کامپوننت متد helper اختصاصی برای فراخوانی مستقیم ندارد. | — | — |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -125,3 +133,31 @@ document.querySelector<HTMLElement>("#app")!.append(editor.getElement());
 | `prop_formBorderRadius` | گردی فرم | UtilConst.Sizes | گردی گوشه‌های فرم بر اساس اندازهٔ سیستم |
 | `prop_isAbsoluteRule` | اعتبارسنجی شناور | boolean | پیام اعتبارسنجی را به‌صورت شناور نمایش می‌دهد |
 | `prop_msgRules` | پیام‌های اعتبارسنجی | Record<string, string> \| null | پیام‌های سفارشی اعتبارسنجی |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-json`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentInputJson/props` |
+| `methods` | `component-manager://source/components/componentInputJson/methods` |
+| `schemas` | `component-manager://source/components/componentInputJson/schemas` |
+| `main` | `component-manager://source/components/componentInputJson/main` |
+| `definition` | `component-manager://source/components/componentInputJson/definition` |

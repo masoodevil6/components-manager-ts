@@ -17,6 +17,8 @@ import {InputEmail} from "./inputEmail"
 import {InputSize} from "./inputSize"
 import {InputPhone} from "./inputPhone"
 import {InputColor} from "./inputColor"
+import {InputColorSimple} from "./inputColorSimple"
+import {InputIcon} from "./inputIcon"
 import {InputFile} from "./inputFile"
 import {InputAcl} from "./inputAcl"
 import {InputDate} from "./inputDate"
@@ -45,6 +47,8 @@ export const Definition : UICategories.TCategoryComponentDefinition = {
         InputSize,
         InputPhone,
         InputColor,
+        InputColorSimple,
+        InputIcon,
         InputFile,
         InputAcl,
         InputDate,

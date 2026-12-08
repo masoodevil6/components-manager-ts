@@ -252,12 +252,14 @@ export class ComponentBreadcrumb extends ComponentBreadcrumbBase<ReturnType<type
                     overflow: "visible",
                     border: "0",
                     borderRadius,
+                    font: "inherit",
                     height: itemHeight,
                     lineHeight: itemHeight,
+                    paddingTop: "0",
+                    paddingBottom: "0",
                     paddingLeft: rtl ? padding : leadingPadding,
                     paddingRight: rtl ? leadingPadding : padding,
                     margin: "0",
-                    font: "inherit",
                     whiteSpace: "nowrap",
                     cursor: item ? "pointer" : "default",
                     zIndex: String(length - index + 1),
@@ -303,7 +305,7 @@ export class ComponentBreadcrumb extends ComponentBreadcrumbBase<ReturnType<type
             UtilConst.Operation.ADD,
             UtilStyle.Css_Padding(sizeName) as any,
         );
-        const spacer = UtilStyle.Css_BorderWidth(sizeName);
+        const spacer = `calc(${UtilStyle.Css_BorderWidth(sizeName)} * 2)`;
         const direction = isRtl ? "left" : "right";
         const side = isRtl ? "left" : "right";
         const listSelector = `#${this._INSTANCE_CLASS}-items`;
@@ -317,18 +319,22 @@ export class ComponentBreadcrumb extends ComponentBreadcrumbBase<ReturnType<type
                 width,
                 height,
                 color: background,
-                position: {top: "0", [side]: `calc(0px - ${width})`},
+                position: {top: "0", [side]: `calc(1px - ${width})`},
             });
             const before = UtilShape.Css_Triangle({
                 direction,
-                width,
+                // Keep both bases aligned, overlapping the item by one pixel
+                // so fractional item positions cannot expose a vertical seam.
+                width: `calc(${width} + ${spacer})`,
                 height,
                 color: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                position: {top: "0", [side]: `calc(0px - ${width} - ${spacer})`},
+                position: {top: "0", [side]: `calc(1px - ${width} - ${spacer})`},
             });
             const selector = `${listSelector} .${this._INSTANCE_CLASS}-item-${index}`;
-            rules.push(`${selector}::before{${asCss({...before, zIndex: "0", pointerEvents: "none"})}}`);
-            rules.push(`${selector}::after{${asCss({...after, zIndex: "1", pointerEvents: "none"})}}`);
+            // The triangle's borders already span the full item height. Anchor them
+            // at the top; percentage transforms depend on the zero-height box sizing.
+            rules.push(`${selector}::before{${asCss({...before, transform: "none", zIndex: "0", pointerEvents: "none"})}}`);
+            rules.push(`${selector}::after{${asCss({...after, transform: "none", zIndex: "1", pointerEvents: "none"})}}`);
         });
         return rules.join("\n");
     }

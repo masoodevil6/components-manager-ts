@@ -81,6 +81,12 @@ export const Props = {
         name: Keys.category.components.tableResponsible.props.rowOptions.name,
         description: Keys.category.components.tableResponsible.props.rowOptions.description,
     }),
+    prop_marginAfterHoverRow: Define_ComponentProp<boolean>({
+        prop: "prop_marginAfterHoverRow",
+        default: false,
+        name: Keys.category.components.tableResponsible.props.marginAfterHoverRow.name,
+        description: Keys.category.components.tableResponsible.props.marginAfterHoverRow.description,
+    }),
     prop_doColSelector: Define_ComponentProp<boolean>({
         prop: "prop_doColSelector",
         default: true,

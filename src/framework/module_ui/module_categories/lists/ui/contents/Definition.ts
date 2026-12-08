@@ -7,6 +7,8 @@ import {Definition as Tables}          from "./groups/table/Definition"
 import {Definition as Messages}        from "./groups/messages/Definition"
 import {Definition as Breadcrumb}      from "./groups/breadcrumb/Definition"
 import {Definition as Titles}          from "./groups/titles/Definition"
+import {Definition as PageInit}        from "./groups/pageInit/Definition"
+import {Definition as QrCode}          from "./groups/qrCode/Definition"
 import {Border}          from "./border"
 import {ErrorIsEmpty}    from "./errorIsEmpty"
 import {RecyclerView}    from "./recyclerView"
@@ -22,7 +24,7 @@ export const Definition : UICategories.TCategoryComponentDefinition = {
     name:        Keys.category.components.contents.name,
     description: Keys.category.components.contents.description,
 
-    children: [Cards, CollapseGroup, Windows, Tables, Messages, Breadcrumb, Titles],
+    children: [Cards, CollapseGroup, Windows, Tables, Messages, Breadcrumb, Titles, PageInit, QrCode],
 
     components:  [
         Border,

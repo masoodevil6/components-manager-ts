@@ -58,6 +58,14 @@ async function mountTermsCheckbox() {
 void mountTermsCheckbox();
 ```
 
+## HELPER METHODS
+
+این جدول متدهای اختصاصی‌ای را نشان می‌دهد که مصرف‌کننده مستقیماً روی نمونه فراخوانی می‌کند. متدهای عمومی مشترک مانند `get`, `set`, `getElement`, `getReactiveElement` و `dispose` در اینجا تکرار نمی‌شوند؛ callbackها در بخش EVENTS مستند شده‌اند.
+
+| Method | Title | Description | Args | Return |
+|---|---|---|---|---|
+| — | بدون متد کمکی اختصاصی | این کامپوننت متد helper اختصاصی برای فراخوانی مستقیم ندارد. | — | — |
+
 ## EVENTS
 
 callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌شوند. `dataArgs` دادهٔ رخداد و `componentArgs` مقادیر propهایی است که در تنظیم callback تعریف شده‌اند.
@@ -88,6 +96,8 @@ callbackها با امضای `(event, dataArgs, componentArgs)` اجرا می‌
 | `prop_listRules` | `ValidatorRule[]` | `[]` | قانون‌های اعتبارسنجی؛ این بسته فعلاً loader عمومی lazy برای سازنده‌های validator منتشر نمی‌کند. |
 
 برای رنگ، اندازه و جزئیات آیکون حالت‌های selected، unselected و disabled، propهای `prop_borderIcon...` و `prop_titleColor_...` در facade تایپ شده‌اند؛ مقدارهای پیش‌فرض این رنگ‌ها از theme سیستم می‌آیند.
+
+علامت تیک به‌صورت SVG هم‌زمان با فعال‌شدن مقدار رندر می‌شود و به بارگذاری runtime آیکون وابسته نیست. اگر رنگ border برای حالت جاری `null` باشد، رنگ پیش‌فرض primary کتابخانه استفاده می‌شود.
 
 ## به‌روزرسانی پس از ساخت
 
@@ -122,12 +132,6 @@ async function mountInputCheckBoxDefault() {
 
 void mountInputCheckBoxDefault();
 ```
-
-## منابع مصرف‌کننده
-
-- [راهنمای lazy framework](../../../../README.md#lazy-loading)
-- [راهنمای lazy icons](../../../../README.md#lazy-loading)
-- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md)
 
 ## Propهای تکمیلی
 
@@ -165,3 +169,31 @@ void mountInputCheckBoxDefault();
 | `prop_validateSize` | اندازه اعتبارسنجی | UtilConst.Sizes | اندازه آیکون و فونت قوانین اعتبارسنجی |
 | `prop_iconSuccess` | آیکون موفقیت | UiIcons.IIconDefinition \| null | آیکون نمایش داده شده هنگان عبور موفق اعتبارسنجی |
 | `prop_iconError` | آیکون خطا | UiIcons.IIconDefinition \| null | آیکون نمایش داده شده هنگان شکست اعتبارسنجی |
+
+## لینک‌های مرتبط
+
+این بخش مسیرهای قابل استفاده برای مطالعهٔ مستندات و دریافت metadata یا source نسخهٔ منتشرشده را نگه می‌دارد.
+
+### مستندات مصرف‌کننده
+
+- [راهنمای lazy framework](../../../../README.md#lazy-loading) — بارگذاری component و metadata مسیر.
+- [فهرست کامپوننت‌ها](../../../README.md) — پیدا کردن راهنماهای مرتبط.
+- [راهنمای component discovery برای MCP](../../../../../mcp/component-discovery.md) — قرارداد manifest و discovery.
+
+### منابع MCP
+
+- سند همین component: `component-manager://consumer-docs/consumer.components.fetch.inputs.v1.input-check-box`
+- manifest کامپوننت‌ها: `component-manager://discovery/components`
+- manifest سورس نسخه: `component-manager://discovery/source`
+
+### Snapshot سورس نسخه
+
+سورس زیر از snapshot همان نسخهٔ package خوانده می‌شود و به فایل داخلی checkout وابسته نیست.
+
+| فایل | URI سورس |
+|---|---|
+| `props` | `component-manager://source/components/componentInputCheckBox/props` |
+| `methods` | `component-manager://source/components/componentInputCheckBox/methods` |
+| `schemas` | `component-manager://source/components/componentInputCheckBox/schemas` |
+| `main` | `component-manager://source/components/componentInputCheckBox/main` |
+| `definition` | `component-manager://source/components/componentInputCheckBox/definition` |

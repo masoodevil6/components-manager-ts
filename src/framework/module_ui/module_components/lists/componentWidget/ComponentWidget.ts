@@ -44,6 +44,8 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
     private _FEEDBACK_RUNTIME_REQUESTED = false;
     private _FEEDBACK_MOUNTED = false;
     private _DISPOSED = false;
+    private _STARTED = false;
+    private _START_PROMISE: Promise<UtilTools.TFetchRequestResult | null | void> | null = null;
 
     constructor(
         config?: Partial<StructurePropsType & PropsConfigType>,
@@ -54,12 +56,31 @@ export class ComponentWidget extends ComponentWidgetBase<ReturnType<typeof creat
         this.renderComponent(config as any, methods as any, identity?.events ?? null);
 
         queueMicrotask(() => {
-            const controller = this.readValue<ControllerRequest>(this._COMPONENT_PROPS_BIND.prop_controller);
-            const fetchConfig = this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
-            if (this._DISPOSED) return;
-            if (controller != null) void this.runController(new Event("widget-init"));
-            else if (typeof fetchConfig?.url === "string" && fetchConfig.url.trim()) void this.fetchWidget(new Event("widget-init"));
+            if (this._DISPOSED || !this.readValue<boolean>(this._COMPONENT_PROPS_BIND.prop_start)) return;
+            void this.fn_start();
         });
+    }
+
+    /** Starts the configured controller or HTTP request once. */
+    fn_start(): Promise<UtilTools.TFetchRequestResult | null | void> {
+        if (this._DISPOSED) return Promise.resolve(null);
+        if (this._START_PROMISE) return this._START_PROMISE;
+        if (this._STARTED) return Promise.resolve(null);
+
+        const controller = this.readValue<ControllerRequest>(this._COMPONENT_PROPS_BIND.prop_controller);
+        const fetchConfig = this.readValue<WidgetFetchConfig>(this._COMPONENT_PROPS_BIND.prop_fetch);
+        const hasFetchUrl = typeof fetchConfig?.url === "string" && Boolean(fetchConfig.url.trim());
+        if (controller == null && !hasFetchUrl) return Promise.resolve(null);
+
+        // Mark before starting so the constructor microtask and an immediate consumer call
+        // cannot launch the same initial operation twice.
+        this._STARTED = true;
+        this.set("prop_start", true);
+        const event = new Event("widget-start");
+        this._START_PROMISE = controller != null
+            ? this.runController(event)
+            : this.fetchWidget(event);
+        return this._START_PROMISE;
     }
 
     /** Runs another fetch with the supplied request configuration. */

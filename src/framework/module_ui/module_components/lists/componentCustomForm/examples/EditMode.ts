@@ -35,6 +35,12 @@ export const EditMode: ComponentExample = {
                     columns: 1,
                     fields: [
                         {id: "contact", name: "contact", label: "Contact method", type: CustomFormFieldType.RADIO, options: [{label: "Email", value: "email"}, {label: "Phone", value: "phone"}]},
+                        {
+                            id: "roles", name: "roles", label: "Roles", type: CustomFormFieldType.ACL,
+                            value: [{id: "viewer", name: "Viewer"}],
+                            props: {prop_type: "static", prop_list: [{id: "viewer", name: "Viewer"}, {id: "editor", name: "Editor"}]},
+                        },
+                        {id: "effective-date", name: "effectiveDate", label: "Effective date", type: CustomFormFieldType.DATE, value: Math.floor(Date.now() / 1000), props: {prop_type: "gregorian"}},
                     ],
                 },
             ],

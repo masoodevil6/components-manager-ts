@@ -216,16 +216,18 @@ export class ComponentBreadcrumbShadow extends ComponentBreadcrumbShadowBase<Ret
         const hideBelow = data?.prop_hideNavigationBelow ?? this._COMPONENT_PROPS_BIND.prop_hideNavigationBelow;
         const sizeOverride = data?.prop_size ?? this._COMPONENT_PROPS_BIND.prop_size;
         const rtl = CoreConfig.Settings.DirectionRtl.observable();
+        const background = data?.prop_backgroundColorNav ?? this._COMPONENT_PROPS_BIND.prop_backgroundColorNav;
+        const rootBackground = this._COMPONENT_PROPS_BIND.prop_backgroundColorRoot;
         const size = CoreObservable.App.computed((override: any, configured: any) => override ?? configured, [sizeOverride, CoreConfig.Settings.SizeName.observable()], this.getScope());
         const styleRules = CoreObservable.App.computed(
-            (list: BreadcrumbShadowItem[], sizeName: any, directionRtl: boolean, breakpoint: number) => {
+            (list: BreadcrumbShadowItem[], sizeName: any, directionRtl: boolean, breakpoint: number, navBackground: string, rootColor: string) => {
                 const triangleHeight = getBreadcrumbHeight(sizeName);
-                const beforeWidth = getBreadcrumbHeight(sizeName);
-                const afterWidth = UtilStyle.Css_SizeCalc(
+                const triangleWidth = UtilStyle.Css_SizeCalc(
                     UtilStyle.Css_Padding(sizeName) as any,
                     UtilConst.Operation.ADD,
                     UtilStyle.Css_Height(sizeName) as any,
                 );
+                const spacer = UtilStyle.Css_Padding(sizeName);
                 const outerDirection = directionRtl ? "left" : "right";
                 const triangleDirection = directionRtl ? "left" : "right";
                 const rules = [
@@ -233,25 +235,29 @@ export class ComponentBreadcrumbShadow extends ComponentBreadcrumbShadowBase<Ret
                 ];
                 (list ?? []).forEach((_item, index) => {
                     const selector = `.${this._INSTANCE_CLASS} .${this._INSTANCE_CLASS}-nav-${index}`;
+                    const lastItem = index === list.length - 1;
                     const outer = UtilShape.Css.Triangle({
                         direction: triangleDirection as any,
-                        width: beforeWidth,
+                        width: triangleWidth,
                         height: triangleHeight,
-                        color: UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1),
-                        position: {top: "50%", [outerDirection]: `calc(0px - ${beforeWidth})`},
+                        color: rootColor,
+                        position: {top: "50%", [outerDirection]: `calc(0px - ${triangleWidth} - ${spacer})`},
                     });
                     const inner = UtilShape.Css.Triangle({
                         direction: triangleDirection as any,
-                        width: afterWidth,
+                        width: triangleWidth,
                         height: triangleHeight,
-                        color: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
-                        position: {top: "50%", [outerDirection]: `calc(0px - ${afterWidth})`},
+                        color: navBackground,
+                        // Overlap the final fill with the body to avoid a subpixel seam.
+                        position: {top: "50%", [outerDirection]: `calc(${lastItem ? "1px" : "0px"} - ${triangleWidth})`},
                     });
-                    rules.push(`${selector}::before{${asCss({...outer, transform: "translateY(-50%)", zIndex: "0", pointerEvents: "none"})}}`);
+                    rules.push(lastItem
+                        ? `${selector}::before{content:none;}`
+                        : `${selector}::before{${asCss({...outer, transform: "translateY(-50%)", zIndex: "0", pointerEvents: "none"})}}`);
                     rules.push(`${selector}::after{${asCss({...inner, transform: "translateY(-50%)", zIndex: "1", pointerEvents: "none"})}}`);
                 });
                 return rules.join("\n");
-            }, [items, size, rtl, hideBelow], this.getScope(),
+            }, [items, size, rtl, hideBelow, background, rootBackground], this.getScope(),
         );
         const styleNode = CoreReactive.App.style({children: [styleRules]});
         const navItems = CoreObservable.App.computed(

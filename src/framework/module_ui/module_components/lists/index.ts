@@ -39,6 +39,46 @@ CoreComponents.ComponentManager.register({
     examples: ProgressLinear.Examples,
     constructor: ProgressLinear.Component as any,
 });
+import * as PageNumber from "./componentPageNumber";
+export * as ComponentPageNumber from "./componentPageNumber";
+CoreComponents.ComponentManager.register({
+    definition: PageNumber.Definition,
+    props: PageNumber.Props,
+    schemas: PageNumber.Schemas,
+    methods: PageNumber.Methods,
+    examples: PageNumber.Examples,
+    constructor: PageNumber.Component as any,
+});
+import * as PageData from "./componentPageData";
+export * as ComponentPageData from "./componentPageData";
+CoreComponents.ComponentManager.register({
+    definition: PageData.Definition,
+    props: PageData.Props,
+    schemas: PageData.Schemas,
+    methods: PageData.Methods,
+    examples: PageData.Examples,
+    constructor: PageData.Component as any,
+});
+import * as Stepper from "./componentStepper";
+export * as ComponentStepper from "./componentStepper";
+CoreComponents.ComponentManager.register({
+    definition: Stepper.Definition,
+    props: Stepper.Props,
+    schemas: Stepper.Schemas,
+    methods: Stepper.Methods,
+    examples: Stepper.Examples,
+    constructor: Stepper.Component as any,
+});
+import * as ProgressStepper from "./componentProgressStepper";
+export * as ComponentProgressStepper from "./componentProgressStepper";
+CoreComponents.ComponentManager.register({
+    definition: ProgressStepper.Definition,
+    props: ProgressStepper.Props,
+    schemas: ProgressStepper.Schemas,
+    methods: ProgressStepper.Methods,
+    examples: ProgressStepper.Examples,
+    constructor: ProgressStepper.Component as any,
+});
 // --------------------------------
 import {Component as ComponentIconClass}      from "./componentIcon";
 import {Definition as IconDefinition}        from "./componentIcon/Definition";
@@ -221,6 +261,7 @@ import {Methods    as TableMethods}            from "./componentTable/Methods";
 import {Examples   as TableExamples}           from "./componentTable/examples";
 // --------------------------------
 import {Component as ComponentTableResponsibleClass} from "./componentTableResponsible";
+import * as TableEdit from "./componentTableEdit";
 import {Definition as TableResponsibleDefinition} from "./componentTableResponsible/Definition";
 import {Props as TableResponsibleProps} from "./componentTableResponsible/Props";
 import {Schemas as TableResponsibleSchemas} from "./componentTableResponsible/Schemas";
@@ -421,6 +462,12 @@ import {Examples   as MouseScrollerExamples}          from "./componentMouseScro
 import * as Workflow from "./componentWorkflow";
 import * as InputAcl from "./componentInputAcl";
 import * as InputDate from "./componentInputDate";
+import * as InputColorSimple from "./componentInputColorSimple";
+import * as InputIcon from "./componentInputIcon";
+import * as QrCode from "./componentQrCode";
+import * as CameraQrCodeReader from "./componentCameraQrCodeReader";
+import * as UploadQrCodeReader from "./componentUploadQrCodeReader";
+import * as QrCodeReader from "./componentQrCodeReader";
 import * as CardViewInfo from "./componentCardViewInfo";
 import * as CardRowInfo from "./componentCardRowInfo";
 import * as CardViewClicable from "./componentCardViewClicable";
@@ -710,6 +757,15 @@ CoreComponents.ComponentManager.register({
 
 // ثبت ComponentInputCheckBox در Component Manager
 CoreComponents.ComponentManager.register({
+    definition: TableEdit.Definition,
+    props: TableEdit.Props,
+    schemas: TableEdit.Schemas,
+    methods: TableEdit.Methods,
+    examples: TableEdit.Examples,
+    constructor: TableEdit.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
     definition:  InputCheckBoxDefinition,
     props:       InputCheckBoxProps,
     schemas:     InputCheckBoxSchemas,
@@ -914,6 +970,60 @@ CoreComponents.ComponentManager.register({
     methods: InputDate.Methods,
     examples: InputDate.Examples,
     constructor: InputDate.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: InputColorSimple.Definition,
+    props: InputColorSimple.Props,
+    schemas: InputColorSimple.Schemas,
+    methods: InputColorSimple.Methods,
+    examples: InputColorSimple.Examples,
+    constructor: InputColorSimple.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: InputIcon.Definition,
+    props: InputIcon.Props,
+    schemas: InputIcon.Schemas,
+    methods: InputIcon.Methods,
+    examples: InputIcon.Examples,
+    constructor: InputIcon.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: QrCode.Definition,
+    props: QrCode.Props,
+    schemas: QrCode.Schemas,
+    methods: QrCode.Methods,
+    examples: QrCode.Examples,
+    constructor: QrCode.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: CameraQrCodeReader.Definition,
+    props: CameraQrCodeReader.Props,
+    schemas: CameraQrCodeReader.Schemas,
+    methods: CameraQrCodeReader.Methods,
+    examples: CameraQrCodeReader.Examples,
+    constructor: CameraQrCodeReader.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: UploadQrCodeReader.Definition,
+    props: UploadQrCodeReader.Props,
+    schemas: UploadQrCodeReader.Schemas,
+    methods: UploadQrCodeReader.Methods,
+    examples: UploadQrCodeReader.Examples,
+    constructor: UploadQrCodeReader.Component as any,
+});
+
+CoreComponents.ComponentManager.register({
+    definition: QrCodeReader.Definition,
+    props: QrCodeReader.Props,
+    schemas: QrCodeReader.Schemas,
+    methods: QrCodeReader.Methods,
+    examples: QrCodeReader.Examples,
+    constructor: QrCodeReader.Component as any,
 });
 
 CoreComponents.ComponentManager.register({
@@ -1136,6 +1246,7 @@ export * as ComponentWindow      from "./componentWindow";
 export * as ComponentWindowConfirm from "./componentWindowConfirm";
 export * as ComponentTable       from "./componentTable";
 export * as ComponentTableResponsible from "./componentTableResponsible";
+export * as ComponentTableEdit from "./componentTableEdit";
 export * as ComponentInputCheckBox from "./componentInputCheckBox";
 export * as ComponentInputRadioBox from "./componentInputRadioBox";
 export * as ComponentInputSelectOption from "./componentInputSelectOption";
@@ -1164,6 +1275,12 @@ export * as ComponentListSelectedScroller from "./componentListSelectedScroller"
 export * as ComponentInputListSelector from "./componentInputListSelector";
 export * as ComponentInputAcl from "./componentInputAcl";
 export * as ComponentInputDate from "./componentInputDate";
+export * as ComponentInputColorSimple from "./componentInputColorSimple";
+export * as ComponentInputIcon from "./componentInputIcon";
+export * as ComponentQrCode from "./componentQrCode";
+export * as ComponentCameraQrCodeReader from "./componentCameraQrCodeReader";
+export * as ComponentUploadQrCodeReader from "./componentUploadQrCodeReader";
+export * as ComponentQrCodeReader from "./componentQrCodeReader";
 export * as ComponentLoading       from "./componentLoading";
 export * as ComponentSidebar       from "./componentSidebar";
 export * as ComponentMouseScroller from "./componentMouseScroller";

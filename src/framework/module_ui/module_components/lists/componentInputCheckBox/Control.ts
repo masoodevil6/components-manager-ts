@@ -10,20 +10,6 @@ import {IconVariant} from "../../../module_icons/basic/enums";
 import {Definition as StatusIsTrueIcon} from "../../../module_icons/src/statusIsTrue/Definition";
 
 type ObservableValue = CoreObservable.App<any>;
-type CheckBoxIconRuntime = typeof import("../componentIcon/runtime");
-type CheckBoxIconInstance = InstanceType<CheckBoxIconRuntime["Component"]>;
-
-let iconRuntimePromise: Promise<CheckBoxIconRuntime> | null = null;
-
-function loadCheckBoxIconRuntime(): Promise<CheckBoxIconRuntime> {
-    if (!iconRuntimePromise) {
-        iconRuntimePromise = import("../componentIcon/runtime").catch((error) => {
-            iconRuntimePromise = null;
-            throw error;
-        });
-    }
-    return iconRuntimePromise;
-}
 
 export function createDefaultCheckIcon(): CoreReactive.App {
     const size = 25;
@@ -89,8 +75,13 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         return UtilStyle.Css_SizeCalc(iconSize, UtilConst.Operation.ADD, padding, UtilConst.Operation.ADD, padding);
     }, [CoreConfig.Settings.SizeName.observable()], scope);
 
+    const defaultBorderColor = UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1);
     const borderColor = CoreObservable.App.computed(
-        (value: any, disabled: boolean, selected: any, unselected: any, disabledColor: any) => disabled ? disabledColor : (value ? selected : unselected),
+        (value: any, disabled: boolean, selected: any, unselected: any, disabledColor: any) => {
+            const color = disabled ? disabledColor : (value ? selected : unselected);
+            // Keep the ComponentBorder default border when a state color is explicitly null.
+            return color ?? defaultBorderColor;
+        },
         [options.value, options.isDisable, options.borderIconColorSelected, options.borderIconColorUnSelected, options.borderIconColorDisable], scope,
     );
     const backgroundColor = CoreObservable.App.computed(
@@ -102,6 +93,7 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         const borderWidth = toCss(width, UtilStyle.Css_BorderWidth);
         const borderRadius = toCss(radius, UtilStyle.Css_BorderRadius);
         const radiusFor = (hasRadius: boolean) => UtilStyle.Style_Important(hasRadius ? borderRadius : UtilStyle.Css_SizeUnit(0, UtilConst.Units.PEXEL));
+        const hasExplicitRadius = (property: string) => base != null && Object.prototype.hasOwnProperty.call(base, property);
         return {
             ...(base ?? {}),
             width: UtilStyle.Css_SizeUnit(100, UtilConst.Units.PERCENT),
@@ -112,10 +104,10 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
             "border-right-width": UtilStyle.Style_Important(borderWidth),
             "border-bottom-width": UtilStyle.Style_Important(borderWidth),
             "border-left-width": UtilStyle.Style_Important(borderWidth),
-            "border-top-left-radius": radiusFor(topLeftRadiusHas),
-            "border-top-right-radius": radiusFor(topRightRadiusHas),
-            "border-bottom-left-radius": radiusFor(bottomLeftRadiusHas),
-            "border-bottom-right-radius": radiusFor(bottomRightRadiusHas),
+            "border-top-left-radius": hasExplicitRadius("border-top-left-radius") ? base["border-top-left-radius"] : radiusFor(topLeftRadiusHas),
+            "border-top-right-radius": hasExplicitRadius("border-top-right-radius") ? base["border-top-right-radius"] : radiusFor(topRightRadiusHas),
+            "border-bottom-left-radius": hasExplicitRadius("border-bottom-left-radius") ? base["border-bottom-left-radius"] : radiusFor(bottomLeftRadiusHas),
+            "border-bottom-right-radius": hasExplicitRadius("border-bottom-right-radius") ? base["border-bottom-right-radius"] : radiusFor(bottomRightRadiusHas),
         };
     }, [options.borderIconStyles, options.borderIconWidth, options.borderIconRadius, options.borderTopLeftRadiusHas, options.borderTopRightRadiusHas, options.borderBottomLeftRadiusHas, options.borderBottomRightRadiusHas], scope);
 
@@ -124,56 +116,29 @@ export function createCheckBoxControl(options: CheckBoxControlOptions): CoreReac
         return icon ?? createDefaultCheckIcon();
     }, [options.value, options.icon], scope);
 
-    let isDisposed = false;
-    let iconRuntime: CheckBoxIconRuntime | null = null;
-    let iconRuntimeRequest: Promise<CheckBoxIconRuntime> | null = null;
-    let iconComponent: CheckBoxIconInstance | null = null;
-    const iconRuntimeReady = new CoreObservable.App(0);
-    const createIconComponent = (runtime: CheckBoxIconRuntime): CheckBoxIconInstance => new runtime.Component({
-        prop_structureClass: ["position-absolute"],
-        prop_structureStyles: CoreObservable.App.computed((padding: any) => ({
-            top: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
-            left: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
-            transform: UtilStyle.Css_Transform(UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT), UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT)),
-            padding,
-        }), [CoreObservable.App.computed((sizeName: any) => UtilStyle.Css_Padding(sizeName), [CoreConfig.Settings.SizeName.observable()], scope)], scope),
-        prop_icon: iconInstance as any,
-        prop_iconClass: options.iconClass,
-        prop_iconStyles: options.iconStyles,
-    } as any);
-    const icon = CoreObservable.App.conditionWhen(
-        [options.value, iconRuntimeReady],
-        (value: any) => !!value,
-        () => {
-            if (!iconRuntime) {
-                if (!iconRuntimeRequest) {
-                    iconRuntimeRequest = loadCheckBoxIconRuntime().then((runtime) => {
-                        iconRuntimeRequest = null;
-                        if (isDisposed) return runtime;
-                        iconRuntime = runtime;
-                        iconComponent = createIconComponent(runtime);
-                        iconRuntimeReady.set(iconRuntimeReady.get() + 1);
-                        return runtime;
-                    }).catch((error) => {
-                        iconRuntimeRequest = null;
-                        if (!isDisposed) console.error("Checkbox control could not load its icon runtime", error);
-                        throw error;
-                    });
-                    void iconRuntimeRequest.catch(() => undefined);
-                }
-                return null;
-            }
-            if (!iconComponent) iconComponent = createIconComponent(iconRuntime);
-            return iconComponent.getReactiveElement();
-        },
-        () => null,
+    const iconPadding = CoreObservable.App.computed(
+        (sizeName: any) => UtilStyle.Css_Padding(sizeName),
+        [CoreConfig.Settings.SizeName.observable()],
         scope,
     );
-    scope?.track(() => {
-        isDisposed = true;
-        iconComponent?.disposeStep();
-        iconComponent?.getScope().dispose();
-        iconComponent = null;
+    const iconPositionStyles = CoreObservable.App.computed((padding: any) => ({
+        position: "absolute",
+        top: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
+        left: UtilStyle.Css_SizeUnit(50, UtilConst.Units.PERCENT),
+        transform: UtilStyle.Css_Transform(UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT), UtilStyle.Css_SizeUnit(-50, UtilConst.Units.PERCENT)),
+        padding,
+    }), [iconPadding], scope);
+    const icon = CoreReactive.App.section({
+        className: ["position-absolute"],
+        stylesBind: iconPositionStyles as any,
+        children: [
+            CoreReactive.App.i({
+                styles: {display: "flex", alignItems: "center", justifyContent: "center"},
+                classBind: [options.iconClass as any],
+                stylesBind: options.iconStyles as any,
+                children: [iconInstance as any],
+            }),
+        ],
     });
 
     const position = new ComponentElementPosition({

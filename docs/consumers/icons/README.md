@@ -87,6 +87,38 @@
 | _PANEL_SITES_MODULE_GROUP | PanelSitesModuleGroup | Sites Module Group | `Framework.Icons.PanelSitesModuleGroup.load()` | [Groups](./module-icons/groups.md) |
 | _PANEL_SEO_GROUP | PanelSeoGroup | SEO Module Group | `Framework.Icons.PanelSeoGroup.load()` | [Groups](./module-icons/groups.md) |
 | _PANEL_DOCUMENT_GROUP | PanelDocumentModuleGroup | Document Module Group | `Framework.Icons.PanelDocumentModuleGroup.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_TABLE_DIAGRAM_ITEM_MODULE | PanelDatabaseModule | Database Module | `Framework.Icons.PanelDatabaseModule.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_TABLE_DIAGRAM_ITEM_TABLE | PanelTable | Table | `Framework.Icons.PanelTable.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_TABLE_DIAGRAM_ITEM_COLUMN | PanelTableColumn | Table Column | `Framework.Icons.PanelTableColumn.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_TABLE_DIAGRAM_ITEM_COLUMN_RELATION | PanelTableColumnRelation | Table Column Relation | `Framework.Icons.PanelTableColumnRelation.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_TABLE_DIAGRAM_ITEM_COLUMN_VALUE | PanelTableColumnValue | Table Column Value | `Framework.Icons.PanelTableColumnValue.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USERS_USER_STATUS | PanelUserStatus | User Status | `Framework.Icons.PanelUserStatus.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USERS_USER_ALLOW_REMOTE | PanelUserRemote | Remote User | `Framework.Icons.PanelUserRemote.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USER_POSTS_POST | PanelUserPost | User Post | `Framework.Icons.PanelUserPost.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USER_POSTS_USER | PanelUserPostUser | User Post User | `Framework.Icons.PanelUserPostUser.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USER_LOGINS_HISTORY | PanelUserLoginHistory | User Login History | `Framework.Icons.PanelUserLoginHistory.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_USER_LOGINS_REMOTE | PanelUserLoginRemote | Remote User Login | `Framework.Icons.PanelUserLoginRemote.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SETTING_LOGIN_OPERATION_LOGIN | PanelSettingLoginRule | Login Rule | `Framework.Icons.PanelSettingLoginRule.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SETTING_LOGIN_PRIORITY_LOGIN | PanelSettingLoginPriority | Login Priority | `Framework.Icons.PanelSettingLoginPriority.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SETTING_STRUCTURE_MODULES | PanelSettingModules | Modules Settings | `Framework.Icons.PanelSettingModules.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SETTING_STRUCTURE_CUSTOM_FORM | PanelSettingCustomForm | Custom Form Settings | `Framework.Icons.PanelSettingCustomForm.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SETTING_LANGUAGE_KEYS | PanelSettingLanguageKeys | Language Keys | `Framework.Icons.PanelSettingLanguageKeys.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_DEBUG_LOG_lIST | PanelDebugLogList | Debug Log List | `Framework.Icons.PanelDebugLogList.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_PROJECTS_PROJECT | PanelProjectModule | Project Module | `Framework.Icons.PanelProjectModule.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_PROJECTS_USER | PanelProjectUser | Project User | `Framework.Icons.PanelProjectUser.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_PROJECTS_MODULE | PanelProjectModules | Project Modules | `Framework.Icons.PanelProjectModules.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_PROJECT_MANAGERS_OPTION_LOGS | PanelProjectManagerLog | Project Manager Log | `Framework.Icons.PanelProjectManagerLog.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_HIERARCHIES_HIERARCHY | PanelHierarchy | Hierarchy | `Framework.Icons.PanelHierarchy.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_HIERARCHIES_HIERARCHY_USER | PanelHierarchyUser | Hierarchy User | `Framework.Icons.PanelHierarchyUser.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_HIERARCHIES_HIERARCHY_PASSWORD | PanelHierarchyPassword | Hierarchy Password | `Framework.Icons.PanelHierarchyPassword.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_HIERARCHIES_HIERARCHY_MODULES | PanelHierarchyModules | Hierarchy Modules | `Framework.Icons.PanelHierarchyModules.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_CATEGORIES_CATEGORY | PanelCategory | Category | `Framework.Icons.PanelCategory.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_FILE_MANAGER_USER | PanelFileUser | File User | `Framework.Icons.PanelFileUser.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_MUSIC_SINGER_LIST | PanelMusicSingerPage | Singer Page | `Framework.Icons.PanelMusicSingerPage.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_MUSIC_MUSIC_LIST | PanelMusicMusicPage | Music Page | `Framework.Icons.PanelMusicMusicPage.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SITE_SITE_URL_PATTERN_LIST | PanelSiteUrlPattern | Site URL Pattern | `Framework.Icons.PanelSiteUrlPattern.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SITE_SITE_RELEASE_LIST | PanelSiteRelease | Site Release | `Framework.Icons.PanelSiteRelease.load()` | [Groups](./module-icons/groups.md) |
+| _PANEL_SITE_SITE_URL_LIST | PanelSiteUrl | Site URL | `Framework.Icons.PanelSiteUrl.load()` | [Groups](./module-icons/groups.md) |
 | _PANEL_TABLE_DIAGRAM | PanelTableDiagram | Table Diagram | `Framework.Icons.PanelTableDiagram.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_DATABASE_CREATE | PanelDatabaseCreate | Create Database | `Framework.Icons.PanelDatabaseCreate.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_USERS | PanelUsers | Users | `Framework.Icons.PanelUsers.load()` | [Modules](./module-icons/modules.md) |
@@ -97,6 +129,7 @@
 | _PANEL_SETTING_LANGUAGE | PanelSettingLanguage | Language Settings | `Framework.Icons.PanelSettingLanguage.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_DEBUG_LOG | PanelDebugLog | Error Log | `Framework.Icons.PanelDebugLog.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_PROJECTS | PanelProjects | Projects | `Framework.Icons.PanelProjects.load()` | [Modules](./module-icons/modules.md) |
+| _PANEL_HOME | PanelHome | Home | `Framework.Icons.PanelHome.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_PROJECT_MANAGERS | PanelProjectManagers | Project Managers | `Framework.Icons.PanelProjectManagers.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_HIERARCHIES | PanelHierarchies | Hierarchies | `Framework.Icons.PanelHierarchies.load()` | [Modules](./module-icons/modules.md) |
 | _PANEL_CATEGORIES | PanelCategories | Categories | `Framework.Icons.PanelCategories.load()` | [Modules](./module-icons/modules.md) |
@@ -118,6 +151,9 @@
 | MenuFloat | Floating Menu | `Framework.Icons.MenuFloat.load()` | [راهنما](menu-icons/menu-float.md) |
 | MenuNested | Nested Menu | `Framework.Icons.MenuNested.load()` | [راهنما](menu-icons/menu-nested.md) |
 | MenuLanguage | Language Selector | `Framework.Icons.MenuLanguage.load()` | [راهنما](menu-icons/menu-language.md) |
+| MenuLogout | Logout | `Framework.Icons.MenuLogout.load()` | [راهنما](menu-icons/menu-logout.md) |
+| MenuUpload | Upload | `Framework.Icons.MenuUpload.load()` | [راهنما](menu-icons/menu-upload.md) |
+| MenuDownload | Download | `Framework.Icons.MenuDownload.load()` | [راهنما](menu-icons/menu-download.md) |
 
 ## Language Icons
 

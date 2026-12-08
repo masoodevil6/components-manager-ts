@@ -63,6 +63,7 @@ export const Schemas = {
         part: "part-widget-body",
         props: [
             Props.prop_layoutContent,
+            Props.prop_start,
             Props.prop_requestData,
             Props.prop_fetch,
             Props.prop_controller,

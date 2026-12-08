@@ -1,28 +1,14 @@
-# فهرست کشف MCP
+# قراردادهای discovery برای MCP
 
-این پوشه قراردادهای metadata و discovery را نگه می‌دارد تا adapterهای MCP بتوانند اطلاعات را از منبع درست پیدا کنند. این فایل‌ها به‌تنهایی MCP server ایجاد نمی‌کنند.
+فرمان `component-manager-mcp` در package، یک MCP server محلی و فقط‌خواندنی از نوع stdio اجرا می‌کند. server manifestها و snapshotهای تولیدشده را به resourceها و ابزارهای جست‌وجو و خواندن تبدیل می‌کند؛ factoryهای UI را اجرا نمی‌کند.
 
-| منبع | Manifest | Schema | قرارداد |
-| --- | --- | --- | --- |
-| راهنماهای مصرف‌کننده | [consumer-documents.json](./consumer-documents.json) | [consumer-documents.schema.json](./consumer-documents.schema.json) | [کشف مستندات مصرف‌کننده](./consumer-discovery.md) |
-| کامپوننت‌های lazy | [manifest تولیدشده](../../src/consumer/ui/manifest.json) | [component-manifest.schema.json](./component-manifest.schema.json) | [کشف کامپوننت](./component-discovery.md) |
-| آیکون‌ها | [manifest تولیدشده](../../src/consumer/icons/manifest.json) | [icon-manifest.schema.json](./icon-manifest.schema.json) | [کشف کامپوننت و آیکون](./component-discovery.md) |
+| داده | Manifest یا schema | قرارداد و نحوهٔ استفاده |
+| --- | --- | --- |
+| مستندات مصرف‌کننده | [consumer-documents.json](./consumer-documents.json) و [schema](./consumer-documents.schema.json) | [کشف مستندات مصرف‌کننده](./consumer-discovery.md) |
+| metadata کامپوننت‌ها | [manifest تولیدشده](../../src/consumer/ui/manifest.json) و [schema](./component-manifest.schema.json) | [کشف کامپوننت و رفتار MCP](./component-discovery.md) |
+| metadata آیکون‌ها | [manifest تولیدشده](../../src/consumer/icons/manifest.json) و [schema](./icon-manifest.schema.json) | [کشف کامپوننت و رفتار MCP](./component-discovery.md) |
+| snapshot سورس | `dist/package/mcp/assets/source-manifest.json` و [schema](./source-manifest.schema.json) | URIهای `component-manager://source/{category}/{item}/{file}` |
 
-برای راهنمای شروع مصرف‌کننده‌ها، نقطهٔ ورود [docs/consumers/README.md](../consumers/README.md) است. فهرست مستندات مصرف‌کننده با `npm run check:mcp-consumer-docs` اعتبارسنجی می‌شود.
+نقطهٔ شروع راهنماهای مصرف‌کننده [docs/consumers/README.md](../consumers/README.md) است. پس از تغییر مستندات، `npm run check:mcp-consumer-docs` همگامی manifest مستندات را بررسی می‌کند. `npm run check:consumer-related-links` لینک‌های سند، discovery و فایل‌های snapshot را با نسخهٔ ساخته‌شده تطبیق می‌دهد.
 
-
-
-اگر حس می‌کنید پست‌تان دیده نمی‌شود، می‌توانید با بوست کردن آن بازدید را سریع بالا ببرید.
-
-برای بوست کردن پست‌تان این کار را انجام دهید:
-
-در دسکتاپ روی آیکن «Me» در بالای صفحه کلیک کنید.
-روی «View Profile» بزنید و به بخش Activity بروید.
-پایین Activity روی «Show all posts» کلیک کنید.
-روی پستی که مهم است، دکمه «Boost» در بالا سمت راست را انتخاب کنید.
-هدف (مثلاً بازدید بیشتر پروفایل یا وب‌سایت)، بودجه، و مخاطب هدف را تنظیم کنید.
-جزئیات پرداخت را وارد و روی «Boost» کلیک کنید.
-اگر دوست دارید، لینک پست را بفرستید تا درباره متن، تصویر و هدف‌گیری‌اش هم بهینه‌سازی‌تان کنم.
-
-
-#Java #BackendDevelopment #SoftwareArchitecture #Callback #InversionOfControl
+MCP شامل راهنماهای مصرف‌کننده، مرجع کامل API تولیدشده، manifestهای کامپوننت و آیکون و source snapshot همان build است. جست‌وجوی راهنماها متن کامل را نیز بررسی می‌کند. تعداد آیتم‌ها و فایل‌های سورس را از resource `component-manager://discovery/source` دریافت کنید تا با رشد package، این سند قدیمی نشود.

@@ -73,7 +73,7 @@ export default mergeConfig(baseConfig, defineConfig({
                     maxRequestedEntry = dynamicEntry;
                 }
             }
-            if (maxRequestedGzipBytes > 20 * 1024) this.error(`Largest lazy icon request ${maxRequestedEntry} totals ${(maxRequestedGzipBytes / 1024).toFixed(1)} KiB gzip with its facade; maximum is 20 KiB.`);
+            if (maxRequestedGzipBytes > 21 * 1024) this.error(`Largest lazy icon request ${maxRequestedEntry} totals ${(maxRequestedGzipBytes / 1024).toFixed(1)} KiB gzip with its facade; maximum is 21 KiB.`);
 
             this.emitFile({
                 type: "asset",

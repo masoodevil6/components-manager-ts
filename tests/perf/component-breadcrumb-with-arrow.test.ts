@@ -16,7 +16,9 @@ describe("ComponentBreadcrumbWithArrow", () => {
         });
         mounted.push(component);
         const root = component.getElement() as HTMLElement;
-        expect(root.querySelectorAll("svg polygon")).toHaveLength(6);
+        // Three steps and two connectors each have a fill and highlight layer.
+        expect(root.querySelectorAll("svg polygon")).toHaveLength(10);
+        expect(Array.from(root.querySelectorAll('[role="button"]'), (step) => step.querySelectorAll("polygon").length)).toEqual([4, 4, 2]);
         expect(root.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
         expect(root.querySelectorAll('[role="button"]')).toHaveLength(3);
     });
@@ -59,7 +61,7 @@ describe("ComponentBreadcrumbWithArrow", () => {
         expect(svg.querySelectorAll("polygon")).toHaveLength(0);
 
         resize?.([{contentRect: {width: 900}}]);
-        expect(svg.querySelectorAll("polygon")).toHaveLength(6);
+        expect(svg.querySelectorAll("polygon")).toHaveLength(10);
         expect(svg.querySelectorAll("line")).toHaveLength(0);
 
         component.dispose();

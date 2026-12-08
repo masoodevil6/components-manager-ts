@@ -52,6 +52,18 @@ const ROOT_DEFINITION: TCategoryComponentDefinition = {
             description: Keys.category.components.contents.titles.description,
             components: [],
         },
+        {
+            id: "pageInit",
+            name: Keys.category.components.contents.pageInit.name,
+            description: Keys.category.components.contents.pageInit.description,
+            components: [],
+        },
+        {
+            id: "qrCode",
+            name: Keys.category.components.qrCode.name,
+            description: Keys.category.components.qrCode.description,
+            components: [],
+        },
     ],
 };
 
@@ -63,6 +75,8 @@ const GROUP_LOADERS: Record<string, () => Promise<DefinitionModule>> = {
     messages: () => import("./groups/messages/Definition"),
     breadcrumb: () => import("./groups/breadcrumb/Definition"),
     titles: () => import("./groups/titles/Definition"),
+    pageInit: () => import("./groups/pageInit/Definition"),
+    qrCode: () => import("./groups/qrCode/Definition"),
 };
 
 const DIRECT_COMPONENT_LOADERS: Array<[string, () => Promise<DirectComponentModule>]> = [

@@ -7,4 +7,5 @@ export const CATEGORY_METADATA: readonly ComponentRegistryCategoryEntry[] = Obje
     Object.freeze({key: "fetch/form", name: CategoryKeys.category.components.fetch.form.name}),
     Object.freeze({key: "fetch/loading", name: CategoryKeys.category.components.fetch.loading.name}),
     Object.freeze({key: "fetch/inputs", name: CategoryKeys.category.components.fetch.inputs.name}),
+    Object.freeze({key: "fetch/steppers", name: CategoryKeys.category.components.fetch.steppers.name}),
 ]);

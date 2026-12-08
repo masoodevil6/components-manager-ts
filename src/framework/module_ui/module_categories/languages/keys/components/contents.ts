@@ -31,4 +31,12 @@ export const Keys = {category: {components: {contents: {
                     name: CreateTranslationKey(),
                     description: CreateTranslationKey(),
                 },
+                pageInit: {
+                    name: CreateTranslationKey(),
+                    description: CreateTranslationKey(),
+                },
+                qrCode: {
+                    name: CreateTranslationKey(),
+                    description: CreateTranslationKey(),
+                },
             }}}};

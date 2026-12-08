@@ -42,6 +42,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
     private _BUTTON_CANCEL: ComponentButton.Component | null = null;
     private _BUTTON_ACCEPT: ComponentButton.Component | null = null;
     private static _ANIM_CSS_INJECTED = false;
+    private static _KEYBOARD_WINDOWS: ComponentWindow[] = [];
+    private _KEYBOARD_CLOSED = false;
 
 
     constructor(
@@ -64,6 +66,9 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
             methods as any,
             identity?.events ?? null,
         );
+        ComponentWindow._KEYBOARD_WINDOWS.push(this);
+        document.addEventListener("keydown", this.onWindowKeyDown, true);
+        this.getScope().track(() => this.removeWindowKeyboardHandler());
     }
 
 
@@ -71,6 +76,12 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
        Plan 9.1 â€” Component Disposal
     --------------------------------------------- */
     dispose(): void {
+        this.fn_cancelResizeAnimation();
+        if (this._CLOSE_TIMEOUT_ID !== null) {
+            clearTimeout(this._CLOSE_TIMEOUT_ID);
+            this._CLOSE_TIMEOUT_ID = null;
+        }
+        this.removeWindowKeyboardHandler();
         this._BUTTON_CANCEL?.dispose();
         this._BUTTON_CANCEL?.getScope?.().dispose?.();
         this._BUTTON_CANCEL = null;
@@ -79,6 +90,30 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         this._BUTTON_ACCEPT = null;
         this.disposeStep();
     }
+
+    private removeWindowKeyboardHandler(): void {
+        document.removeEventListener("keydown", this.onWindowKeyDown, true);
+        ComponentWindow._KEYBOARD_WINDOWS = ComponentWindow._KEYBOARD_WINDOWS.filter((popup) => popup !== this);
+    }
+
+    private onWindowKeyDown = (event: KeyboardEvent): void => {
+        if ((event.key !== "Enter" && event.key !== "Escape") || event.defaultPrevented
+            || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        const windows = ComponentWindow._KEYBOARD_WINDOWS.filter((popup) => {
+            const structure = popup.fn_onGetStructureElement();
+            return !popup._KEYBOARD_CLOSED && structure?.isConnected && !structure.classList.contains("d-none");
+        });
+        if (windows[windows.length - 1] !== this) return;
+        const target = event.target instanceof Element ? event.target : null;
+        // Enter must still insert a newline in multiline editors.
+        if (event.key === "Enter" && target?.closest('textarea, [contenteditable]:not([contenteditable="false"]), [role="textbox"][aria-multiline="true"]')) return;
+        const component = event.key === "Enter" ? this._BUTTON_ACCEPT : this._BUTTON_CANCEL;
+        const button = component?.getElement().querySelector<HTMLButtonElement>("button");
+        if (!button || button.disabled || !this.getElement().contains(button)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) button.click();
+    };
 
 
     /* ---------------------------------------------
@@ -233,9 +268,12 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         const prop_windowWidth = data?.["prop_windowWidth"] ?? bind.prop_windowWidth;
         const prop_windowHeight = data?.["prop_windowHeight"] ?? bind.prop_windowHeight;
         const prop_windowRound = data?.["prop_windowRound"] ?? bind.prop_windowRound;
+        const prop_isFullSize = data?.["prop_isFullSize"] ?? bind.prop_isFullSize;
 
         const width = prop_windowWidth instanceof CoreObservable.App ? prop_windowWidth.get() : prop_windowWidth;
         const height = prop_windowHeight instanceof CoreObservable.App ? prop_windowHeight.get() : prop_windowHeight;
+        const isFullSize = prop_isFullSize instanceof CoreObservable.App ? prop_isFullSize.get() : prop_isFullSize;
+        this._IS_FULL_SIZE = !!isFullSize;
 
         return CoreReactive.App.section({
             attrs: {
@@ -244,12 +282,14 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
             },
             className: ["position-absolute", "shadow"],
             styles: {
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: `${width}px`,
-                height: `${height}px`,
-                maxHeight: "calc(100vh - 30%) !important",
+                top: isFullSize ? "2.5%" : "50%",
+                left: isFullSize ? "2.5%" : "50%",
+                transform: isFullSize ? "none" : "translate(-50%, -50%)",
+                width: isFullSize ? "95%" : `${width}px`,
+                height: isFullSize ? "95%" : `${height}px`,
+                maxHeight: isFullSize ? "95%" : "calc(100vh - 30%)",
+                maxWidth: "95%",
+                boxSizing: "border-box",
                 zIndex: `${UtilStyle.Css_ZIndex(UtilConst.ZIndex.popup)}`,
             },
             stylesBind: {
@@ -257,6 +297,10 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
                 borderRadius: prop_windowRound,
             },
             on: {
+                animationend: (event: AnimationEvent) => {
+                    if (event.target !== event.currentTarget) return;
+                    (event.currentTarget as HTMLElement).classList.remove("component-window-anim-scale-in", "component-window-anim-fade-in");
+                },
                 click: (event: Event) => {
                     event.stopImmediatePropagation();
                     this.executeMethod("CLICK_WINDOW", event, {});
@@ -320,10 +364,11 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         const prop_title = data?.["prop_title"] ?? bind.prop_title;
         const prop_headerTitleColor = data?.["prop_headerTitleColor"] ?? bind.prop_headerTitleColor;
 
-        const headerValue = prop_header instanceof CoreObservable.App ? prop_header.get() : prop_header;
-        const titleValue = prop_title instanceof CoreObservable.App ? prop_title.get() : prop_title;
-
-        const displayTitle = headerValue ?? titleValue ?? "";
+        const displayTitle = CoreObservable.App.computed(
+            (header, title) => header ?? title ?? "",
+            [prop_header, prop_title],
+            this.getScope(),
+        );
 
         return CoreReactive.App.section({
             attrs: {
@@ -531,8 +576,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         const prop_showAccept = data?.["prop_showAccept"] ?? bind.prop_showAccept;
 
         const footerValue = prop_footer instanceof CoreObservable.App ? prop_footer.get() : prop_footer;
-        const acceptTextValue = prop_acceptText instanceof CoreObservable.App ? prop_acceptText.get() : prop_acceptText;
-        const cancelTextValue = prop_cancelText instanceof CoreObservable.App ? prop_cancelText.get() : prop_cancelText;
+        const acceptTextValue = CoreObservable.App.computed((text) => text ?? "Confirm", [prop_acceptText], this.getScope());
+        const cancelTextValue = CoreObservable.App.computed((text) => text ?? "Cancel", [prop_cancelText], this.getScope());
         const showCancelValue = prop_showCancel instanceof CoreObservable.App ? prop_showCancel.get() : prop_showCancel;
         const showAcceptValue = prop_showAccept instanceof CoreObservable.App ? prop_showAccept.get() : prop_showAccept;
 
@@ -618,7 +663,7 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
                                 {
                                     CLICK: (event: Event) => {
                                         this.executeMethod("ACCEPT", event, {});
-                                        this.fn_onClickCloseWindow(event);
+                                        if (this.get("prop_closeOnAccept") !== false) this.fn_onClickCloseWindow(event);
                                     },
                                 } as any,
                             );
@@ -673,8 +718,26 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         elWindow.classList.remove(`window-real-size-${this._COMPONENT_RANDOM_ID}`);
         elWindow.classList.remove(`window-visable-animation-${this._COMPONENT_RANDOM_ID}`);
         elWindow.classList.remove(`window-unvisable-animation-${this._COMPONENT_RANDOM_ID}`);
+        elWindow.classList.remove("component-window-anim-scale-in", "component-window-anim-scale-out", "component-window-anim-fade-in", "component-window-anim-fade-out");
+        this.fn_onGetStructureElement()?.classList.remove("component-window-anim-fade-in");
+        this.fn_onGetBlurElement()?.classList.remove("component-window-anim-fade-out");
     }
 
+
+    private fn_cancelResizeAnimation(): void {
+        if (this._RESIZE_ANIM_ID === null) return;
+        cancelAnimationFrame(this._RESIZE_ANIM_ID);
+        this._RESIZE_ANIM_ID = null;
+    }
+
+    private fn_applyFullSize(): void {
+        const elWindow = this.fn_onGetWindowElement();
+        if (!elWindow) return;
+        Object.assign(elWindow.style, {
+            width: "95%", height: "95%", top: "2.5%", left: "2.5%",
+            transform: "none", maxHeight: "95%", maxWidth: "95%",
+        });
+    }
 
     private fn_resetWindowStyles(): void {
         const elWindow = this.fn_onGetWindowElement();
@@ -691,6 +754,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         elWindow.style.top = "50%";
         elWindow.style.left = "50%";
         elWindow.style.transform = "translate(-50%, -50%)";
+        elWindow.style.maxHeight = "calc(100vh - 30%)";
+        elWindow.style.maxWidth = "95%";
     }
 
     private static injectAnimationCss(): void {
@@ -734,6 +799,10 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
     }
 
     private fn_onClickOpenWindow = (event?: Event): void => {
+        this._KEYBOARD_CLOSED = false;
+        ComponentWindow._KEYBOARD_WINDOWS = ComponentWindow._KEYBOARD_WINDOWS.filter((popup) => popup !== this);
+        ComponentWindow._KEYBOARD_WINDOWS.push(this);
+        this.fn_cancelResizeAnimation();
         this.fn_onRemoveClass();
 
         if (this._CLOSE_TIMEOUT_ID !== null) {
@@ -747,25 +816,19 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
             el.classList.add("component-window-anim-fade-in");
         }
 
-        const elWindow = this.fn_onGetWindowElement();
-        if (elWindow) {
-            elWindow.classList.add(`component-window-anim-scale-in`);
-            elWindow.addEventListener('animationend', function handler() {
-                elWindow.classList.remove(`component-window-anim-scale-in`);
-                elWindow.removeEventListener('animationend', handler);
-            });
-        }
-
         const bind = this._COMPONENT_PROPS_BIND;
         const prop_isFullSize = bind.prop_isFullSize;
         const isFullSize = prop_isFullSize instanceof CoreObservable.App ? prop_isFullSize.get() : prop_isFullSize;
 
-        if (isFullSize) {
-            this._IS_FULL_SIZE = false;
-            this.fn_onClickResizeWindow(null);
-        } else {
-            this.fn_resetWindowStyles();
-            this._IS_FULL_SIZE = false;
+        this._IS_FULL_SIZE = !!isFullSize;
+        if (isFullSize) this.fn_applyFullSize();
+        else this.fn_resetWindowStyles();
+
+        const elWindow = this.fn_onGetWindowElement();
+        if (elWindow) {
+            // Set the final geometry before animating; full-size windows only fade.
+            void elWindow.offsetWidth;
+            elWindow.classList.add(isFullSize ? "component-window-anim-fade-in" : "component-window-anim-scale-in");
         }
 
         if (event) {
@@ -774,10 +837,14 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
     };
 
     private fn_onClickCloseWindow = (event?: Event): void => {
+        this._KEYBOARD_CLOSED = true;
+        const wasResizing = this._RESIZE_ANIM_ID !== null;
+        this.fn_cancelResizeAnimation();
         this.fn_onRemoveClass();
+        if (this._CLOSE_TIMEOUT_ID !== null) clearTimeout(this._CLOSE_TIMEOUT_ID);
 
         const elWindow = this.fn_onGetWindowElement();
-        if (elWindow) elWindow.classList.add(`component-window-anim-scale-out`);
+        if (elWindow) elWindow.classList.add(this._IS_FULL_SIZE || wasResizing ? "component-window-anim-fade-out" : "component-window-anim-scale-out");
 
         const elBlur = this.fn_onGetBlurElement();
         if (elBlur) elBlur.classList.add(`component-window-anim-fade-out`);
@@ -785,7 +852,7 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         this._CLOSE_TIMEOUT_ID = window.setTimeout(() => {
             const el = this.fn_onGetStructureElement();
             if (el) el.classList.add("d-none");
-            if (elWindow) elWindow.classList.remove(`component-window-anim-scale-out`);
+            if (elWindow) elWindow.classList.remove("component-window-anim-scale-out", "component-window-anim-fade-out");
             if (elBlur) elBlur.classList.remove(`component-window-anim-fade-out`);
             this.fn_resetWindowStyles();
             this._CLOSE_TIMEOUT_ID = null;
@@ -802,10 +869,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         const elWindow = this.fn_onGetWindowElement();
         if (!elWindow) return;
 
-        if (this._RESIZE_ANIM_ID !== null) {
-            cancelAnimationFrame(this._RESIZE_ANIM_ID);
-            this._RESIZE_ANIM_ID = null;
-        }
+        this.fn_cancelResizeAnimation();
+        elWindow.classList.remove("component-window-anim-scale-in", "component-window-anim-fade-in");
 
         const duration = 300;
         const startTime = performance.now();
@@ -819,8 +884,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         const startTop = rect.top - blurRect.top;
         const startLeft = rect.left - blurRect.left;
 
-        const vw = blurEl ? blurEl.offsetWidth : window.innerWidth;
-        const vh = blurEl ? blurEl.offsetHeight : window.innerHeight;
+        const vw = blurEl?.offsetWidth || window.innerWidth;
+        const vh = blurEl?.offsetHeight || window.innerHeight;
 
         let targetWidth: number, targetHeight: number, targetTop: number, targetLeft: number;
 
@@ -828,8 +893,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
             const bind = this._COMPONENT_PROPS_BIND;
             const prop_width = bind.prop_windowWidth;
             const prop_height = bind.prop_windowHeight;
-            targetWidth = (prop_width instanceof CoreObservable.App ? prop_width.get() : prop_width) || 700;
-            targetHeight = (prop_height instanceof CoreObservable.App ? prop_height.get() : prop_height) || 400;
+            targetWidth = Math.min((prop_width instanceof CoreObservable.App ? prop_width.get() : prop_width) || 700, vw * 0.95);
+            targetHeight = Math.min((prop_height instanceof CoreObservable.App ? prop_height.get() : prop_height) || 400, vh * 0.7);
             targetTop = (vh - targetHeight) / 2;
             targetLeft = (vw - targetWidth) / 2;
             this._IS_FULL_SIZE = false;
@@ -842,6 +907,13 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
         }
 
         elWindow.style.transform = "none";
+        elWindow.style.maxHeight = "none";
+        elWindow.style.maxWidth = "none";
+        // Preserve the current rectangle when removing the centering transform.
+        elWindow.style.width = `${startWidth}px`;
+        elWindow.style.height = `${startHeight}px`;
+        elWindow.style.top = `${startTop}px`;
+        elWindow.style.left = `${startLeft}px`;
 
         const easeInOut = (t: number): number => {
             return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -866,11 +938,8 @@ export class ComponentWindow extends ComponentWindowBase<ReturnType<typeof creat
                 this._RESIZE_ANIM_ID = requestAnimationFrame(animate);
             } else {
                 this._RESIZE_ANIM_ID = null;
-                if (!this._IS_FULL_SIZE) {
-                    elWindow.style.transform = "translate(-50%, -50%)";
-                    elWindow.style.top = "50%";
-                    elWindow.style.left = "50%";
-                }
+                if (this._IS_FULL_SIZE) this.fn_applyFullSize();
+                else this.fn_resetWindowStyles();
             }
         };
 

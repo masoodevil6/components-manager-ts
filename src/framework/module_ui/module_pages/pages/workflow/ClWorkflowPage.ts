@@ -1,7 +1,7 @@
 import {Navigate} from "@/core_route";
 import type {ITemplate} from "@/core_route";
-import * as CoreReactive from "@/core_reactive";
 import * as UiCategory from "@/ui_categories";
+import {createWorkflowPageContent} from "./Content";
 
 export class ClWorkflowPage implements ITemplate {
     render(): HTMLElement {
@@ -17,17 +17,7 @@ export class ClWorkflowPage implements ITemplate {
                 if (args?.NAME === "home") Navigate("/");
             },
         } as any).getElement();
-        const content = CoreReactive.App.section({
-            className: ["row", "p-0", "m-0"],
-            children: [
-                CoreReactive.App.section({
-                    className: ["col-12", "p-2", "m-2"],
-                    children: [
-                        UiCategory.UI.Contents.Workflow().getElement(),
-                    ],
-                }),
-            ],
-        });
+        const content = createWorkflowPageContent();
         return UiCategory.UI.Pages.Page({
             prop_header: header,
             prop_content: content.getElement(),

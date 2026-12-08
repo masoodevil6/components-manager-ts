@@ -1,0 +1,1 @@
+export {UploadQrCodeReader} from "./Definition";

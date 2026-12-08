@@ -115,6 +115,7 @@ export const Schemas = {
             Props.prop_cancelText,
             Props.prop_showCancel,
             Props.prop_showAccept,
+            Props.prop_closeOnAccept,
         ],
         name:         Keys.category.components.window.schemas.windowFooter.name,
         description:  Keys.category.components.window.schemas.windowFooter.description,

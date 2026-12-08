@@ -159,7 +159,7 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
             on: {submit: (event: Event) => {event.preventDefault(); void this.submit(event);}},
         });
 
-        const button = new ComponentButton.Component({
+        const button = this.readValue<boolean>(data?.prop_showBtnSubmit ?? bind.prop_showBtnSubmit) !== false ? new ComponentButton.Component({
             prop_btnTitle: submitConfig.prop_title || "Submit",
             prop_btnClass: submitConfig.prop_btnClass ?? [],
             prop_btnStyles: submitConfig.prop_btnStyles ?? {},
@@ -168,17 +168,21 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
             prop_btnBackgroundColor: (data?.prop_btnSubmitBackground ?? bind.prop_btnSubmitBackground) as any,
             prop_btnBackgroundColor_hover: (data?.prop_btnSubmitBackgroundHover ?? bind.prop_btnSubmitBackgroundHover) as any,
             prop_btnTitleColor: (data?.prop_btnSubmitColor ?? bind.prop_btnSubmitColor) as any,
-        } as any, {CLICK: (event) => {event.preventDefault(); void this.submit(event);}} as any);
+        } as any, {CLICK: (event) => {event.preventDefault(); void this.submit(event);}} as any) : null;
 
-        this._CHILDREN.push(button as any);
+        if (button) this._CHILDREN.push(button as any);
         return CoreReactive.App.section({
             attrs: {...attrsDefault},
             classBind: [formClass],
             stylesBind: formStyles,
             children: [
+                CoreReactive.App.section({
+                    attrs: {"data-form-before": ""},
+                    children: [this.normalizeContent(data?.prop_formBefore ?? bind.prop_formBefore)],
+                }),
                 nativeForm,
                 this._MESSAGES_CONTENT,
-                CoreReactive.App.section({classBind: [submitWrapperClass], stylesBind: submitWrapperStyles, children: [button.getReactiveElement()]}),
+                ...(button ? [CoreReactive.App.section({classBind: [submitWrapperClass], stylesBind: submitWrapperStyles, children: [button.getReactiveElement()]})] : []),
                 this._WEBCODE_CONTENT,
                 this._LOADING_CONTENT,
             ],
@@ -253,6 +257,11 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         if (typeof content?.getElement === "function") return content.getElement();
         if (CoreObservable.App.isObservable(content)) return content.map((value: any) => this.normalizeContent(value), this.getScope());
         return null;
+    }
+
+    fn_submit(event: Event = new Event("submit")): Promise<void> {
+        if (this._DISPOSED) return Promise.resolve();
+        return this.submit(event);
     }
 
     private async submit(event: Event): Promise<void> {
@@ -345,7 +354,13 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         }
     }
 
-    private collectValidationErrors(form: HTMLFormElement | null): string[] {
+    fn_checkValidation(): {status: boolean; errors: string[]} {
+        if (this._DISPOSED) return {status: false, errors: ["The form has been disposed."]};
+        const errors = this.collectValidationErrors(this.getFormElement(), false);
+        return {status: errors.length === 0, errors};
+    }
+
+    private collectValidationErrors(form: HTMLFormElement | null, useErrorStepper = true): string[] {
         // ComponentValidate can render its JSON marker beside the native form
         // within a composed input component. Search both the native form and
         // this ComponentForm root so composed validators are not missed.
@@ -356,8 +371,11 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
         }
 
         const groupedErrors = new Map<string, string[]>();
-        const stopAtFirst = this.readValue<boolean>(this._COMPONENT_PROPS_BIND.prop_showErrorStepper) !== false;
+        const stopAtFirst = useErrorStepper && this.readValue<boolean>(this._COMPONENT_PROPS_BIND.prop_showErrorStepper) !== false;
         for (const node of validatorNodes) {
+            const beforeContent = node.closest("[data-form-before]");
+            if (beforeContent && root?.contains(beforeContent)) continue;
+            if (node.closest("fieldset[disabled]")) continue;
             let validator: any;
             const serialized = node.textContent?.trim() || node.innerHTML?.trim() || "";
             try { validator = JSON.parse(serialized); } catch { continue; }
@@ -371,15 +389,27 @@ export class ComponentForm extends ComponentFormBase<ReturnType<typeof createFor
             if (nonEmptyMessages.length === 0) continue;
             const parameter = typeof validator.title === "string" && validator.title.trim()
                 ? validator.title.trim()
-                : "Parameter";
+                : this.getValidationFieldTitle(node, root);
             const messages = groupedErrors.get(parameter) ?? [];
             messages.push(...nonEmptyMessages.map((message: unknown) => String(message)));
             groupedErrors.set(parameter, messages);
             if (stopAtFirst) break;
         }
         return Array.from(groupedErrors, ([parameter, messages]) =>
-            `${parameter}:\n${messages.map((message) => `  â€¢ ${message}`).join("\n")}`,
+            `${parameter} :\n${messages.map((message) => `- ${message}`).join("\n")}`,
         );
+    }
+
+    private getValidationFieldTitle(node: Element, root: HTMLElement | null): string {
+        // Legacy validators may omit their title. Look within the nearest input
+        // container, stopping before the form so a sibling's label is never used.
+        for (let container = node.parentElement; container && container !== root && container.tagName !== "FORM"; container = container.parentElement) {
+            const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input:not([type=hidden]), textarea, select");
+            if (!input) continue;
+            const label = Array.from(input.labels ?? []).map((item) => item.textContent?.trim()).find(Boolean);
+            return label || input.getAttribute("aria-label")?.trim() || input.name?.trim() || "Parameter";
+        }
+        return "Parameter";
     }
 
     private setMessages(messages: unknown[], type: MessageTypes): void {
