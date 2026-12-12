@@ -1,6 +1,7 @@
 ///------------------------------
 import {ClScope as Scope}     from "../class/ClScope";
 import {ObservableValue} from "../types"
+import {batch, BatchJob, computationJobs, enqueue, isBatching} from "./ObservableBatch";
 import {
     Capture_ComponentWorkflowComposition,
     With_ComponentWorkflowComposition,
@@ -18,8 +19,9 @@ type ChooseMap<TKey extends PropertyKey, TResult> = {
 
 
 export class ClObservable<T> {
+    private _rank = 0;
     private _value: T;
-    private _subscribers: Set<Subscriber<T>>;
+    private _subscribers: Map<Subscriber<T>, BatchJob>;
 
     __isObservable = true;
     private _isDispose = false
@@ -32,11 +34,35 @@ export class ClObservable<T> {
 
     constructor(value: T) {
         this._value = value;
-        this._subscribers = new Set();
+        this._subscribers = new Map();
     }
 
     get(): T {
         return this._value;
+    }
+
+    // Sources update immediately; derived reads wait for the outermost batch exit.
+    static batch<TResult>(fn: () => TResult): TResult {
+        return batch(fn);
+    }
+
+    private static _connect(
+        derived: ClObservable<any>, update: () => void,
+        observables: ObservableValue<any>[], scope?: Scope,
+    ): void {
+        const sources = observables.filter(ClObservable.isObservable);
+        derived._rank = 1 + Math.max(0, ...sources.map(source => source._rank || 0));
+        let active = true;
+        const job: BatchJob = {priority: derived._rank, run: () => { if (active) update(); }};
+        const unsubs = sources.map(source => {
+            const listener = () => update();
+            computationJobs.set(listener, job);
+            return source.subscribe(listener);
+        });
+        scope?.track(() => {
+            active = false;
+            unsubs.forEach(unsub => unsub());
+        });
     }
 
     set(value: T): void {
@@ -85,9 +111,14 @@ export class ClObservable<T> {
     }*/
 
     subscribe(fn: Subscriber<T>, scope?: Scope): () => void {
-        this._subscribers.add(fn);
+        if (!this._subscribers.has(fn)) {
+            const job: BatchJob = computationJobs.get(fn) || {priority: Infinity, run: () => {
+                if (this._subscribers.get(fn) === job) fn(this._value);
+            }};
+            this._subscribers.set(fn, job);
+        }
 
-        const unsubscribe = () => this._subscribers.delete(fn)
+        const unsubscribe = () => this._subscribers.delete(fn);
 
         if (scope) {
             scope.track(unsubscribe)
@@ -99,50 +130,24 @@ export class ClObservable<T> {
     map<U>(fn: (value: T) => U, scope?: Scope): ClObservable<U> {
         const derived = new ClObservable(fn(this._value));
 
-        const unsub = this.subscribe(v => derived.set(fn(v)))
-
-        this._bindToScope(unsub, scope)
+        ClObservable._connect(derived, () => derived.set(fn(this.get())), [this], scope);
 
         return derived;
     }
 
     mapBoolean<U>(trueValue: U, falseValue: U, scope?:  Scope): ClObservable<U> {
-        const derived = new ClObservable(this._value ? trueValue : falseValue);
-        const unsub = this.subscribe(v => derived.set(v ? trueValue : falseValue));
-
-        this._bindToScope(unsub, scope)
-
-        return derived;
+        return this.map(value => value ? trueValue : falseValue, scope);
     }
 
     mapList<U>(mapping: Mapping<T, U>, scope?:  Scope): ClObservable<U> {
-        const initialMappedValue = this._mapValue(this._value, mapping);
-        const derived = new ClObservable(initialMappedValue);
-
-        const unsub = this.subscribe(v => {
-            const mappedValue = this._mapValue(v, mapping);
-            derived.set(mappedValue);
-        })
-
-        this._bindToScope(unsub, scope)
-
-        return derived;
+        return this.map(value => this._mapValue(value, mapping), scope);
     }
 
     mapArray<U, R>(
         mapper: (item: R, index: number) => U,
         scope?:  Scope
     ): ClObservable<U[]> {
-        const initial = (this.get() as R[]).map((item, index) => mapper(item, index));
-        const derived = new ClObservable(initial);
-
-        const unsub = this.subscribe(arr => {
-            derived.set((arr as R[]).map((item, index) => mapper(item, index)))
-        })
-
-        this._bindToScope(unsub, scope)
-
-        return derived;
+        return this.map(value => (value as R[]).map((item, index) => mapper(item, index)), scope);
     }
 
     static computed<T>(
@@ -161,20 +166,7 @@ export class ClObservable<T> {
         const derived =
             new ClObservable(fn(...getValues()));
 
-        const unsubscribes =
-            observables
-                .filter(ClObservable.isObservable)
-                .map(observable =>
-                    observable.subscribe(() => {
-                        derived.set(fn(...getValues()));
-                    }, scope)
-                );
-
-        if (scope) {
-            scope.track(() => {
-                unsubscribes.forEach(unsubscribe => unsubscribe());
-            });
-        }
+        ClObservable._connect(derived, () => derived.set(fn(...getValues())), observables, scope);
 
         return derived;
     }
@@ -200,11 +192,9 @@ export class ClObservable<T> {
 
         const derived = new ClObservable<TResult | null>(evaluate());
 
-        const unsub = observable.subscribe(() => {
+        ClObservable._connect(derived, () => {
             derived.set(evaluate());
-        });
-
-        scope?.track(unsub);
+        }, [observable], scope);
 
         return derived;
     }
@@ -248,11 +238,7 @@ export class ClObservable<T> {
 
         const update = () => derived.set(evaluate());
 
-        const unsubs = observables.map(o => o.subscribe(update));
-
-        scope?.track(() => {
-            unsubs.forEach(u => u());
-        });
+        ClObservable._connect(derived, update, observables, scope);
 
         return derived;
     }
@@ -302,19 +288,7 @@ export class ClObservable<T> {
             derived.set(render());
         };
 
-        // source listener
-        const unsubSource = source.subscribe(update);
-
-        // context listeners
-        const unsubContext = Object.values(context).map(
-            observable => observable.subscribe(update)
-        );
-
-        scope?.track(unsubSource);
-
-        scope?.track(() => {
-            unsubContext.forEach(unsub => unsub());
-        });
+        ClObservable._connect(derived, update, [source, ...Object.values(context)], scope);
 
         return derived;
     }
@@ -372,19 +346,7 @@ export class ClObservable<T> {
             derived.set(render());
         };
 
-        // source listener
-        const unsubSource = source.subscribe(update);
-
-        // context listeners
-        const unsubContext = Object.values(context).map(
-            observable => observable.subscribe(update)
-        );
-
-        scope?.track(unsubSource);
-
-        scope?.track(() => {
-            unsubContext.forEach(unsub => unsub());
-        });
+        ClObservable._connect(derived, update, [source, ...Object.values(context)], scope);
 
         return derived;
     }
@@ -411,17 +373,12 @@ export class ClObservable<T> {
     }
 
 
-    private _bindToScope(unsub: () => void, scope?:  Scope) {
-        if (!scope) return;
-        scope.track(unsub);
-    }
-
     private _unwrapObservable<U>(val: U | ClObservable<U>): U {
         return val instanceof ClObservable ? val.get() : val;
     }
 
     private _notify(): void {
         if (this._isDispose) return;
-        this._subscribers.forEach(fn => fn(this._value));
+        this._subscribers.forEach((job, fn) => isBatching() ? enqueue(job) : fn(this._value));
     }
 }

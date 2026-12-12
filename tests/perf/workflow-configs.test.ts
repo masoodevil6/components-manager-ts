@@ -68,11 +68,13 @@ describe("Workflow runtime configs", () => {
                 await Promise.resolve();
             };
             edit(root, "title", "گردش‌کار سفارش‌ها");
+            edit(root, "description", "توضیحات گردش‌کار\nخط دوم");
             for (const invalid of ["Order", "order name", "نام", "order-name", "order@name"]) {
                 edit(root, "name", invalid);
                 await send();
                 expect(workflow.get("prop_workflowName")).toBe("");
                 expect(workflow.get("prop_workflowTitle")).toBe("");
+                expect(workflow.get("prop_workflowDescription")).toBe("");
                 expect(instance._SETTINGS_WINDOW._KEYBOARD_CLOSED).toBe(false);
                 expect(instance._SETTINGS_WINDOW._CLOSE_TIMEOUT_ID).toBeNull();
                 expect(instance._SETTINGS_WINDOW.getElement().querySelector('[id^="component-window-structure-"]')?.classList.contains("d-none")).toBe(false);
@@ -84,14 +86,17 @@ describe("Workflow runtime configs", () => {
             await send();
             expect(workflow.get("prop_workflowTitle")).toBe("گردش‌کار سفارش‌ها");
             expect(workflow.get("prop_workflowName")).toBe("order_flow_2");
+            expect(workflow.get("prop_workflowDescription")).toBe("توضیحات گردش‌کار\nخط دوم");
             expect(instance._SETTINGS_MESSAGES.get("prop_messages")).toEqual([]);
             await vi.waitFor(() => expect(instance._SETTINGS_WINDOW.getElement().querySelector('[id^="component-window-structure-"]')?.classList.contains("d-none")).toBe(true));
             root = await openPublic();
             expect(instance._SETTINGS_MESSAGES.get("prop_messages")).toEqual([]);
             edit(root, "name", "unsaved");
+            edit(root, "description", "unsaved description");
             instance._SETTINGS_WINDOW.call_close();
             root = await openPublic();
             expect(root.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe("order_flow_2");
+            expect(root.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value).toBe("توضیحات گردش‌کار\nخط دوم");
         } finally {workflow.dispose();}
     });
 

@@ -9,6 +9,7 @@ describe("contents category registry loader", () => {
         expect(Definition.components).toEqual([]);
         expect(Definition.children?.map(({id}) => id)).toEqual([
             "cards",
+            "selectionCards",
             "collapse",
             "windows",
             "table",
@@ -35,6 +36,7 @@ describe("contents category registry loader", () => {
         ]);
         expect(definition.children?.map(({id, components}) => [id, components])).toEqual([
             ["cards", []],
+            ["selectionCards", []],
             ["collapse", []],
             ["windows", []],
             ["table", []],
@@ -55,6 +57,15 @@ describe("contents category registry loader", () => {
             "component_card_row_info",
             "component_card_view_clicable",
             "component_card_view_info",
+        ]);
+    });
+
+    it("loads selection cards as a separate contents branch", async () => {
+        const definition = await loadDefinition("contents/selectionCards");
+        expect(definition.components).toEqual([]);
+        expect(definition.children?.map(({id}) => id)).toEqual(["selectionCards"]);
+        expect(definition.children?.[0]?.components?.map((component: any) => component.info.id)).toEqual([
+            "component_selection_card",
         ]);
     });
 

@@ -9,14 +9,18 @@ import * as UtilConst from "@/util_consts";
 import * as UtilStyle from "@/util_styles";
 import * as UiIcons from "@/ui_icons";
 import {ComponentMenuMore} from "../componentMenuMore/ComponentMenuMore";
+import {MenuMoreOrientation} from "../componentMenuMore/Props";
 import {ComponentButton} from "../componentButton/ComponentButton";
 import {ComponentWindow} from "../componentWindow/ComponentWindow";
 import {ComponentWindowConfirm} from "../componentWindowConfirm/ComponentWindowConfirm";
+import {ComponentMessagePosition} from "../componentMessagePosition/ComponentMessagePosition";
 import {ComponentTabs} from "../componentTabs/ComponentTabs";
 import {ComponentCollapse} from "../componentCollapse/ComponentCollapse";
 import {ComponentInput} from "../componentInput/ComponentInput";
+import {ComponentInputDescription} from "../componentInputDescription/ComponentInputDescription";
 import {ComponentInputAcl} from "../componentInputAcl/ComponentInputAcl";
 import {ComponentInputIcon} from "../componentInputIcon/ComponentInputIcon";
+import {ComponentInputSelectOption} from "../componentInputSelectOption/ComponentInputSelectOption";
 import type {InputIconValue} from "../componentInputIcon/Props";
 import {loadInputIcon} from "../componentInputIcon/Catalog";
 import {CreateIcon} from "../../../module_icons/basic/methods";
@@ -29,7 +33,6 @@ import {MessageTypes} from "../componentMessages/Props";
 import {COMPONENT_REGISTRY_CATALOG} from "../componentElementCreator/ComponentRegistryMetadata";
 import type {TStepRef, TEmitHandler} from "@/core_event";
 import {ComponentStructureTrait} from "../../traits/componentStructureTrait";
-import {ComponentBorder} from "../componentBorder/ComponentBorder";
 import {ComponentMouseScroller} from "../componentMouseScroller/ComponentMouseScroller";
 import type {PropsType as StructurePropsType} from "../componentStructure/Props";
 import {Definition} from "./Definition";
@@ -39,11 +42,14 @@ import {Methods, type MethodsType, type MethodsConfigType} from "./Methods";
 import type {WorkflowConfigEditor} from "./ConfigEditor";
 import {Schemas, SchemasType} from "./Schemas";
 import type {WorkflowField, WorkflowSchema} from "./WorkflowSchema";
-import type {WorkflowProgram, WorkflowProgramEditor, WorkflowProgress} from "./Program";
+import {WORKFLOW_ANYWAY_CONDITION, type WorkflowRouteCondition} from "./WorkflowSchema";
+import {DEFAULT_WORKFLOW_STEP_TYPES} from "./Program";
+import type {WorkflowStepType, WorkflowStepGroup, WorkflowProgram, WorkflowProgramEditor, WorkflowProgress} from "./Program";
+import {validateWorkflowConditions} from "./Conditions";
 import type {TabType} from "../componentTabs/Props";
 import {validateWorkflowProgress} from "./WorkflowSchema";
 import {WORKFLOW_KEY_SECTIONS, validateWorkflowKeys, type WorkflowKeys as WorkflowMessageKeys, type WorkflowKeySection} from "./WorkflowSchema";
-import {validateWorkflowSchema, isWorkflowSettingValue, WORKFLOW_SCHEMA_MAX_BYTES} from "./WorkflowSchema";
+import {createWorkflowSchemaEnvelope, isWorkflowSettingValue, parseWorkflowSchemaInput, WORKFLOW_SCHEMA_MAX_BYTES, WorkflowSchemaValidationError, type WorkflowSchemaImportOptions} from "./WorkflowSchema";
 import {Definition as MenuDownloadIcon} from "../../../module_icons/src/menuDownload/Definition";
 import {Definition as MenuUploadIcon} from "../../../module_icons/src/menuUpload/Definition";
 import {Definition as ShapePlayIcon} from "../../../module_icons/src/shapePlay/Definition";
@@ -51,6 +57,7 @@ import {Definition as FileSettingIcon} from "../../../module_icons/src/fileSetti
 import {toStartFormField} from "./StartForm";
 import {CustomFormMode, CustomFormFieldType} from "../componentCustomForm/Props";
 import type {ComponentCustomForm} from "../componentCustomForm/ComponentCustomForm";
+import "./Palette.css";
 
 export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<string, any>, SchemasType, any, MethodsType, CoreComponents.ComponentWorkflow> {
     protected _COMPONENT_DEFINITION = Definition;
@@ -61,7 +68,14 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     protected _COMPONENT_SCHEMA = CoreComponents.DefineSchema<SchemasType, PropsType & Record<string, any>>(Schemas);
     protected _COMPONENT_METHODS = CoreComponents.DefineMethod<MethodsType, PropsType & Record<string, any>>(Methods as any);
     private _MOUSE_SCROLLER: ComponentMouseScroller | null = null;
-    private _SHAPE_BORDERS: ComponentBorder[] = [];
+    private _STEP_TYPES: WorkflowStepType[] = DEFAULT_WORKFLOW_STEP_TYPES;
+    private _STEP_GROUPS: WorkflowStepGroup[] = [];
+    private _PALETTE: CoreReactive.App | null = null;
+    private _PALETTE_GROUP_HOST: CoreReactive.App | null = null;
+    private _PALETTE_GROUPS: Array<{id: string; collapse: ComponentCollapse; menu: ComponentMenuMore}> = [];
+    private _PALETTE_OPEN = new Map<string, boolean>();
+    private _PALETTE_QUERY = "";
+    private _PALETTE_FILTERED = false;
     private _SHAPE_BUTTONS = new Map<NonNullable<PropsType["prop_workflowSelectedShape"]>, HTMLButtonElement>();
     private _SELECTED_SHAPE = new CoreObservable.App<PropsType["prop_workflowSelectedShape"]>(null);
     private _BOARD: CoreReactive.App | null = null;
@@ -74,6 +88,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     private _SCHEMA_UPLOAD_GENERATION = 0;
     private _SCHEMA_DISPOSED = false;
     private _SCHEMA_ERROR = new CoreObservable.App("");
+    private _SCHEMA_ERROR_MESSAGE: ComponentMessagePosition | null = null;
     private _SCHEMA_MENU: ComponentMenuMore | null = null;
     private _TOOLBAR_TITLE = new CoreObservable.App("");
     private _SETTINGS_WINDOW: ComponentWindow | null = null;
@@ -100,7 +115,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     private _NODE_WINDOW: ComponentWindow | ComponentWindowConfirm | null = null;
     private _NODE_SETTINGS_TABS: ComponentTabs | null = null;
     private _NODE_TITLE_INPUT: ComponentInput | null = null;
-    private _NODE_FIELD_TABLES: Partial<Record<"config" | "forms", ComponentTableEdit>> = {};
+    private _NODE_DESCRIPTION_INPUT: ComponentInputDescription | null = null;
+    private _NODE_FIELD_TABLES: Partial<Record<"config" | "forms" | "response", ComponentTableEdit>> = {};
     private _NODE_KEY_TABLES: Partial<Record<WorkflowKeySection, ComponentTableEdit>> = {};
     private _NODE_KEY_COLLAPSES: ComponentCollapse[] = [];
     private _NODE_SETTINGS_MESSAGES: ComponentMessages | null = null;
@@ -109,13 +125,17 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     private _NODE_PROGRESS_DRAFT: WorkflowProgress | null = null;
     private _FIELD_SETTINGS_WINDOWS = new Set<ComponentWindow>();
     private _FIELD_SETTINGS_CLEANUP = new Map<ComponentWindow, () => void>();
-    private _START_OPTION: {item: Element; parent: Element} | null = null;
     private _NODE_DRAG: {node: SVGSVGElement; pointerId: number; x: number; y: number; offsetX: number; offsetY: number} | null = null;
     private _BOARD_PREVIEW: SVGSVGElement | null = null;
     private _BOARD_POINTER: {x: number; y: number} | null = null;
     private _ROUTE_SOURCE: SVGSVGElement | null = null;
+    private _ROUTE_CONDITION: WorkflowRouteCondition | null = null;
+    private _ROUTE_CONDITION_INPUT: ComponentInputSelectOption | null = null;
+    private _ROUTE_CONDITION_HOST: HTMLDivElement | null = null;
+    private _ROUTE_CONDITION_SOURCE: SVGSVGElement | null = null;
     private _ROUTE_PREVIEW: SVGPathElement | null = null;
-    private _ROUTES: Array<{id: string; source: SVGSVGElement; target: SVGSVGElement; path: SVGPathElement; hit: SVGPathElement}> = [];
+    private _ROUTES: Array<{id: string; source: SVGSVGElement; target: SVGSVGElement; path: SVGPathElement; hit: SVGPathElement;
+        label: SVGTextElement; condition: WorkflowRouteCondition}> = [];
     private _SELECTED_ROUTE: SVGPathElement | null = null;
     private _ROUTE_SELECTION_BORDER: SVGRectElement | null = null;
     private _ROUTE_LAYER: SVGGElement | null = null;
@@ -126,6 +146,14 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         identity?: {unique?: TStepRef; emit?: TEmitHandler; events?: Record<string, any> | null},
     ) {
         super("workflow", null);
+        const stepTypes = CoreObservable.App.isObservable(config?.prop_stepTypes)
+            ? config.prop_stepTypes.get() : config?.prop_stepTypes ?? DEFAULT_WORKFLOW_STEP_TYPES;
+        this.validateStepTypes(stepTypes);
+        this._STEP_TYPES = stepTypes;
+        const groups = CoreObservable.App.isObservable(config?.prop_stepGroups)
+            ? config.prop_stepGroups.get() : config?.prop_stepGroups ?? [];
+        this.validateStepGroups(groups);
+        this._STEP_GROUPS = groups;
         const initialContent = CoreObservable.App.isObservable(config?.prop_content)
             ? config.prop_content.get()
             : config?.prop_content;
@@ -152,11 +180,16 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         } as any, methods as any, identity?.events ?? null, identity?.unique, identity?.emit);
 
         this._COMPONENT_PROPS_BIND.prop_workflowSelectedShape.subscribe((shape) => {
+            if (shape && !this.getPaletteTypes().some((entry) => entry.id === shape)) {
+                this.set("prop_workflowSelectedShape", null);
+                return;
+            }
             if (shape === "start" && this._HAS_START_NODE) {
                 this.set("prop_workflowSelectedShape", null);
                 return;
             }
             this._SELECTED_SHAPE.set(shape);
+            if (shape) this.cancelRoute();
         }, this.getScope());
         this._SELECTED_SHAPE.subscribe((shape) => this.updateSelectedShapeStyles(shape), this.getScope());
         this.updateSelectedShapeStyles(initialSelectedShape as PropsType["prop_workflowSelectedShape"]);
@@ -171,7 +204,31 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                 this.renderStartForm();
             }
         }, this.getScope());
-        this._COMPONENT_PROPS_BIND.prop_program.subscribe(() => this.closeNodeWindow(), this.getScope());
+        this._COMPONENT_PROPS_BIND.prop_stepTypes.subscribe((types) => {
+            this.validateStepTypes(types);
+            this.cancelRoute();
+            this.closeNodeWindow();
+            this._STEP_TYPES = types;
+            this.set("prop_workflowSelectedShape", null);
+            this.refreshStepTypes();
+        }, this.getScope());
+        this._COMPONENT_PROPS_BIND.prop_stepGroups.subscribe((groups) => {
+            this.validateStepGroups(groups);
+            this._STEP_GROUPS = groups;
+            this.refreshPalette();
+        }, this.getScope());
+        CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.groups.system).subscribe(() => {
+            const keys = WorkflowKeys.category.components.workflow.groups;
+            for (const {id, collapse} of this._PALETTE_GROUPS) {
+                if (id === "system" || id === "other") collapse.set("prop_collapseTitle", CoreLanguage.App.translate(keys[id]).get());
+            }
+            if (this._PALETTE_QUERY) this.refreshPalette();
+        }, this.getScope());
+        CoreConfig.Settings.DirectionRtl.observable().subscribe(() => {
+            for (const node of this._BOARD_SHAPES?.querySelectorAll<SVGSVGElement>("[data-workflow-node]") ?? []) {
+                this.updateNodeTypeIconPosition(node);
+            }
+        }, this.getScope());
         const viewport = this._MOUSE_SCROLLER?.getElement().querySelector<HTMLElement>(".ms-scroller-hidden");
         if (viewport) {
             const expandBoard = () => {
@@ -188,7 +245,10 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             }
             expandBoard();
         }
-        const updateMenuPosition = () => this.updateNodeMenuPosition();
+        const updateMenuPosition = () => {
+            this.updateNodeMenuPosition();
+            this.positionRouteConditionMenu();
+        };
         window.addEventListener("resize", updateMenuPosition);
         window.addEventListener("scroll", updateMenuPosition, true);
         this.getScope().track(() => {
@@ -201,6 +261,11 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             this.selectBoardNode(node);
         }, this.getScope());
         const cancelSelection = (event: KeyboardEvent) => {
+            if (event.key === "Escape" && this._ROUTE_CONDITION_INPUT) {
+                event.preventDefault();
+                this.cancelRoute();
+                return;
+            }
             if (this._NODE_ICON_INPUT?.getElement().querySelector('[aria-haspopup="dialog"][aria-expanded="true"]')) return;
             if (event.key === "Delete") {
                 const target = event.target instanceof Element ? event.target : null;
@@ -233,7 +298,20 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         };
         document.addEventListener("keydown", cancelSelection);
         this.getScope().track(() => document.removeEventListener("keydown", cancelSelection));
+        const dismissConditionMenu = (event: MouseEvent) => {
+            if (!this._ROUTE_CONDITION_HOST || !(event.target instanceof Element)) return;
+            if (this._ROUTE_CONDITION_HOST.contains(event.target)
+                || this._ROUTE_CONDITION_SOURCE?.querySelector('[data-workflow-port="sender"]')?.contains(event.target)
+                || event.target.closest("[data-float-menu-scroll-content]")) return;
+            this.cancelRoute();
+        };
+        document.addEventListener("click", dismissConditionMenu);
+        this.getScope().track(() => document.removeEventListener("click", dismissConditionMenu));
         const labels = WorkflowKeys.category.components.workflow;
+        CoreLanguage.App.translate(labels.route.anyway).subscribe(() => {
+            this.updateRoutes();
+            this.updateRouteConditionOptions();
+        }, this.getScope());
         for (const key of [labels.actions.settings, labels.actions.icon, labels.actions.deleteNode, labels.actions.deleteRoute]) {
             CoreLanguage.App.translate(key).subscribe(() => {
                 this._MENU_TARGET_TYPE = null;
@@ -245,13 +323,18 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         }, this.getScope());
         for (const shape of ["start", "linear", "end"] as const) {
             CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.stages[shape]).subscribe((label) => {
-                const button = this._SHAPE_BUTTONS.get(shape);
+                const stepType = shape === "linear" ? "process" : shape;
+                if (this._STEP_TYPES.find((entry) => entry.id === stepType)?.name) return;
+                const button = this._SHAPE_BUTTONS.get(stepType);
                 button?.setAttribute("aria-label", label);
+                button?.setAttribute("title", label);
                 const caption = button?.querySelector("span");
                 if (caption) caption.textContent = label;
                 button?.querySelector("svg")?.setAttribute("aria-label", label);
                 const nodes = this._BOARD_SHAPES?.querySelectorAll(`[data-workflow-node-shape="${shape}"]`) ?? [];
                 for (const node of nodes) {
+                    const id = node.getAttribute("data-workflow-step-type") ?? stepType;
+                    if (id !== stepType) continue;
                     if (!node.hasAttribute("data-workflow-custom-title")) this.updateNodeTitle(node, label);
                 }
                 if (this._BOARD_PREVIEW?.getAttribute("data-workflow-preview") === shape) this.updateNodeTitle(this._BOARD_PREVIEW, label);
@@ -261,6 +344,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
 
     dispose(): void {
         this._SCHEMA_DISPOSED = true;
+        this._SCHEMA_ERROR_MESSAGE?.dispose();
+        this._SCHEMA_ERROR_MESSAGE = null;
         this._CONFIG_EDITOR_GENERATION++;
         this._CONFIG_EDITOR?.dispose();
         this._CONFIG_EDITOR = null;
@@ -309,11 +394,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this._BOARD_PREVIEW?.remove();
         this._BOARD_PREVIEW = null;
         this.disposeMouseScroller();
-        this._SHAPE_BORDERS.forEach((border) => {
-            border.dispose();
-            border.getScope().dispose();
-        });
-        this._SHAPE_BORDERS = [];
+        this.disposePaletteGroups();
         this._SHAPE_BUTTONS.clear();
         this._BOARD_POINTER_START = null;
         this.getScope().dispose();
@@ -430,14 +511,10 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     }
 
     private renderShapePalette(): CoreReactive.App {
-        const shapes: Array<{id: NonNullable<PropsType["prop_workflowSelectedShape"]>; label: string}> = [
-            {id: "start", label: this.getStageTitle("start")},
-            {id: "linear", label: this.getStageTitle("linear")},
-            {id: "end", label: this.getStageTitle("end")},
-        ];
-
-        return CoreReactive.App.div({
-            attrs: {role: "group"},
+        const keys = WorkflowKeys.category.components.workflow.groups;
+        this._PALETTE_GROUP_HOST = CoreReactive.App.div({styles: {display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "8px"}});
+        this._PALETTE = CoreReactive.App.div({
+            attrs: {role: "group", "data-workflow-palette": ""},
             attrsBind: {"aria-label": CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.palette)},
             styles: {
                 boxSizing: "border-box",
@@ -448,68 +525,128 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                 overflowY: "auto",
                 padding: "8px",
             },
-            children: shapes.map((shape) => this.renderShapeOption(shape)),
+            children: [CoreReactive.App.input({
+                attrs: {type: "search", "data-workflow-stage-search": ""},
+                attrsBind: {"aria-label": CoreLanguage.App.translate(keys.search), placeholder: CoreLanguage.App.translate(keys.search)},
+                className: ["form-control"],
+                styles: {width: "100%", minWidth: "0", boxSizing: "border-box"},
+                on: {input: (event: Event) => {
+                    this._PALETTE_QUERY = (event.target as HTMLInputElement).value.trim().toLocaleLowerCase();
+                    this.refreshPalette();
+                }},
+            }), this._PALETTE_GROUP_HOST],
         });
+        this.refreshPalette();
+        return this._PALETTE;
     }
 
-    private renderShapeOption(shape: {id: NonNullable<PropsType["prop_workflowSelectedShape"]>; label: string}): CoreReactive.App {
-        const selected = this._SELECTED_SHAPE.get() === shape.id;
-        const button = CoreReactive.App.create("button", {
-            attrs: {
-                type: "button",
-                "data-workflow-shape": shape.id,
-                "aria-label": shape.label,
-                "aria-pressed": String(selected),
-            },
-            styles: {
-                alignItems: "center",
-                backgroundColor: "transparent",
-                border: "0",
-                color: this.getShapeColor(selected),
-                cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                font: "inherit",
-                gap: "2px",
-                justifyContent: "center",
-                padding: "6px 4px",
-                width: "100%",
-            },
-            children: [
-                this.renderShapeIcon(shape.id, shape.label, selected),
-                CoreReactive.App.span({children: [shape.label]}),
-            ],
-            on: {
-                click: (event: Event) => {
-                    event.preventDefault();
-                    if (shape.id === "start" && this._HAS_START_NODE) return;
-                    this._SELECTED_SHAPE.set(shape.id);
-                    this.set("prop_workflowSelectedShape", shape.id);
-                },
-            },
-        });
-        this._SHAPE_BUTTONS.set(shape.id, button.getElement() as HTMLButtonElement);
+    private disposePaletteGroups(): void {
+        for (const {menu, collapse} of this._PALETTE_GROUPS) {
+            menu.dispose();
+            menu.getScope().dispose();
+            collapse.dispose();
+            collapse.getScope().dispose();
+        }
+        this._PALETTE_GROUPS = [];
+        this._SHAPE_BUTTONS.clear();
+    }
 
-        const border = new ComponentBorder({
-            prop_content: button,
-            prop_contentColor: this.getShapeColor(selected),
-            prop_contentBackgroundColor: "transparent",
-            prop_borderColor: this.getShapeColor(selected),
-            prop_borderClass: [] as any,
-            prop_borderStyles: {
-                    borderWidth: "1px",
-                    display: "block",
-                    padding: "0",
-            },
-            prop_width: "100%",
-        } as any);
-        this._SHAPE_BORDERS.push(border);
+    private refreshPalette(): void {
+        if (!this._PALETTE_GROUP_HOST) return;
+        if (!this._PALETTE_FILTERED) {
+            for (const {id, collapse} of this._PALETTE_GROUPS) this._PALETTE_OPEN.set(id, collapse.get("prop_collapseBodyIsOpen"));
+        }
+        this.disposePaletteGroups();
+        this._PALETTE_FILTERED = Boolean(this._PALETTE_QUERY);
+        const keys = WorkflowKeys.category.components.workflow.groups;
+        const definitions = [
+            {id: "system", title: CoreLanguage.App.translate(keys.system).get()},
+            ...this._STEP_GROUPS,
+            {id: "other", title: CoreLanguage.App.translate(keys.other).get()},
+        ];
+        const groupIds = new Set(this._STEP_GROUPS.map((group) => group.id));
+        const children: HTMLElement[] = [];
+        for (const group of definitions) {
+            const types = this.getPaletteTypes().filter((type) => {
+                if (type.id === "start" && this._HAS_START_NODE) return false;
+                const groupId = type.id === "start" || type.id === "end" ? "system"
+                    : type.groupId && groupIds.has(type.groupId) ? type.groupId : "other";
+                return groupId === group.id && (!this._PALETTE_QUERY ||
+                    `${type.id} ${this.getStageTitle(type.id)}`.toLocaleLowerCase().includes(this._PALETTE_QUERY));
+            });
+            if (!types.length) continue;
+            const menu = new ComponentMenuMore({
+                prop_orientation: MenuMoreOrientation.VERTICAL,
+                prop_items: types.map((type) => ({
+                    id: type.id, title: this.getStageTitle(type.id),
+                    renderSelector: (root: HTMLElement) => {
+                        const button = root.querySelector<HTMLButtonElement>("button")!;
+                        const label = this.getStageTitle(type.id);
+                        button.setAttribute("data-workflow-shape", type.id);
+                        button.setAttribute("aria-label", label);
+                        button.setAttribute("title", label);
+                        button.setAttribute("aria-pressed", String(this._SELECTED_SHAPE.get() === type.id));
+                        const icon = this.renderShapeIcon(type.id, label, this._SELECTED_SHAPE.get() === type.id).getElement();
+                        icon.style.width = "32px";
+                        icon.style.height = "26px";
+                        icon.style.flexShrink = "0";
+                        button.replaceChildren(icon, CoreReactive.App.span({children: [label], styles: {minWidth: "0", overflow: "hidden", textOverflow: "ellipsis"}}).getElement());
+                        this._SHAPE_BUTTONS.set(type.id, button);
+                        return CoreReactive.App.div({attrs: {"data-workflow-shape-item": type.id}, styles: {width: "100%", minWidth: "0"}, children: [root]});
+                    },
+                })),
+            }, {SELECT_ITEM: (_event, {ITEM}) => {
+                if (ITEM.id === "start" && this._HAS_START_NODE) return;
+                this.set("prop_workflowSelectedShape", ITEM.id);
+            }});
+            const collapse = new ComponentCollapse({
+                prop_collapseTitle: group.title,
+                prop_collapseTitleWidth: "auto",
+                prop_collapseTitleStyles: {minWidth: "0", flex: "1", overflow: "hidden", textOverflow: "ellipsis"},
+                prop_collapseBody: menu.getReactiveElement(),
+                prop_collapseBodyIsOpen: this._PALETTE_QUERY ? true : this._PALETTE_OPEN.get(group.id) ?? true,
+                prop_collapseBodyStyles: {padding: "0", overflowX: "hidden"},
+            });
+            collapse.getElement().setAttribute("data-workflow-stage-group", group.id);
+            this._PALETTE_GROUPS.push({id: group.id, menu, collapse});
+            children.push(collapse.getElement() as HTMLElement);
+        }
+        if (!children.length) children.push(CoreReactive.App.div({
+            attrs: {role: "status", "data-workflow-stage-empty": ""},
+            propsBind: {textContent: CoreLanguage.App.translate(keys.noResults)},
+        }).getElement());
+        this._PALETTE_GROUP_HOST.getElement().replaceChildren(...children);
+    }
 
-        return CoreReactive.App.div({
-            attrs: {"data-workflow-shape-item": shape.id},
-            styles: {width: "100%"},
-            children: [border.getElement()],
-        });
+    private getPaletteTypes(): WorkflowStepType[] {
+        return [this._STEP_TYPES.find((entry) => entry.id === "start") ?? {id: "start"},
+            ...this._STEP_TYPES.filter((entry) => entry.id !== "start" && entry.id !== "end"),
+            this._STEP_TYPES.find((entry) => entry.id === "end") ?? {id: "end"}];
+    }
+
+    private refreshStepTypes(): void {
+        this.refreshPalette();
+        for (const node of this._BOARD_SHAPES?.querySelectorAll<SVGSVGElement>("[data-workflow-node]") ?? []) {
+            this.markUnknownStepType(node);
+            const id = node.getAttribute("data-workflow-step-type") ??
+                (node.getAttribute("data-workflow-node-shape") === "linear" ? "process" : node.getAttribute("data-workflow-node-shape")!);
+            const body = this.renderShapeIcon(id, this.getStageTitle(id), true, true).getElement()
+                .querySelector<SVGElement>("[data-workflow-node-shape-body]");
+            if (body) {
+                node.querySelector("[data-workflow-node-shape-body]")?.replaceWith(body);
+                this.updateNodeTypeIconPosition(node);
+            }
+            if (!node.hasAttribute("data-workflow-custom-title")) this.updateNodeTitle(node, this.getStageTitle(id));
+        }
+    }
+
+    private markUnknownStepType(node: SVGSVGElement): void {
+        const id = node.getAttribute("data-workflow-step-type") ??
+            (node.getAttribute("data-workflow-node-shape") === "linear" ? "process" : node.getAttribute("data-workflow-node-shape")!);
+        const unknown = !this.getPaletteTypes().some((entry) => entry.id === id);
+        node.toggleAttribute("data-workflow-unknown-step-type", unknown);
+        if (unknown) node.setAttribute("title", CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.settings.unknownStepType, {id}).get());
+        else node.removeAttribute("title");
     }
 
     private getShapeColor(selected: boolean): string {
@@ -534,15 +671,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this._BOARD_PREVIEW?.remove();
         this._BOARD_PREVIEW = null;
         this.updateBoardPreview();
-        let index = 0;
         this._SHAPE_BUTTONS.forEach((button, shape) => {
             const selected = selectedShape === shape;
-            const border = this._SHAPE_BORDERS[index++];
-            border?.set("prop_contentColor", this.getShapeColor(selected));
-            border?.set("prop_borderColor", this.getShapeColor(selected));
-            border?.set("prop_contentBackgroundColor", selected
-                ? UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_5)
-                : "transparent");
             button.setAttribute("aria-pressed", String(selected));
             button.style.color = this.getShapeColor(selected);
             button.querySelector<SVGElement>("svg > circle, svg > rect")
@@ -658,7 +788,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             on: {
                 pointerdown: (event: PointerEvent) => {
                     if (event.button !== 0 || event.isPrimary === false) return;
-                    if (this._ROUTE_SOURCE || (event.target instanceof Element && event.target.closest("[data-workflow-port], [data-workflow-route], [data-workflow-route-hit]"))) {
+                    if (this._ROUTE_SOURCE || (event.target instanceof Element && event.target.closest("[data-workflow-port], [data-workflow-route], [data-workflow-route-hit], [data-workflow-route-label]"))) {
                         event.stopPropagation();
                         return;
                     }
@@ -742,7 +872,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     call_getSchema(): WorkflowSchema {
         const nodes: WorkflowSchema["nodes"] = Array.from(this._BOARD_SHAPES?.querySelectorAll<SVGSVGElement>("[data-workflow-node]") ?? [])
             .map((node) => {
-                const fields = (section: "config" | "forms"): WorkflowField[] | undefined => {
+                const fields = (section: "config" | "forms" | "response"): WorkflowField[] | undefined => {
                     const value = node.getAttribute(`data-workflow-${section}`);
                     if (!value) return undefined;
                     try {
@@ -752,17 +882,23 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                 };
                 const config = fields("config");
                 const forms = fields("forms");
+                const response = fields("response");
                 const icon = node.getAttribute("data-workflow-icon");
                 const keys = node.getAttribute("data-workflow-keys");
                 const progress = node.getAttribute("data-workflow-progress");
+                const description = node.getAttribute("data-workflow-description");
+                const stepType = node.getAttribute("data-workflow-step-type");
                 return {
                     id: node.getAttribute("data-workflow-node")!,
                     type: node.getAttribute("data-workflow-node-shape") as WorkflowSchema["nodes"][number]["type"],
                     title: node.querySelector("[data-workflow-node-title]")?.textContent ?? "",
+                    ...(description !== null ? {description} : {}),
+                    ...(stepType !== null ? {stepType} : {}),
                     x: Number(node.getAttribute("x")),
                     y: Number(node.getAttribute("y")),
                     ...(config?.length ? {config} : {}),
                     ...(forms?.length ? {forms} : {}),
+                    ...(response?.length ? {response} : {}),
                     ...(keys ? {keys: JSON.parse(keys) as WorkflowMessageKeys} : {}),
                     ...(icon ? {icon: JSON.parse(icon) as InputIconValue} : {}),
                     ...(progress ? {progress: JSON.parse(progress) as WorkflowProgress} : {}),
@@ -773,12 +909,22 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             id: route.id,
             source: route.source.getAttribute("data-workflow-node")!,
             target: route.target.getAttribute("data-workflow-node")!,
+            condition: {...route.condition},
         })).filter((route) => ids.has(route.source) && ids.has(route.target));
         return {nodes, routes};
     }
 
-    call_setSchema(input: unknown): void {
-        const schema = validateWorkflowSchema(input);
+    /** Export payload. Keyed scenarios export a versioned envelope bound to prop_key. */
+    call_exportSchema(): WorkflowSchema | ReturnType<typeof createWorkflowSchemaEnvelope> {
+        const schema = this.call_getSchema();
+        const workflowKey = String(this.get("prop_key") ?? "").trim();
+        if (!workflowKey) return schema;
+        return createWorkflowSchemaEnvelope(schema, workflowKey);
+    }
+
+    call_setSchema(input: unknown, options: WorkflowSchemaImportOptions = {}): void {
+        const expectedWorkflowKey = String(this.get("prop_key") ?? "").trim() || null;
+        const schema = parseWorkflowSchemaInput(input, {expectedWorkflowKey, ...options});
         this._SCHEMA_UPLOAD_GENERATION++;
         this.closeNodeWindow();
         this.disposeNodeIconInput();
@@ -790,20 +936,22 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this.set("prop_workflowSelectedShape", null);
         this._BOARD_POINTER_START = null;
         this._BOARD_DRAGGED = false;
-        this._ROUTES.forEach((route) => {route.path.remove(); route.hit.remove();});
+        this._ROUTES.forEach((route) => {route.path.remove(); route.hit.remove(); route.label.remove();});
         this._ROUTES = [];
         this._BOARD_SHAPES?.replaceChildren();
         this._HAS_START_NODE = false;
-        if (this._START_OPTION) this._START_OPTION.parent.prepend(this._START_OPTION.item);
-        this._START_OPTION = null;
+        this.refreshPalette();
         const nodes = new Map<string, SVGSVGElement>();
         for (const entry of schema.nodes) {
-            const node = this.createBoardNode(entry.type, entry.title, entry.id);
+            const node = this.createBoardNode(entry.stepType ?? (entry.type === "linear" ? "process" : entry.type), entry.title, entry.id);
+            if (entry.stepType === undefined) node.removeAttribute("data-workflow-step-type");
             node.setAttribute("data-workflow-custom-title", entry.title);
+            if (entry.description !== undefined) node.setAttribute("data-workflow-description", entry.description);
             node.setAttribute("x", String(entry.x));
             node.setAttribute("y", String(entry.y));
             if (entry.config?.length) node.setAttribute("data-workflow-config", JSON.stringify(entry.config));
             if (entry.forms?.length) node.setAttribute("data-workflow-forms", JSON.stringify(entry.forms));
+            if (entry.response?.length) node.setAttribute("data-workflow-response", JSON.stringify(entry.response));
             if (entry.keys) node.setAttribute("data-workflow-keys", JSON.stringify(entry.keys));
             if (entry.progress !== undefined) node.setAttribute("data-workflow-progress", JSON.stringify(entry.progress));
             if (entry.icon) this.updateNodeIcon(node, entry.icon);
@@ -812,7 +960,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             nodes.set(entry.id, node);
         }
         for (const entry of schema.routes) {
-            this.createBoardRoute(nodes.get(entry.source)!, nodes.get(entry.target)!, entry.id);
+            this.createBoardRoute(nodes.get(entry.source)!, nodes.get(entry.target)!, entry.id, entry.condition);
             this._BOARD_ROUTE_ID = Math.max(this._BOARD_ROUTE_ID, Number(/^route-(\d+)$/.exec(entry.id)?.[1] ?? 0));
         }
         this._BOARD?.getElement().setAttribute("width", String(this._BOARD_WIDTH));
@@ -820,6 +968,18 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this.updateRoutes();
         this.updateBoardMode();
         this._SCHEMA_ERROR.set("");
+    }
+
+    private getSchemaErrorMessage(error: unknown): string {
+        const labels = WorkflowKeys.category.components.workflow.transfer;
+        if (error instanceof WorkflowSchemaValidationError) {
+            if (error.code === "key_mismatch") return CoreLanguage.App.translate(labels.keyMismatch).get();
+            return CoreLanguage.App.translate(labels.invalid).get();
+        }
+        if (error instanceof Error && error.message === "Invalid workflow schema") {
+            return CoreLanguage.App.translate(labels.invalid).get();
+        }
+        return CoreLanguage.App.translate(labels.invalid).get();
     }
 
     private renderSchemaToolbar(): CoreReactive.App {
@@ -840,7 +1000,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                     try {
                         const schema = JSON.parse(String(reader.result).replace(/^\uFEFF/, ""));
                         CoreEvent.withDispatcher(dispatcher, () => this.call_setSchema(schema));
-                    } catch {this.showSchemaError();}
+                        this._SCHEMA_ERROR.set("");
+                    } catch (error) {this.showSchemaError(this.getSchemaErrorMessage(error));}
                 };
                 reader.onerror = () => {
                     if (!this._SCHEMA_DISPOSED && generation === this._SCHEMA_UPLOAD_GENERATION) this.showSchemaError();
@@ -980,7 +1141,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         void import("../componentCustomForm/ComponentCustomForm").then(({ComponentCustomForm}) => {
             if (this._SCHEMA_DISPOSED || generation !== this._CONFIG_EDITOR_GENERATION) return;
             CoreEvent.withDispatcher(dispatcher, () => {
-                const draft = {title: this.get("prop_workflowTitle"), name: this.get("prop_workflowName")};
+                const draft = {title: this.get("prop_workflowTitle"), name: this.get("prop_workflowName"),
+                    description: this.get("prop_workflowDescription")};
                 this._PUBLIC_FORM = new ComponentCustomForm({
                     prop_customFormMode: CustomFormMode.RUN,
                     prop_showBtnSubmit: false,
@@ -993,16 +1155,19 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                             {id: "workflow-name", name: "name", label: CoreLanguage.App.translate(labels.workflowName).get(),
                                 type: CustomFormFieldType.INPUT, value: draft.name, required: true,
                                 validation: {rules: [{type: "lowercaseIdentifier"}]}},
+                            {id: "workflow-description", name: "description", label: CoreLanguage.App.translate(labels.description).get(),
+                                type: CustomFormFieldType.TEXTAREA, value: draft.description},
                         ],
                     }],
                     prop_customFormFormOptions: {prop_runFetch: false},
                 }, {
                     VALUE_CHANGE: (_event, data) => {
-                        if (data.NAME === "title" || data.NAME === "name") draft[data.NAME] = String(data.VALUE ?? "");
+                        if (data.NAME === "title" || data.NAME === "name" || data.NAME === "description") draft[data.NAME] = String(data.VALUE ?? "");
                     },
                     SUBMIT: (submitEvent) => {
                         this.set("prop_workflowTitle", draft.title);
                         this.set("prop_workflowName", draft.name);
+                        this.set("prop_workflowDescription", draft.description);
                         this._CONFIG_EDITOR?.closeConfirmation();
                         this._SETTINGS_WINDOW?.call_close(submitEvent);
                     },
@@ -1057,13 +1222,25 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this.executeMethod("CONFIG_DELETE", event, JSON.parse(JSON.stringify({CONFIG: config, CONFIGS: configs})));
     }
 
-    private showSchemaError(): void {
-        this._SCHEMA_ERROR.set(CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.transfer.invalid).get());
+    private showSchemaError(message?: string): void {
+        const text = message ?? CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.transfer.invalid).get();
+        this._SCHEMA_ERROR.set("");
+        if (this._SCHEMA_DISPOSED) return;
+        this._SCHEMA_ERROR_MESSAGE?.dispose();
+        const messagePosition = new ComponentMessagePosition({
+            prop_type: MessageTypes.ERROR,
+            prop_message: text,
+            prop_duration: 5000,
+            prop_width: "500px",
+        });
+        this._SCHEMA_ERROR_MESSAGE = messagePosition;
+        messagePosition.getElement().setAttribute("data-workflow-schema-error-message", "");
+        document.body.appendChild(messagePosition.getElement());
     }
 
     private downloadSchema(): void {
         try {
-            const url = URL.createObjectURL(new Blob([JSON.stringify(this.call_getSchema(), null, 2)], {type: "application/json"}));
+            const url = URL.createObjectURL(new Blob([JSON.stringify(this.call_exportSchema(), null, 2)], {type: "application/json"}));
             const link = document.createElement("a");
             link.href = url;
             link.download = "workflow-schema.json";
@@ -1109,9 +1286,11 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     }
 
     private cancelRoute(): void {
+        this.closeRouteConditionMenu();
         this._ROUTE_PREVIEW?.remove();
         this._ROUTE_PREVIEW = null;
         this._ROUTE_SOURCE = null;
+        this._ROUTE_CONDITION = null;
         this.updateBoardMode();
     }
 
@@ -1168,15 +1347,25 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     }
 
     private updateRoutes(): void {
+        const labelRows = new Map<string, number>();
         this._ROUTES = this._ROUTES.filter((route) => {
             if (!this._BOARD_SHAPES?.contains(route.source) || !this._BOARD_SHAPES.contains(route.target)) {
                 route.path.remove();
                 route.hit.remove();
+                route.label.remove();
                 if (this._SELECTED_ROUTE === route.path) this.selectRoute(null);
                 return false;
             }
             route.path.setAttribute("d", this.routePath(this.portPoint(route.source, true), this.portPoint(route.target, false), true));
             route.hit.setAttribute("d", route.path.getAttribute("d")!);
+            const from = this.portPoint(route.source, true);
+            const to = this.portPoint(route.target, false);
+            const pair = JSON.stringify([route.source.getAttribute("data-workflow-node"), route.target.getAttribute("data-workflow-node")]);
+            const row = labelRows.get(pair) ?? 0;
+            labelRows.set(pair, row + 1);
+            route.label.setAttribute("x", String((from.x + to.x) / 2));
+            route.label.setAttribute("y", String((from.y + to.y) / 2 - 10 - row * 18));
+            route.label.textContent = this.routeConditionTitle(route.condition);
             if (this._SELECTED_ROUTE === route.path) this.updateRouteSelectionBorder();
             return true;
         });
@@ -1188,28 +1377,25 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             this.selectRoute(null);
             this.set("prop_workflowSelectedShape", null);
             this.selectBoardNode(null);
-            this._ROUTE_SOURCE = node;
-            this._ROUTE_PREVIEW = this.createRoutePath();
-            this._ROUTE_PREVIEW.setAttribute("data-workflow-route-preview", "");
-            const point = this.portPoint(node, true);
-            this._ROUTE_PREVIEW.setAttribute("d", this.routePath(point, point));
-            this.updateBoardMode();
-        } else if (this._ROUTE_SOURCE && node !== this._ROUTE_SOURCE) {
+            this.openRouteConditionMenu(node);
+        } else if (this._ROUTE_SOURCE && this._ROUTE_CONDITION && node !== this._ROUTE_SOURCE) {
             const source = this._ROUTE_SOURCE;
-            if (!this._ROUTES.some((route) => route.source === source && route.target === node)) {
-                this.createBoardRoute(source, node, `route-${++this._BOARD_ROUTE_ID}`);
+            if (!this._ROUTES.some((route) => route.source === source && route.target === node
+                && route.condition.code === this._ROUTE_CONDITION!.code)) {
+                this.createBoardRoute(source, node, `route-${++this._BOARD_ROUTE_ID}`, this._ROUTE_CONDITION);
                 this.updateRoutes();
             }
             this.cancelRoute();
         }
     }
 
-    private createBoardRoute(source: SVGSVGElement, node: SVGSVGElement, id: string): void {
+    private createBoardRoute(source: SVGSVGElement, node: SVGSVGElement, id: string, condition: WorkflowRouteCondition): void {
         const path = this.createRoutePath();
         path.setAttribute("data-workflow-route", "");
         path.setAttribute("data-workflow-route-id", id);
         path.setAttribute("data-workflow-route-source", source.getAttribute("data-workflow-node")!);
         path.setAttribute("data-workflow-route-target", node.getAttribute("data-workflow-node")!);
+        path.setAttribute("data-workflow-route-condition", String(condition.code));
         path.style.pointerEvents = "stroke";
         path.style.cursor = "pointer";
         const hit = this.createRoutePath();
@@ -1218,7 +1404,89 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         hit.setAttribute("stroke-width", "14");
         hit.style.pointerEvents = "stroke";
         hit.style.cursor = "pointer";
-        this._ROUTES.push({id, source, target: node, path, hit});
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("data-workflow-route-label", id);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "12");
+        label.setAttribute("fill", UtilStyle.Css_Color(UtilConst.ColorMain.PRIMARY, UtilConst.ColorGrad.GRADE_1));
+        label.setAttribute("stroke", UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1));
+        label.setAttribute("stroke-width", "4");
+        label.setAttribute("paint-order", "stroke");
+        label.style.pointerEvents = "auto";
+        label.style.cursor = "pointer";
+        this._ROUTE_LAYER?.appendChild(label);
+        this._ROUTES.push({id, source, target: node, path, hit, label, condition: {...condition}});
+    }
+
+    private routeConditionTitle(condition: WorkflowRouteCondition): string {
+        const title = condition.code === 0
+            ? CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.route.anyway).get() : condition.title;
+        return `[${condition.code}] - ${title}`;
+    }
+
+    private getRouteConditions(node: SVGSVGElement): WorkflowRouteCondition[] {
+        const type = node.getAttribute("data-workflow-step-type")
+            ?? (node.getAttribute("data-workflow-node-shape") === "linear" ? "process" : node.getAttribute("data-workflow-node-shape"));
+        return [{...WORKFLOW_ANYWAY_CONDITION}, ...(this._STEP_TYPES.find((entry) => entry.id === type)?.conditions ?? [])
+            .map(({code, title}) => ({code, title}))];
+    }
+
+    private updateRouteConditionOptions(): void {
+        if (!this._ROUTE_CONDITION_SOURCE || !this._ROUTE_CONDITION_INPUT) return;
+        this._ROUTE_CONDITION_INPUT.set("prop_options", this.getRouteConditions(this._ROUTE_CONDITION_SOURCE)
+            .map((condition) => ({id: condition.code, name: this.routeConditionTitle(condition)})));
+    }
+
+    private openRouteConditionMenu(node: SVGSVGElement): void {
+        this.closeRouteConditionMenu();
+        this._ROUTE_CONDITION_SOURCE = node;
+        const host = document.createElement("div");
+        host.setAttribute("data-workflow-route-condition-menu", "");
+        Object.assign(host.style, {position: "fixed", width: "280px", maxWidth: "calc(100vw - 16px)", zIndex: "1000"});
+        const input = new ComponentInputSelectOption({
+            prop_itemSelected: null,
+            prop_placeholder: CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.route.condition),
+            prop_labelShow: false,
+        }, {
+            SELECT_CHANGE: (_event, _data, {VALUE}) => {
+                if (this._ROUTE_CONDITION_INPUT !== input || !this._BOARD_SHAPES?.contains(node)) return;
+                const condition = this.getRouteConditions(node).find((entry) => entry.code === VALUE);
+                if (!condition) return;
+                this.closeRouteConditionMenu();
+                this._ROUTE_CONDITION = {...condition};
+                this._ROUTE_SOURCE = node;
+                this._ROUTE_PREVIEW = this.createRoutePath();
+                this._ROUTE_PREVIEW.setAttribute("data-workflow-route-preview", "");
+                const point = this.portPoint(node, true);
+                this._ROUTE_PREVIEW.setAttribute("d", this.routePath(point, point));
+                this.updateBoardMode();
+            },
+        });
+        this._ROUTE_CONDITION_INPUT = input;
+        this._ROUTE_CONDITION_HOST = host;
+        this.updateRouteConditionOptions();
+        host.appendChild(input.getElement());
+        this.getElement().appendChild(host);
+        this.positionRouteConditionMenu();
+        const trigger = host.querySelector<HTMLElement>('[role="combobox"]');
+        trigger?.focus();
+        trigger?.click();
+    }
+
+    private positionRouteConditionMenu(): void {
+        if (!this._ROUTE_CONDITION_HOST || !this._ROUTE_CONDITION_SOURCE) return;
+        const rect = this._ROUTE_CONDITION_SOURCE.querySelector('[data-workflow-port="sender"]')?.getBoundingClientRect();
+        if (!rect) return;
+        this._ROUTE_CONDITION_HOST.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 288))}px`;
+        this._ROUTE_CONDITION_HOST.style.top = `${Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 100))}px`;
+    }
+
+    private closeRouteConditionMenu(): void {
+        this._ROUTE_CONDITION_INPUT?.dispose();
+        this._ROUTE_CONDITION_INPUT = null;
+        this._ROUTE_CONDITION_HOST?.remove();
+        this._ROUTE_CONDITION_HOST = null;
+        this._ROUTE_CONDITION_SOURCE = null;
     }
 
     private finishNodeDrag(): void {
@@ -1382,6 +1650,9 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this._NODE_TITLE_INPUT?.dispose();
         this._NODE_TITLE_INPUT?.getScope().dispose();
         this._NODE_TITLE_INPUT = null;
+        this._NODE_DESCRIPTION_INPUT?.dispose();
+        this._NODE_DESCRIPTION_INPUT?.getScope().dispose();
+        this._NODE_DESCRIPTION_INPUT = null;
         if (!popup) return;
         popup.call_close();
         popup.dispose();
@@ -1396,9 +1667,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
     }
 
     private updateNodeIcon(node: SVGSVGElement, value: InputIconValue | null): void {
-        const shape = node.querySelector<SVGElement>("[data-workflow-node-shape-body]");
         node.querySelector("[data-workflow-node-icon]")?.remove();
-        if (shape) shape.style.display = "";
+        this.updateNodeTypeIconPosition(node);
         if (!value) {
             node.removeAttribute("data-workflow-icon");
             return;
@@ -1420,11 +1690,28 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             icon.setAttribute("y", String(21 - size / 2));
             icon.setAttribute("width", String(size));
             icon.setAttribute("height", String(size));
-            (icon as SVGElement).style.pointerEvents = "none";
+            (icon as HTMLElement).style.pointerEvents = "none";
             node.querySelector("[data-workflow-node-icon]")?.remove();
             node.insertBefore(icon, node.firstChild);
-            if (shape) shape.style.display = "none";
+            this.updateNodeTypeIconPosition(node);
         }).catch(() => { /* Keep the stage shape visible if an icon cannot be loaded. */ });
+    }
+
+    private updateNodeTypeIconPosition(node: SVGSVGElement): void {
+        const shape = node.querySelector<SVGElement>("[data-workflow-node-shape-body]");
+        if (!shape) return;
+        const customIcon = node.querySelector("[data-workflow-node-icon]");
+        shape.style.display = "";
+        shape.style.pointerEvents = "none";
+        if (customIcon) {
+            const rtl = CoreConfig.Settings.DirectionRtl.get();
+            shape.setAttribute("data-workflow-node-type-icon", rtl ? "bottomLeft" : "bottomRight");
+            // Scale the original 64×42 artwork into a corner above the title.
+            shape.setAttribute("transform", `translate(${rtl ? 0.8 : 40.8} 27) scale(0.35) translate(0 -3)`);
+        } else {
+            shape.removeAttribute("data-workflow-node-type-icon");
+            shape.setAttribute("transform", "translate(0 -3)");
+        }
     }
 
     private createKeysBody(node: SVGSVGElement): CoreReactive.App {
@@ -1453,7 +1740,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         return CoreReactive.App.section({attrs: {"data-workflow-keys": ""}, styles: {padding: "16px", display: "grid", gap: "16px"}, children});
     }
 
-    private createFieldTable(section: "config" | "forms", node: SVGSVGElement): ComponentTableEdit {
+    private createFieldTable(section: "config" | "forms" | "response", node: SVGSVGElement): ComponentTableEdit {
         const settings = WorkflowKeys.category.components.workflow.settings;
         const formTypes = ["INPUT", "FILE", "TEXTAREA", "CHECKBOX", "RADIO", "SELECT", "ACL", "DATE"] as const;
         const configTypes = ["text", "number", "boolean", "json", "select"] as const;
@@ -1461,17 +1748,17 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         const componentOptions = COMPONENT_REGISTRY_CATALOG
             .filter((entry) => entry.componentId.startsWith("component_input") || entry.componentId === "component_select_custom_simple")
             .map((entry) => ({id: entry.componentId, name: entry.name}));
-        const typeIds = section === "forms" ? formTypes : configTypes;
+        const typeIds = section === "forms" ? formTypes : section === "response" ? configTypes.filter((id) => id !== "select") : configTypes;
         const columns = CoreObservable.App.computed((label: string, name: string, type: string, component: string, ...typeNames: string[]): TableEditColumn[] => {
             const typeOptions = typeIds.map((id, index) => ({id, name: typeNames[index]}));
             return [
-                {id: "label", title: label, type: "text", width: 25, required: true},
-                {id: "name", title: name, type: "text", width: 25, required: true,
+                {id: "label", title: label, type: "text", width: section === "response" ? 35 : 25, required: true},
+                {id: "name", title: name, type: "text", width: section === "response" ? 40 : 25, required: true,
                     validation: {rules: [{type: "lowercaseIdentifier"}]}},
                 {id: "type", title: type, type: "select", required: true,
-                    width: 20, defaultValue: typeOptions[0].id, options: typeOptions},
-                {id: "component", title: component, type: "select", width: 30,
-                    defaultValue: "component_input", options: componentOptions},
+                    width: section === "response" ? 25 : 20, defaultValue: typeOptions[0].id, options: typeOptions},
+                ...(section === "response" ? [] : [{id: "component", title: component, type: "select" as const, width: 30,
+                    defaultValue: "component_input", options: componentOptions}]),
             ];
         }, [settings.fieldLabel, settings.fieldName, settings.fieldType, settings.fieldComponent, ...typeIds.map((id) => fieldTypes[id])]
             .map((key) => CoreLanguage.App.translate(key)), this._NODE_SETTINGS_SCOPE!);
@@ -1484,10 +1771,12 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                 label: field.label,
                 name: field.name,
                 type: field.type,
-                component: field.component ?? "component_input",
-                settings: JSON.stringify(field.settings ?? {}),
+                ...(section === "response" ? {} : {
+                    component: field.component ?? "component_input",
+                    settings: JSON.stringify(field.settings ?? {}),
+                }),
             })),
-            prop_rowOptions: CoreObservable.App.computed((title: string) => [{
+            prop_rowOptions: section === "response" ? [] : CoreObservable.App.computed((title: string) => [{
                 id: "field-settings",
                 title,
                 action: "workflow-field-settings",
@@ -1499,7 +1788,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             prop_allowDelete: true,
         }, {
             CLICK_ROW_OPTION: (event, args) => {
-                if (args.option.action !== "workflow-field-settings") return;
+                if (section === "response" || args.option.action !== "workflow-field-settings") return;
                 const rowId = String(args.value);
                 const row = table.call_getData().find((entry) => entry.id === rowId);
                 if (!row) return;
@@ -1514,7 +1803,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         return table;
     }
 
-    private readNodeFields(node: SVGSVGElement, section: "config" | "forms"): WorkflowField[] {
+    private readNodeFields(node: SVGSVGElement, section: "config" | "forms" | "response"): WorkflowField[] {
         const value = node.getAttribute(`data-workflow-${section}`);
         if (!value) return [];
         try {
@@ -1748,7 +2037,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
 
     private checkNodeFieldsValidation(): boolean {
         const settings = WorkflowKeys.category.components.workflow.settings;
-        const results = (["config", "forms"] as const).flatMap((section) => {
+        const results = (["config", "forms", "response"] as const).flatMap((section) => {
             const table = this._NODE_FIELD_TABLES[section];
             if (!table) return [];
             return [{section, result: table.fn_checkValidate()}];
@@ -1768,7 +2057,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         return valid;
     }
 
-    private writeNodeFields(node: SVGSVGElement, section: "config" | "forms", fields: WorkflowField[]): void {
+    private writeNodeFields(node: SVGSVGElement, section: "config" | "forms" | "response", fields: WorkflowField[]): void {
         const attribute = `data-workflow-${section}`;
         if (fields.length) node.setAttribute(attribute, JSON.stringify(fields));
         else node.removeAttribute(attribute);
@@ -1789,6 +2078,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                     if (this._SELECTED_ROUTE === path) this.selectRoute(null);
                     route.path.remove();
                     route.hit.remove();
+                    route.label.remove();
                     this._ROUTES = this._ROUTES.filter((entry) => entry !== route);
                 }
                 this.closeNodeWindow();
@@ -1813,6 +2103,37 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             if (program.initialValue !== undefined && !isWorkflowSettingValue(program.initialValue)) {
                 throw new Error("Invalid workflow program initialValue");
             }
+        }
+    }
+
+    private validateStepGroups(groups: WorkflowStepGroup[]): void {
+        if (!Array.isArray(groups)) throw new Error("Invalid workflow step groups");
+        const ids = new Set(["system", "other", "__proto__", "prototype", "constructor"]);
+        for (const group of groups) {
+            if (!group || typeof group.id !== "string" || !group.id.trim() || group.id !== group.id.trim()
+                || ids.has(group.id) || typeof group.title !== "string" || !group.title.trim()) {
+                throw new Error("Invalid or duplicate workflow step group");
+            }
+            ids.add(group.id);
+        }
+    }
+
+    private validateStepTypes(types: WorkflowStepType[]): void {
+        if (!Array.isArray(types)) throw new Error("Invalid workflow step types");
+        const ids = new Set<string>(["linear", "__proto__", "prototype", "constructor"]);
+        for (const entry of types) {
+            if (!entry || typeof entry.id !== "string" || !entry.id.trim() || entry.id !== entry.id.trim()
+                || ids.has(entry.id) || (entry.name !== undefined && (typeof entry.name !== "string" || !entry.name.trim()))
+                || (!["start", "process", "end"].includes(entry.id) && entry.name === undefined)
+                || (entry.icon !== undefined && (typeof entry.icon !== "string" || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(entry.icon)))) {
+                throw new Error("Invalid or duplicate workflow step type");
+            }
+            ids.add(entry.id);
+            if (entry.groupId !== undefined && (typeof entry.groupId !== "string" || !entry.groupId.trim())) {
+                throw new Error("Invalid workflow step group ID");
+            }
+            if (entry.programs !== undefined) this.validatePrograms(entry.programs);
+            if (entry.conditions !== undefined) validateWorkflowConditions(entry.conditions);
         }
     }
 
@@ -1891,15 +2212,17 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                     this.updateRoutes();
                     if (node.getAttribute("data-workflow-node-shape") === "start") {
                         this._HAS_START_NODE = false;
-                        if (this._START_OPTION) this._START_OPTION.parent.prepend(this._START_OPTION.item);
-                        this._START_OPTION = null;
+                        this.refreshPalette();
                     }
                     this.closeNodeWindow();
                 },
                 CANCEL: () => this.closeNodeWindow(),
             });
         } else {
-            const programs = this.get("prop_program");
+            const stepType = node.getAttribute("data-workflow-step-type") ??
+                (node.getAttribute("data-workflow-node-shape") === "linear" ? "process" : node.getAttribute("data-workflow-node-shape")!);
+            const definition = this.getPaletteTypes().find((entry) => entry.id === stepType);
+            const programs = definition ? definition.programs ?? null : [];
             if (programs !== null) this.validatePrograms(programs);
             this._NODE_SETTINGS_SCOPE = new CoreObservable.Scope();
             this._NODE_TITLE_INPUT = new ComponentInput({
@@ -1910,10 +2233,17 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
             input.getElement().setAttribute("data-workflow-title-input", "");
             const isStart = programs === null && node.getAttribute("data-workflow-node-shape") === "start";
             const settings = WorkflowKeys.category.components.workflow.settings;
+            this._NODE_DESCRIPTION_INPUT = new ComponentInputDescription({
+                prop_value: node.getAttribute("data-workflow-description") ?? "",
+                prop_title: CoreLanguage.App.translate(settings.description),
+            });
+            const descriptionInput = this._NODE_DESCRIPTION_INPUT;
+            descriptionInput.getElement().setAttribute("data-workflow-description-input", "");
             const keysBody = isStart ? this.createKeysBody(node) : null;
             if (isStart) {
                 this.createFieldTable("config", node);
                 this.createFieldTable("forms", node);
+                this.createFieldTable("response", node);
             }
             if (isStart || programs !== null) {
                 this._NODE_SETTINGS_MESSAGES = new ComponentMessages({
@@ -1927,7 +2257,11 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                     id: "public",
                     title: CoreLanguage.App.translate(settings.public) as any,
                     icon: UiIcons.Src.FileSetting.Definition,
-                    body: CoreReactive.App.div({styles: {padding: "16px"}, children: [input.getElement()]}),
+                    body: CoreReactive.App.div({className: ["d-flex", "flex-column", "gap-3"], styles: {padding: "16px"},
+                        children: [input.getElement(), descriptionInput.getElement(), ...(definition ? [] : [CoreReactive.App.span({
+                            attrs: {"data-workflow-unknown-step-type-message": "", role: "status"},
+                            propsBind: {textContent: CoreLanguage.App.translate(settings.unknownStepType, {id: stepType})},
+                        })])]}),
                 }, ...(isStart ? [{
                     id: "config",
                     title: CoreLanguage.App.translate(settings.config) as any,
@@ -1938,6 +2272,11 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                     title: CoreLanguage.App.translate(settings.forms) as any,
                     icon: UiIcons.Src.PanelSettingCustomForm.Definition,
                     body: CoreReactive.App.div({attrs: {"data-workflow-fields": "forms"}, styles: {padding: "16px"}, children: [this._NODE_FIELD_TABLES.forms!.getElement()]}),
+                }, {
+                    id: "response",
+                    title: CoreLanguage.App.translate(settings.response) as any,
+                    icon: UiIcons.Src.PanelSettingCustomForm.Definition,
+                    body: CoreReactive.App.div({attrs: {"data-workflow-fields": "response"}, styles: {padding: "16px"}, children: [this._NODE_FIELD_TABLES.response!.getElement()]}),
                 }, {
                     id: "keys",
                     title: CoreLanguage.App.translate(settings.keys) as any,
@@ -1977,7 +2316,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                         const formsRows = this._NODE_FIELD_TABLES.forms?.call_getData() ?? [];
                         const config = isStart ? this.toWorkflowFields(configRows) : [];
                         const forms = isStart ? this.toWorkflowFields(formsRows) : [];
-                        if (config === null || forms === null) {
+                        const response = isStart ? this.toWorkflowFields(this._NODE_FIELD_TABLES.response?.call_getData() ?? []) : [];
+                        if (config === null || forms === null || response === null) {
                             this._NODE_SETTINGS_MESSAGES?.set("prop_messages", [CoreLanguage.App.translate(settings.invalidFields).get()]);
                             return;
                         }
@@ -1985,6 +2325,9 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                             (this._NODE_KEY_TABLES[section]?.call_getData() ?? []).map((row) => ({id: row.id, code: Number(row.code), message: String(row.message ?? "")})),
                         ]))) : null;
                         const nextTitle = input.get("prop_value") ?? "";
+                        const description = descriptionInput.get("prop_value") ?? "";
+                        if (description) node.setAttribute("data-workflow-description", description);
+                        else node.removeAttribute("data-workflow-description");
                         if (nextTitle !== title) {
                             node.setAttribute("data-workflow-custom-title", nextTitle);
                             this.updateNodeTitle(node, nextTitle);
@@ -1992,6 +2335,7 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                         if (programs === null) {
                             this.writeNodeFields(node, "config", config);
                             this.writeNodeFields(node, "forms", forms);
+                            this.writeNodeFields(node, "response", response);
                         }
                         if (this._NODE_PROGRESS_DRAFT !== null) {
                             node.setAttribute("data-workflow-progress", JSON.stringify(this._NODE_PROGRESS_DRAFT));
@@ -2015,8 +2359,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
 
     private addBoardShape(event: MouseEvent): void {
         if (event.button === 0 && !this._ROUTE_SOURCE && event.target instanceof Element) {
-            const routeTarget = event.target.closest("[data-workflow-route], [data-workflow-route-hit]");
-            const route = this._ROUTES.find((entry) => entry.path === routeTarget || entry.hit === routeTarget);
+            const routeTarget = event.target.closest("[data-workflow-route], [data-workflow-route-hit], [data-workflow-route-label]");
+            const route = this._ROUTES.find((entry) => entry.path === routeTarget || entry.hit === routeTarget || entry.label === routeTarget);
             if (route) {
                 this._BOARD_POINTER_START = null;
                 this._BOARD_DRAGGED = false;
@@ -2068,7 +2412,9 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         const node = this.renderShapeIcon(shape, label, true, true).getElement() as unknown as SVGSVGElement;
         this.updateNodeTitle(node, label);
         node.setAttribute("data-workflow-node", id);
-        node.setAttribute("data-workflow-node-shape", shape);
+        node.setAttribute("data-workflow-node-shape", this.getStructuralShape(shape));
+        node.setAttribute("data-workflow-step-type", shape === "linear" ? "process" : shape);
+        this.markUnknownStepType(node);
         node.setAttribute("width", "96");
         node.setAttribute("height", "72");
         node.style.width = "96px";
@@ -2086,15 +2432,20 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         this._BOARD_SHAPES!.appendChild(node);
         if (shape === "start") {
             this._HAS_START_NODE = true;
-            const item = this._SHAPE_BUTTONS.get("start")?.closest('[data-workflow-shape-item="start"]');
-            if (item?.parentElement) this._START_OPTION = {item, parent: item.parentElement};
-            item?.remove();
+            this.refreshPalette();
         }
         return node;
     }
 
     private getStageTitle(shape: NonNullable<PropsType["prop_workflowSelectedShape"]>): string {
-        return CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.stages[shape]).get();
+        const id = shape === "linear" ? "process" : shape;
+        return this._STEP_TYPES.find((entry) => entry.id === id)?.name ??
+            (id === "start" || id === "process" || id === "end"
+                ? CoreLanguage.App.translate(WorkflowKeys.category.components.workflow.stages[this.getStructuralShape(id)]).get() : id);
+    }
+
+    private getStructuralShape(id: string): "start" | "linear" | "end" {
+        return id === "start" || id === "end" ? id : "linear";
     }
 
     private updateNodeTitle(node: Element, label: string): void {
@@ -2112,7 +2463,8 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
         const strokeAttrs = {stroke: this.getShapeColor(selected), "stroke-width": "2.5", fill: "none"};
         let shapeElement: CoreReactive.App;
 
-        switch (shape) {
+        const structuralShape = this.getStructuralShape(shape);
+        switch (structuralShape) {
             case "start":
                 shapeElement = CoreReactive.App.svgCircle({
                     attrs: {cx: "32", cy: "24", r: "15", "stroke-dasharray": "5 3"},
@@ -2133,15 +2485,28 @@ export class ComponentWorkflow extends CoreComponents.App<PropsType & Record<str
                 break;
         }
 
+        const definition = this._STEP_TYPES.find((entry) => entry.id === (shape === "linear" ? "process" : shape));
+        if (definition?.icon && definition.icon !== "rectangle") {
+            const fallback = shapeElement;
+            shapeElement = CoreReactive.App.svgG({children: [fallback]});
+            const host = shapeElement.getElement();
+            void loadInputIcon(definition.icon).then((iconDefinition) => {
+                if (!iconDefinition || this._SCHEMA_DISPOSED) return;
+                const icon = CreateIcon(iconDefinition, {size: 28, primaryColor: this.getShapeColor(selected)}).getElement();
+                icon.setAttribute("x", "18"); icon.setAttribute("y", "10");
+                icon.setAttribute("width", "28"); icon.setAttribute("height", "28");
+                host.replaceChildren(icon);
+            }).catch(() => { /* Keep the structural shape when the icon is unavailable. */ });
+        }
         const children = [shapeElement];
         shapeElement.getElement().setAttribute("data-workflow-node-shape-body", "");
         if (showTitle) {
             shapeElement.getElement().setAttribute("transform", "translate(0 -3)");
             const ports: Array<{type: "receiver" | "sender"; x: number; y: number}> = [
-                ...(shape === "start" ? [] : [
+                ...(structuralShape === "start" ? [] : [
                     {type: "receiver" as const, x: 5, y: 21},
                 ]),
-                ...(shape === "end" ? [] : [
+                ...(structuralShape === "end" ? [] : [
                     {type: "sender" as const, x: 59, y: 21},
                 ]),
             ];

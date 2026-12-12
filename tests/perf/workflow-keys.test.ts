@@ -28,7 +28,7 @@ describe("Workflow Start keys", () => {
         try {
             const before = workflow.call_getSchema();
             const popup = open();
-            expect((workflow as any)._NODE_SETTINGS_TABS.get("prop_tabs").map((tab: any) => tab.id)).toEqual(["public", "config", "forms", "keys"]);
+            expect((workflow as any)._NODE_SETTINGS_TABS.get("prop_tabs").map((tab: any) => tab.id)).toEqual(["public", "config", "forms", "response", "keys"]);
             for (const section of WORKFLOW_KEY_SECTIONS) {
                 expect(popup.querySelector(`[data-workflow-key-section="${section}"]`)?.tagName.toLowerCase()).toBe("component-collapse");
                 expect(popup.querySelector(`[data-workflow-key-section="${section}"] component-table-edit`)).not.toBeNull();

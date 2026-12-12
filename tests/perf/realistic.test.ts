@@ -39,7 +39,7 @@ function selectMixedIcons(): ScoredDef[] {
     const all = Object.entries(UiIcons.Src).map(([name, item]) => ({
         name,
         def: (item as any).Definition as IIconDefinition,
-    }));
+    })).filter(({def}) => typeof def?.render === "function");
     const scored = all
         .map(({ name, def }) => ({ name, def, score: heavyScore(def) }))
         .sort((a, b) => b.score - a.score || a.name.localeCompare(a.name));

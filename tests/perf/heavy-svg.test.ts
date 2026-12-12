@@ -36,7 +36,7 @@ function selectHeavyDefinitions(): { def: IIconDefinition; name: string; score: 
     const all = Object.entries(UiIcons.Src).map(([name, item]) => ({
         name,
         def: (item as any).Definition as IIconDefinition,
-    }));
+    })).filter(({def}) => typeof def?.render === "function");
 
     const scored = all.map(({ name, def }) => ({ name, def, score: heavyScore(def) }));
 

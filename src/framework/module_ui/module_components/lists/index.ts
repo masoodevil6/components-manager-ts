@@ -1,4 +1,34 @@
 import * as CoreComponents from "@/core_components";
+import * as TitleBar from "./componentTitleBar";
+export * as ComponentTitleBar from "./componentTitleBar";
+CoreComponents.ComponentManager.register({
+    definition: TitleBar.Definition,
+    props: TitleBar.Props,
+    schemas: TitleBar.Schemas,
+    methods: TitleBar.Methods,
+    examples: TitleBar.Examples,
+    constructor: TitleBar.Component as any,
+});
+import * as SelectionCard from "./componentSelectionCard";
+export * as ComponentSelectionCard from "./componentSelectionCard";
+CoreComponents.ComponentManager.register({
+    definition: SelectionCard.Definition,
+    props: SelectionCard.Props,
+    schemas: SelectionCard.Schemas,
+    methods: SelectionCard.Methods,
+    examples: SelectionCard.Examples,
+    constructor: SelectionCard.Component as any,
+});
+import * as MessagePosition from "./componentMessagePosition";
+export * as ComponentMessagePosition from "./componentMessagePosition";
+CoreComponents.ComponentManager.register({
+    definition: MessagePosition.Definition,
+    props: MessagePosition.Props,
+    schemas: MessagePosition.Schemas,
+    methods: MessagePosition.Methods,
+    examples: MessagePosition.Examples,
+    constructor: MessagePosition.Component as any,
+});
 import * as ChartMetricGauge from "./componentChartMetricGauge";
 export * as ComponentChartMetricGauge from "./componentChartMetricGauge";
 CoreComponents.ComponentManager.register({

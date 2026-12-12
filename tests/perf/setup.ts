@@ -24,6 +24,9 @@ beforeAll(() => {
     globalThis.Event        = dom.window.Event as any;
     globalThis.MouseEvent   = dom.window.MouseEvent as any;
     globalThis.CustomEvent  = dom.window.CustomEvent as any;
+    globalThis.Node = dom.window.Node as any;
+    globalThis.MutationObserver = dom.window.MutationObserver;
+    globalThis.DOMRect = dom.window.DOMRect;
     // Keep Node's native performance — jsdom's Performance.now() has a recursion bug
     globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
         setTimeout(() => cb(performance.now()), 16)) as any;
@@ -34,6 +37,8 @@ beforeAll(() => {
     globalThis.window.addEventListener    = dom.window.addEventListener.bind(dom.window);
     globalThis.window.removeEventListener = dom.window.removeEventListener.bind(dom.window);
     globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+    dom.window.Range.prototype.getClientRects = () => [] as any;
+    dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect();
 });
 
 beforeEach(() => {

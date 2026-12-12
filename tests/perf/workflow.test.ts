@@ -8,8 +8,49 @@ import {ClWorkflowPage} from "../../src/framework/module_ui/module_pages/pages/w
 import {createBasicWorkflowData, createOrderWorkflowData} from "../../src/framework/module_ui/module_pages/pages/workflow/FakeData";
 import {validateWorkflowSchema} from "../../src/framework/module_ui/module_components/lists/componentWorkflow/WorkflowSchema";
 import {Keys as InputKeys} from "../../src/framework/module_ui/module_categories/languages/keys/components/input";
+import {createOnboardingStepTypes, createOnboardingWorkflowData} from "../../src/framework/module_ui/module_pages/pages/workflow/OnboardingScenario";
 
 describe("ComponentWorkflow", () => {
+    it("saves and restores Start response fields without input components or settings", () => {
+        const workflow = UiCategory.UI.Contents.Workflow();
+        const open = () => {
+            workflow.getElement().querySelector('[data-workflow-node="start"]')!
+                .dispatchEvent(new MouseEvent("click", {bubbles: true}));
+            workflow.getElement().querySelector<HTMLButtonElement>('[data-workflow-node-menu] button[aria-label="Stage settings"]')!.click();
+            return document.querySelector<HTMLElement>('[data-workflow-node-window="settings"]')!;
+        };
+        try {
+            workflow.call_setSchema({nodes: [{id: "start", type: "start", title: "Start", x: 100, y: 100}], routes: []});
+            let popup = open();
+            const table = (workflow as any)._NODE_FIELD_TABLES.response;
+            expect((workflow as any)._NODE_SETTINGS_TABS.get("prop_tabs").find((tab: any) => tab.id === "response").title.get()).toBe("Response");
+            expect(table.get("prop_columns").map((column: any) => column.id)).toEqual(["label", "name", "type"]);
+            expect(table.get("prop_rowOptions")).toEqual([]);
+            CoreLanguage.App.setLocale(CoreLanguage.Locale.Fa);
+            expect((workflow as any)._NODE_SETTINGS_TABS.get("prop_tabs").find((tab: any) => tab.id === "response").title.get()).toBe("پاسخ");
+            expect(table.get("prop_columns")[0].title).toBe("برچسب");
+            CoreLanguage.App.setLocale(CoreLanguage.Locale.En);
+            table.call_setData([{id: "result", label: "Result", name: "Result", type: "json"}]);
+            const confirm = () => [...popup.querySelectorAll<HTMLButtonElement>("button")]
+                .find((button) => button.textContent?.trim() === "Confirm")!.click();
+            confirm();
+            expect(popup.isConnected).toBe(true);
+            expect(popup.querySelector('[data-workflow-settings-errors]')?.textContent).toContain("Response:");
+            const response = [{id: "result", label: "Result", name: "result", type: "json"}];
+            table.call_setData(response);
+            confirm();
+            expect(popup.isConnected).toBe(false);
+            expect(workflow.call_getSchema().nodes[0].response).toEqual(response);
+            workflow.call_setSchema(JSON.parse(JSON.stringify(workflow.call_exportSchema())));
+            expect(workflow.call_getSchema().nodes[0].response).toEqual(response);
+            popup = open();
+            expect((workflow as any)._NODE_FIELD_TABLES.response.call_getData()).toEqual(response);
+            (workflow as any)._NODE_FIELD_TABLES.response.call_setData([]);
+            confirm();
+            expect(workflow.call_getSchema().nodes[0].response).toBeUndefined();
+        } finally {CoreLanguage.App.setLocale(CoreLanguage.Locale.En); workflow.dispose();}
+    });
+
     it("offers an icon picker only for linear stages", () => {
         const workflow = UiCategory.UI.Contents.Workflow();
         try {
@@ -43,7 +84,8 @@ describe("ComponentWorkflow", () => {
             document.querySelector<HTMLButtonElement>('[data-icon-id="statusMoon"]')!.click();
             document.querySelector<HTMLButtonElement>('button[title="Confirm"]')!.click();
             await vi.waitFor(() => expect(node.querySelector('[data-workflow-node-icon]')).not.toBeNull());
-            expect(node.querySelector<SVGElement>('[data-workflow-node-shape-body]')!.style.display).toBe("none");
+            expect(node.querySelector<SVGElement>('[data-workflow-node-shape-body]')!.style.display).toBe("");
+            expect(node.querySelector('[data-workflow-node-type-icon]')).not.toBeNull();
             expect(node.querySelector('[data-workflow-node-title]')!.textContent).toBe("Review");
             expect(node.querySelectorAll('[data-workflow-port]')).toHaveLength(2);
             const schema = workflow.call_getSchema();
@@ -229,7 +271,7 @@ describe("ComponentWorkflow", () => {
             x: 0, y: 0, matrixTransform() {return {x: this.x, y: this.y};},
         })});
         expect(workflow.call_getSchema()).toEqual({nodes: [], routes: []});
-        for (const [index, type] of ["start", "linear", "end"].entries()) {
+        for (const [index, type] of ["start", "process", "end"].entries()) {
             root.querySelector<HTMLButtonElement>(`button[data-workflow-shape="${type}"]`)!.click();
             board.dispatchEvent(new MouseEvent("pointermove", {clientX: 400 + index * 200, clientY: 300}));
             expect(workflow.call_getSchema().nodes).toHaveLength(index);
@@ -241,6 +283,7 @@ describe("ComponentWorkflow", () => {
             nodes: nodes.map((node) => ({
                 id: node.getAttribute("data-workflow-node"),
                 type: node.getAttribute("data-workflow-node-shape"),
+                stepType: node.getAttribute("data-workflow-step-type"),
                 title: node.querySelector("[data-workflow-node-title]")!.textContent,
                 x: Number(node.getAttribute("x")),
                 y: Number(node.getAttribute("y")),
@@ -309,7 +352,7 @@ describe("ComponentWorkflow", () => {
         const click = () => board.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: 500, clientY: 350}));
         click();
         expect(board.querySelectorAll("[data-workflow-node]")).toHaveLength(0);
-        for (const shape of ["start", "linear", "end"]) {
+        for (const shape of ["start", "process", "end"]) {
             root.querySelector<HTMLButtonElement>(`button[data-workflow-shape="${shape}"]`)!.click();
             click();
         }
@@ -376,14 +419,14 @@ describe("ComponentWorkflow", () => {
         click();
         expect(board.querySelectorAll('[data-workflow-node-shape="start"]')).toHaveLength(1);
 
-        const linear = root.querySelector<HTMLButtonElement>('button[data-workflow-shape="linear"]')!;
+        const linear = root.querySelector<HTMLButtonElement>('button[data-workflow-shape="process"]')!;
         for (let i = 0; i < 2; i++) {
             linear.click();
             click();
         }
         expect(board.querySelectorAll('[data-workflow-node-shape="linear"]')).toHaveLength(2);
         expect(linear.getAttribute("aria-pressed")).toBe("false");
-        expect(root.querySelector('button[data-workflow-shape="linear"]')).not.toBeNull();
+        expect(root.querySelector('button[data-workflow-shape="process"]')).not.toBeNull();
 
         const second = UiCategory.UI.Contents.Workflow();
         expect(second.getElement().querySelector('button[data-workflow-shape="start"]')).not.toBeNull();
@@ -399,7 +442,7 @@ describe("ComponentWorkflow", () => {
         Object.defineProperty(board, "createSVGPoint", {value: () => ({
             x: 0, y: 0, matrixTransform() {return {x: this.x, y: this.y};},
         })});
-        for (const shape of ["start", "linear"]) {
+        for (const shape of ["start", "process"]) {
             root.querySelector<HTMLButtonElement>(`button[data-workflow-shape="${shape}"]`)!.click();
             board.dispatchEvent(new MouseEvent("click", {clientX: 400, clientY: 300}));
         }
@@ -453,7 +496,7 @@ describe("ComponentWorkflow", () => {
 
         offsetX = 4000;
         offsetY = 3000;
-        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="linear"]')!.click();
+        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="process"]')!.click();
         board.dispatchEvent(new MouseEvent("pointermove", {clientX: 400, clientY: 300}));
         const preview = board.querySelector("[data-workflow-preview]")!;
         expect(preview.getAttribute("x")).toBe("4152");
@@ -551,7 +594,7 @@ describe("ComponentWorkflow", () => {
         Object.defineProperty(board, "createSVGPoint", {value: () => ({
             x: 0, y: 0, matrixTransform() {return {x: this.x / 2, y: this.y / 2};},
         })});
-        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="linear"]')!.click();
+        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="process"]')!.click();
         board.dispatchEvent(new MouseEvent("click", {clientX: 400, clientY: 300}));
         const node = board.querySelector<SVGSVGElement>("[data-workflow-node]")!;
         const hitArea = node.querySelector("[data-workflow-node-hit-area]")!;
@@ -614,6 +657,9 @@ describe("ComponentWorkflow", () => {
         expect(titleInput.value).toBe("Start");
         titleInput.value = "Cancelled title";
         titleInput.dispatchEvent(new Event("input", {bubbles: true}));
+        const cancelledDescription = settings.querySelector<HTMLTextAreaElement>("[data-workflow-description-input] textarea")!;
+        cancelledDescription.value = "Cancelled description";
+        cancelledDescription.dispatchEvent(new Event("input", {bubbles: true}));
         const clickSettingsButton = (text: string) => {
             const popup = document.querySelector('[data-workflow-node-window="settings"]')!;
             const button = [...popup.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === text);
@@ -625,12 +671,19 @@ describe("ComponentWorkflow", () => {
         menu.querySelector<HTMLButtonElement>('[aria-label="Stage settings"]')!.click();
         const savedInput = document.querySelector<HTMLInputElement>("[data-workflow-title-input] input")!;
         expect(savedInput.value).toBe("Start");
+        const descriptionInput = document.querySelector<HTMLTextAreaElement>("[data-workflow-description-input] textarea")!;
+        expect(descriptionInput.value).toBe("");
+        descriptionInput.value = "توضیحات مرحله\nخط دوم";
+        descriptionInput.dispatchEvent(new Event("input", {bubbles: true}));
         savedInput.value = "My stage";
         savedInput.dispatchEvent(new Event("input", {bubbles: true}));
         expect(node.querySelector("[data-workflow-node-title]")?.textContent).toBe("Start");
         clickSettingsButton("Confirm");
         expect(node.querySelector("[data-workflow-node-title]")?.textContent).toBe("My stage");
         expect(workflow.call_getSchema().nodes[0].title).toBe("My stage");
+        expect(workflow.call_getSchema().nodes[0].description).toBe("توضیحات مرحله\nخط دوم");
+        expect(validateWorkflowSchema(workflow.call_getSchema()).nodes[0].description).toBe("توضیحات مرحله\nخط دوم");
+        expect(() => validateWorkflowSchema({nodes: [{...workflow.call_getSchema().nodes[0], description: 42}], routes: []})).toThrow();
         expect(node.getAttribute("aria-label")).toBe("My stage");
         try {
             CoreLanguage.App.setLocale(CoreLanguage.Locale.Fa);
@@ -640,6 +693,7 @@ describe("ComponentWorkflow", () => {
         }
         menu.querySelector<HTMLButtonElement>('[aria-label="Stage settings"]')!.click();
         expect(document.querySelector<HTMLInputElement>("[data-workflow-title-input] input")!.value).toBe("My stage");
+        expect(document.querySelector<HTMLTextAreaElement>("[data-workflow-description-input] textarea")!.value).toBe("توضیحات مرحله\nخط دوم");
         expect(workflow.get("prop_workflowSelectedNode")).toBe(node.getAttribute("data-workflow-node"));
 
         const deleteButton = menu.querySelector<HTMLButtonElement>('[aria-label="Delete stage"]')!;
@@ -858,7 +912,7 @@ describe("ComponentWorkflow", () => {
             return event;
         };
         expect(pressDelete().defaultPrevented).toBe(false);
-        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="linear"]')!.click();
+        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="process"]')!.click();
         board.dispatchEvent(new MouseEvent("click", {clientX: 400, clientY: 300}));
         const node = board.querySelector("[data-workflow-node]")!;
         node.dispatchEvent(new MouseEvent("click", {bubbles: true}));
@@ -906,7 +960,7 @@ describe("ComponentWorkflow", () => {
         Object.defineProperty(board, "createSVGPoint", {value: () => ({
             x: 0, y: 0, matrixTransform() {return {x: this.x, y: this.y};},
         })});
-        const button = root.querySelector<HTMLButtonElement>('button[data-workflow-shape="linear"]')!;
+        const button = root.querySelector<HTMLButtonElement>('button[data-workflow-shape="process"]')!;
         button.click();
         board.dispatchEvent(new MouseEvent("click", {clientX: 400, clientY: 300}));
         const node = board.querySelector("[data-workflow-node]")!;
@@ -948,15 +1002,16 @@ describe("ComponentWorkflow", () => {
         expect(validateWorkflowSchema(JSON.parse(JSON.stringify(withComponent)))).toEqual(withComponent);
     });
 
-    it("previews curved routes from senders and connects receivers with arrows", () => {
+    it("previews curved routes from senders and connects receivers with arrows", async () => {
         const workflow = UiCategory.UI.Contents.Workflow();
         const root = workflow.getElement();
+        document.body.appendChild(root);
         const board = root.querySelector<SVGSVGElement>("svg[data-workflow-board]")!;
         Object.defineProperty(board, "getScreenCTM", {value: () => ({inverse: () => ({})})});
         Object.defineProperty(board, "createSVGPoint", {value: () => ({
             x: 0, y: 0, matrixTransform() {return {x: this.x / 2, y: this.y / 2};},
         })});
-        for (const [index, shape] of ["start", "linear"].entries()) {
+        for (const [index, shape] of ["start", "process"].entries()) {
             root.querySelector<HTMLButtonElement>(`button[data-workflow-shape="${shape}"]`)!.click();
             board.dispatchEvent(new MouseEvent("click", {clientX: 400 + index * 400, clientY: 300}));
         }
@@ -964,9 +1019,14 @@ describe("ComponentWorkflow", () => {
         const sender = nodes[0].querySelector<SVGElement>('[data-workflow-port="sender"]')!;
         const receiver = nodes[1].querySelector<SVGElement>('[data-workflow-port="receiver"]')!;
         const click = (element: Element) => element.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        const startRoute = async () => {
+            click(sender);
+            await vi.waitFor(() => expect(document.querySelector('[role="option"] [data-part-name="part-border"]')).not.toBeNull());
+            document.querySelector<HTMLElement>('[role="option"] [data-part-name="part-border"]')!.click();
+        };
         expect(sender.style.display).toBe("");
         expect(receiver.style.display).toBe("none");
-        click(sender);
+        await startRoute();
         expect(board.getAttribute("data-workflow-mode")).toBe("selectionRoute");
         expect(sender.style.display).toBe("none");
         expect(receiver.style.display).toBe("");
@@ -980,6 +1040,7 @@ describe("ComponentWorkflow", () => {
         const connectedSchema = workflow.call_getSchema();
         expect(connectedSchema.routes).toEqual([{
             id: "route-1", source: connectedSchema.nodes[0].id, target: connectedSchema.nodes[1].id,
+            condition: {code: 0, title: "anyway"},
         }]);
         expect(route.getAttribute("data-workflow-route-source")).toBe(nodes[0].getAttribute("data-workflow-node"));
         expect(route.getAttribute("data-workflow-route-target")).toBe(nodes[1].getAttribute("data-workflow-node"));
@@ -1021,7 +1082,7 @@ describe("ComponentWorkflow", () => {
         document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
         expect(sender.style.display).toBe("");
         expect(receiver.style.display).toBe("none");
-        click(sender);
+        await startRoute();
         click(receiver);
         expect(board.querySelectorAll("[data-workflow-route]")).toHaveLength(1);
         expect(workflow.call_getSchema().routes).toHaveLength(1);
@@ -1060,17 +1121,18 @@ describe("ComponentWorkflow", () => {
         expect(workflow.call_getSchema().routes).toEqual([]);
         expect(workflow.call_getSchema().nodes).toHaveLength(2);
         expect((routeMenu as HTMLElement).style.display).toBe("none");
-        click(sender);
+        await startRoute();
         click(receiver);
         expect(workflow.call_getSchema().routes[0].id).toBe("route-2");
         click(nodes[1]);
         document.dispatchEvent(new KeyboardEvent("keydown", {key: "Delete"}));
         document.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}));
         expect(workflow.call_getSchema()).toEqual({nodes: [connectedSchema.nodes[0]], routes: []});
-        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="linear"]')!.click();
+        root.querySelector<HTMLButtonElement>('button[data-workflow-shape="process"]')!.click();
         board.dispatchEvent(new MouseEvent("click", {clientX: 800, clientY: 300}));
         expect(workflow.call_getSchema().nodes[1].id).toBe("node-3");
         workflow.dispose();
+        root.remove();
     });
 
     it("keeps scroller state isolated between workflow instances", () => {
@@ -1117,7 +1179,7 @@ describe("ComponentWorkflow", () => {
         expect(board.querySelectorAll("[data-workflow-node]")).toHaveLength(1);
         expect(workflow.get("prop_workflowSelectedShape")).toBeNull();
         expect(sidebar.style.visibility).toBe("");
-        expect(start.getAttribute("aria-pressed")).toBe("false");
+        expect(root.querySelector('[data-workflow-shape="start"]')).toBeNull();
         expect(board.querySelector("[data-workflow-preview]")).toBeNull();
         board.dispatchEvent(new MouseEvent("click", {clientX: 600, clientY: 300}));
         expect(board.querySelectorAll("[data-workflow-node]")).toHaveLength(1);
@@ -1159,35 +1221,34 @@ describe("ComponentWorkflow", () => {
 
         expect(shapeButtons.map((button) => button.dataset.workflowShape)).toEqual([
             "start",
-            "linear",
             "end",
+            "process",
         ]);
         expect(shapeButtons.map((button) => button.textContent?.trim())).toEqual([
             "Start",
-            "process",
             "End",
+            "process",
         ]);
         expect(shapeButtons.every((button) => button.closest("component-border"))).toBe(true);
         expect(shapeButtons[0].querySelector("circle")?.getAttribute("stroke-dasharray")).toBe("5 3");
         expect(shapeButtons[0].querySelector("circle")?.getAttribute("stroke")).toBe("var(--shanColor1)");
-        expect(shapeButtons[1].querySelector("rect")).not.toBeNull();
+        expect(shapeButtons[2].querySelector("rect")).not.toBeNull();
         expect(root.querySelector('button[data-workflow-shape="conditional"]')).toBeNull();
         expect(shapeButtons.some((button) => button.querySelector("polygon"))).toBe(false);
-        expect(shapeButtons[2].querySelector("circle")?.hasAttribute("stroke-dasharray")).toBe(false);
+        expect(shapeButtons[1].querySelector("circle")?.hasAttribute("stroke-dasharray")).toBe(false);
 
-        shapeButtons[1].click();
-        expect(workflow.get("prop_workflowSelectedShape")).toBe("linear");
-        expect(shapeButtons[1].getAttribute("aria-pressed")).toBe("true");
-        expect(shapeButtons[1].querySelector("rect")?.getAttribute("stroke")).toBe("var(--primaryColor1)");
-        expect(shapeButtons[1].style.color).toBe("var(--primaryColor1)");
-        const selectedBorder = shapeButtons[1].closest("component-border")?.querySelector<HTMLElement>('[data-part-name="part-border"]');
-        expect(selectedBorder?.style.borderColor).toBe("var(--primaryColor1)");
+        shapeButtons[2].click();
+        expect(workflow.get("prop_workflowSelectedShape")).toBe("process");
+        expect(shapeButtons[2].getAttribute("aria-pressed")).toBe("true");
+        expect(shapeButtons[2].querySelector("rect")?.getAttribute("stroke")).toBe("var(--primaryColor1)");
+        expect(shapeButtons[2].style.color).toBe("var(--primaryColor1)");
+        expect(shapeButtons[2].closest("component-menumore")).not.toBeNull();
         expect(shapeButtons[0].getAttribute("aria-pressed")).toBe("false");
         expect(shapeButtons[0].querySelector("circle")?.getAttribute("stroke")).toBe("var(--shanColor1)");
 
         workflow.set("prop_workflowSelectedShape", "end");
-        expect(shapeButtons[2].getAttribute("aria-pressed")).toBe("true");
-        expect(shapeButtons[1].getAttribute("aria-pressed")).toBe("false");
+        expect(shapeButtons[1].getAttribute("aria-pressed")).toBe("true");
+        expect(shapeButtons[2].getAttribute("aria-pressed")).toBe("false");
 
         workflow.dispose();
     });
@@ -1199,8 +1260,12 @@ describe("ComponentWorkflow", () => {
         const selector = page.querySelector('[data-workflow-dataset-selector]')!;
         expect(selector.tagName.toLowerCase()).toBe("component-input-acl");
         expect(selector.compareDocumentPosition(page.querySelector("component-workflow")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(page.querySelectorAll("[data-workflow-node]")).toHaveLength(5);
-        expect(page.querySelectorAll("[data-workflow-route]")).toHaveLength(4);
+        expect(page.querySelectorAll("[data-workflow-node]")).toHaveLength(7);
+        expect(page.querySelectorAll("[data-workflow-route]")).toHaveLength(9);
+        expect([...page.querySelectorAll("[data-workflow-node]")].map((node) => node.getAttribute("data-workflow-step-type")))
+            .toEqual(["start", "find_user", "show_user", "register_user", "retry_lookup", "audit_result", "end"]);
+        expect([...page.querySelectorAll("[data-workflow-route-label]")].map((label) => label.textContent))
+            .toEqual(expect.arrayContaining(["[10001] - کاربر پیدا شد", "[10002] - کاربر پیدا نشد", "[10003] - سرویس در دسترس نیست"]));
     });
 
     it("provides valid basic sample data with independent schema and config copies", () => {
@@ -1213,6 +1278,46 @@ describe("ComponentWorkflow", () => {
         first.schema.nodes[0].title = "Edited";
         first.configs[0].values.metadata = {environment: "changed"};
         expect(createBasicWorkflowData()).toEqual(next);
+    });
+
+    it("shows only the onboarding type's editors and saves HTTP settings independently", () => {
+        const data = createOnboardingWorkflowData();
+        expect(validateWorkflowSchema(data.schema)).toEqual(data.schema);
+        const workflow = UiCategory.UI.Contents.Workflow({prop_stepTypes: createOnboardingStepTypes()});
+        const instance = workflow as any;
+        try {
+            workflow.call_setSchema(data.schema);
+            const open = (id: string) => instance.openNodeWindow(workflow.getElement().querySelector(`[data-workflow-node="${id}"]`), false);
+            for (const [id, tabs] of [
+                ["onboarding-verify", ["public", "operation", "retry"]],
+                ["onboarding-approval", ["public", "approval"]],
+                ["onboarding-notify", ["public", "notification", "retry"]],
+                ["onboarding-end", ["public"]],
+            ] as const) {
+                open(id);
+                expect(instance._NODE_SETTINGS_TABS.get("prop_tabs").map((tab: any) => tab.id)).toEqual(tabs);
+                expect(instance.checkProgramValidation()).toBe(true);
+                instance.closeNodeWindow();
+            }
+            open("onboarding-verify");
+            instance._NODE_SETTINGS_TABS.set("prop_tabSelected", "operation");
+            const endpoint = document.querySelector<HTMLInputElement>('[data-order-setting="operation.endpoint"] input')!;
+            endpoint.value = "";
+            endpoint.dispatchEvent(new Event("input", {bubbles: true}));
+            instance._NODE_WINDOW._BUTTON_ACCEPT.getElement().querySelector("button").click();
+            expect(instance._NODE_WINDOW).not.toBeNull();
+            expect(workflow.call_getSchema()).toEqual(data.schema);
+            endpoint.value = "https://demo.example.invalid/organizations/verify-v2";
+            endpoint.dispatchEvent(new Event("input", {bubbles: true}));
+            instance._NODE_WINDOW._BUTTON_ACCEPT.getElement().querySelector("button").click();
+            expect(instance._NODE_WINDOW).toBeNull();
+            const saved = workflow.call_getSchema();
+            expect(saved.nodes.find((node) => node.id === "onboarding-verify")?.progress?.operation).toMatchObject({endpoint: endpoint.value});
+            expect(saved.nodes.find((node) => node.id === "onboarding-provision")?.progress).toEqual(data.schema.nodes[3].progress);
+            workflow.call_setSchema(JSON.parse(JSON.stringify(saved)));
+            expect(workflow.call_getSchema()).toEqual(saved);
+            expect(createOnboardingWorkflowData()).toEqual(data);
+        } finally {workflow.dispose();}
     });
 
     it("keeps the order sample's start stage clear of the shape palette", () => {

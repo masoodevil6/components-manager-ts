@@ -1,6 +1,7 @@
 import * as UICategories from "@/ui_categories"
 import {Keys}            from "../../../languages"
 import {Definition as Cards}           from "./groups/cards/Definition"
+import {Definition as SelectionCards} from "./groups/selectionCards/Definition"
 import {Definition as CollapseGroup}   from "./groups/collapse/Definition"
 import {Definition as Windows}         from "./groups/windows/Definition"
 import {Definition as Tables}          from "./groups/table/Definition"
@@ -24,7 +25,7 @@ export const Definition : UICategories.TCategoryComponentDefinition = {
     name:        Keys.category.components.contents.name,
     description: Keys.category.components.contents.description,
 
-    children: [Cards, CollapseGroup, Windows, Tables, Messages, Breadcrumb, Titles, PageInit, QrCode],
+    children: [Cards, SelectionCards, CollapseGroup, Windows, Tables, Messages, Breadcrumb, Titles, PageInit, QrCode],
 
     components:  [
         Border,

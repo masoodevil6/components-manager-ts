@@ -1,0 +1,12 @@
+[data-workflow-palette] [data-workflow-stage-group] {
+    width: 100%;
+    min-width: 0;
+}
+
+[data-workflow-palette] [role="menubar"] > [role="none"] {
+    min-width: 0 !important;
+}
+
+[data-workflow-palette] [data-workflow-shape] {
+    width: 100% !important;
+}

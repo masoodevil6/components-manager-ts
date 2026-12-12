@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import {beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {MY_PAGE_PERFORMANCE_PAGE_SOURCE, performancePage} from "../../src/framework/module_ui/module_controller/module_requests/module_static/v1/MyPagePerformancePage";
 import {internalProjects} from "../../src/framework/module_ui/module_controller/module_requests/module_static/v1/InternalProjects";
 
 describe("performance page controller", () => {
+    afterEach(async () => {
+        document.body.replaceChildren();
+        await new Promise(resolve => setTimeout(resolve, 0));
+    });
     beforeEach(() => history.replaceState(null, "", "/v2/performance"));
     it("returns the standard page data with the project home page in the iframe", () => {
         const response = performancePage();

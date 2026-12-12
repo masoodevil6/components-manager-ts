@@ -104,6 +104,13 @@ try {
         assert.ok(fullTextDocs.some(({id}) => id === "consumer.components.fetch.form.custom-form"), "MCP must discover APIs documented in guide bodies");
         assert.ok(fullTextDocs.every(({kind}) => kind === "component-guide"), "Full-text search must preserve kind filtering");
 
+        const batchSearch = await mcpClient.callTool({name: "search_consumer_docs", arguments: {query: "Observable.App.batch"}});
+        const batchDocs = JSON.parse(batchSearch.content.find(({type}) => type === "text")?.text ?? "[]");
+        assert.ok(batchDocs.some(({id}) => id === "consumer.reactivity.readme"), "Packed MCP must discover the batch API guide");
+        const performanceGuide = await mcpClient.readResource({uri: "component-manager://consumer-docs/consumer.render-performance"});
+        assert.match(performanceGuide.contents[0]?.text ?? "", /InputPrice/);
+        assert.match(performanceGuide.contents[0]?.text ?? "", /Observable\.App\.batch/);
+
         const componentSearch = await mcpClient.callTool({name: "search_components", arguments: {query: "componentInputGroup"}});
         const components = JSON.parse(componentSearch.content.find(({type}) => type === "text")?.text ?? "[]");
         assert.ok(components.length > 0, "MCP component search did not find componentInputGroup");
@@ -111,6 +118,25 @@ try {
         const componentDetailsText = componentDetails.content.find(({type}) => type === "text")?.text ?? "{}";
         assert.match(componentDetailsText, /propsSchema/);
         assert.doesNotMatch(componentDetailsText, /sourceFiles/, "MCP component details must not expose source-tree paths");
+
+        for (const component of ["componentTitleBar", "componentSelectionCard", "componentMessagePosition"]) {
+            const guideSearch = await mcpClient.callTool({name: "search_consumer_docs", arguments: {
+                query: component, kind: "component-guide",
+            }});
+            const guides = JSON.parse(guideSearch.content.find(({type}) => type === "text")?.text ?? "[]");
+            assert.ok(guides.length > 0, `Packed MCP must discover the ${component} guide`);
+            const details = await mcpClient.callTool({name: "get_component", arguments: {component}});
+            assert.ok(!details.isError, `Packed MCP must resolve ${component}`);
+            assert.match(details.content.find(({type}) => type === "text")?.text ?? "", /propsSchema/);
+        }
+        for (const query of ["prop_stepGroups prop_stepTypes", "WorkflowCondition", "prop_pageSize"]) {
+            const result = await mcpClient.callTool({name: "search_consumer_docs", arguments: {query, kind: "component-guide"}});
+            const guides = JSON.parse(result.content.find(({type}) => type === "text")?.text ?? "[]");
+            const expected = query === "prop_pageSize"
+                ? "consumer.components.contents.table.table"
+                : "consumer.components.contents.workflow.workflow";
+            assert.ok(guides.some(({id}) => id === expected), `Packed MCP must discover ${query} in ${expected}`);
+        }
 
         const iconSearch = await mcpClient.callTool({name: "search_icons", arguments: {query: "fileSearch"}});
         assert.match(iconSearch.content.find(({type}) => type === "text")?.text ?? "[]", /fileSearch/);
@@ -167,6 +193,8 @@ try {
         '  const mount = document.querySelector("#app");',
         '  if (!mount || !Framework) throw new Error("The package root export did not load.");',
         '  const app = Consumer.create({id: "packed-consumer-app"});',
+        '  const batchValue: number = Framework.Observable.App.batch(() => 42);',
+        '  if (batchValue !== 42) throw new Error("Batch return type or value differs.");',
         '  const borderWidth = Styles.Css_BorderWidth(Consts.Sizes.M);',
         '  const spacing = Styles.Css_SizeUnit(12, Consts.Units.PEXEL);',
         '  const styleGroupBorder = OptionsStd.Group.Border.Key;',
@@ -225,6 +253,17 @@ try {
         'Object.assign(globalThis, {window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, customElements: dom.window.customElements, getComputedStyle: dom.window.getComputedStyle.bind(dom.window), requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window)});',
         'const mount = document.querySelector("#app");',
         'const {Framework: RootFramework} = await import("component-manager");',
+        'const {Observable, Reactive} = RootFramework;',
+        'const renderScope = new Observable.Scope();',
+        'const first = new Observable.App(1), second = new Observable.App(2);',
+        'let computations = 0;',
+        'const sum = Observable.App.computed((a, b) => { computations++; return a + b; }, [first, second], renderScope);',
+        'const label = Reactive.App.span({children: sum}); mount.append(label.getElement());',
+        'const textNode = label.getElement().childNodes[1];',
+        'Observable.App.batch(() => { first.set(3); second.set(4); assert.equal(sum.get(), 3); });',
+        'assert.equal(sum.get(), 7); assert.equal(computations, 2);',
+        'assert.equal(label.getElement().childNodes[1], textNode); assert.equal(textNode.nodeValue, "7");',
+        'renderScope.dispose(); label.remove();',
         'const {Consumer} = await import("component-manager/consumer");',
         'const {Consts: UtilConsts, Styles: UtilStyles, OptionsStd: UtilOptionsStd} = await import("component-manager/util");',
         'assert.equal(UtilStyles.Css_BorderWidth(UtilConsts.Sizes.M), "var(--borderWidthMedium)");',

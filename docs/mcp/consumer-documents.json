@@ -428,6 +428,23 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.contents.message-position",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.message-position",
+      "kind": "component-guide",
+      "title": "Floating message (`componentMessagePosition`)",
+      "summary": "Framework.UI.Category.UI.Contents.MessagePosition displays a temporary message. It appears in the Messages category beside Messages.",
+      "path": "docs/consumers/components/contents/message-position.md",
+      "keywords": [
+        "(`componentmessageposition`)",
+        "components",
+        "contents",
+        "floating",
+        "message",
+        "position"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.contents.messages.messages",
       "uri": "component-manager://consumer-docs/consumer.components.contents.messages.messages",
       "kind": "component-guide",
@@ -595,6 +612,22 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.contents.selection-card",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.selection-card",
+      "kind": "component-guide",
+      "title": "Selection card (`componentSelectionCard`)",
+      "summary": "componentSelectionCard displays an illustrated action card with a striped backdrop, a main icon, seeded decorative icons, title, description and action label. The entire card is a native button with keyboard support and a disabled state. Each activation emits SELECT to the consumer. The card has no persistent selection",
+      "path": "docs/consumers/components/contents/selection-card.md",
+      "keywords": [
+        "(`componentselectioncard`)",
+        "card",
+        "components",
+        "contents",
+        "selection"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.contents.sidebar.sidebar",
       "uri": "component-manager://consumer-docs/consumer.components.contents.sidebar.sidebar",
       "kind": "component-guide",
@@ -688,6 +721,23 @@
       "entryPoint": false
     },
     {
+      "id": "consumer.components.contents.titles.title-bar",
+      "uri": "component-manager://consumer-docs/consumer.components.contents.titles.title-bar",
+      "kind": "component-guide",
+      "title": "Title Bar (`componentTitleBar`)",
+      "summary": "نوار عنوان در دستهٔ Content Components → Titles با هندسهٔ متناسب با ارتفاع. زمینه شامل دو متوازی‌الاضلاع جدا برای آیکون و عنوان و چهار نوار مورب در انتهاست؛ فضای بین شکل‌ها شفاف است. عنوان متن HTML و آیکون یک SVG تو‌در‌تو است. در rtl آیکون سمت راست و نوارهای تزئینی سمت چپ هستند و در ltr جای آن‌ها قرینه می‌شود؛ متن و آی",
+      "path": "docs/consumers/components/contents/titles/title-bar.md",
+      "keywords": [
+        "(`componenttitlebar`)",
+        "bar",
+        "components",
+        "contents",
+        "title",
+        "titles"
+      ],
+      "entryPoint": false
+    },
+    {
       "id": "consumer.components.contents.titles.title-magnific",
       "uri": "component-manager://consumer-docs/consumer.components.contents.titles.title-magnific",
       "kind": "component-guide",
@@ -742,7 +792,7 @@
       "uri": "component-manager://consumer-docs/consumer.components.contents.workflow.workflow",
       "kind": "component-guide",
       "title": "Workflow (`componentWorkflow`)",
-      "summary": "با propprogram می‌توان تب‌های تنظیمات تمام مراحل (start، linear و end) را تعریف کرد. هر عضو {name, title, render} یک تب می‌سازد: name شناسهٔ ثابت تب و کلید داده در node.progress[name]، و title عنوان نمایشی است. نام‌ها باید غیرخالی و یکتا باشند؛ public، proto، prototype و constructor رزرو هستند.",
+      "summary": "با propstepTypes: WorkflowStepType[] نوع مراحل و تب‌های تنظیمات هر نوع را یکجا تعریف کنید. هر نوع {id, name?, groupId?, icon?, programs?, conditions?} است. شناسهٔ ثابت id در node.stepType ذخیره می‌شود؛ name عنوان پالت و عنوان اولیهٔ مرحله است و برای نوع‌های سفارشی الزامی است. icon شناسهٔ کاتالوگ آیکون‌هاست؛ rectangle ش",
       "path": "docs/consumers/components/contents/workflow/workflow.md",
       "keywords": [
         "(`componentworkflow`)",
@@ -4520,6 +4570,21 @@
         "reactivity",
         "برای",
         "مصرف‌کننده"
+      ],
+      "entryPoint": false
+    },
+    {
+      "id": "consumer.render-performance",
+      "uri": "component-manager://consumer-docs/consumer.render-performance",
+      "kind": "guide",
+      "title": "عملکرد رندر — Render performance",
+      "summary": "بهینه‌سازی‌های رندر شامل هستهٔ متن reactive، API اختیاری batch، کاهش تخصیص وضعیت‌های تعامل، انتخاب جدول و محاسبه‌گر InputPrice هستند. نتایج زیر مربوط به سناریوهای مشخص‌اند و درصد افزایش سرعت کل برنامه را نشان نمی‌دهند.",
+      "path": "docs/consumers/render-performance.md",
+      "keywords": [
+        "performance",
+        "render",
+        "رندر",
+        "عملکرد"
       ],
       "entryPoint": false
     },

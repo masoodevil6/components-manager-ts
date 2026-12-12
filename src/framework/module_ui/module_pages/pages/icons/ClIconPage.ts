@@ -104,15 +104,16 @@ export class ClIconPage implements ITemplate {
                                     : []),
                             ],
                         });
-                        const card = UiCategory.UI.Contents.CardViewInfo({
-                            classList: ["w-100", "h-100"],
-                            prop_title: icon.title,
-                            prop_content: preview.getElement(),
+                        const card = CoreReactive.App.section({
+                            className: ["card", "w-100", "h-100"],
+                            children: [
+                                CoreReactive.App.section({className: ["card-header"], children: [icon.title]}),
+                                CoreReactive.App.section({className: ["card-body"], children: [preview]}),
+                            ],
                         });
-                        renderedComponents.push(card);
                         return CoreReactive.App.section({
                             className: ["col-6", "col-md-4", "col-xl-3", "p-2"],
-                            children: [card.getElement()],
+                            children: [card],
                         }).getElement();
                     });
 

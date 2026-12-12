@@ -4,18 +4,32 @@ import * as UtilStyle from "@/util_styles";
 import type {ExtractPropsType, ExtractPropsConfigType} from "../../tools/type/TypeHelpers";
 import {Keys} from "../../../module_categories/languages/keys/components/workflow";
 import type {WorkflowSettingValue} from "./WorkflowSchema";
-import type {WorkflowProgram} from "./Program";
+import {DEFAULT_WORKFLOW_STEP_TYPES} from "./Program";
+import type {WorkflowStepType, WorkflowStepGroup} from "./Program";
 
 export type WorkflowPaletteShape = "start" | "linear" | "end";
 export type WorkflowConfig = {id: string; title: string; values: Record<string, WorkflowSettingValue>};
 
 export const Props = {
     ...MouseScrollerProps,
-    prop_program: {
-        prop: "prop_program",
-        default: null as WorkflowProgram[] | null,
+    /** Stable scenario identifier used to bind exported/imported schemas to this workflow scenario. */
+    prop_key: {
+        prop: "prop_key",
+        default: "" as string,
+        name: Keys.category.components.workflow.settings.workflowKey,
+        description: Keys.category.components.workflow.settings.workflowKeyDescription,
+    },
+    prop_stepTypes: {
+        prop: "prop_stepTypes",
+        default: DEFAULT_WORKFLOW_STEP_TYPES as WorkflowStepType[],
         name: Keys.category.components.workflow.program.name,
         description: Keys.category.components.workflow.program.description,
+    },
+    prop_stepGroups: {
+        prop: "prop_stepGroups",
+        default: [] as WorkflowStepGroup[],
+        name: Keys.category.components.workflow.groups.name,
+        description: Keys.category.components.workflow.groups.description,
     },
     prop_workflowTitle: {
         prop: "prop_workflowTitle", default: "",
@@ -26,6 +40,11 @@ export const Props = {
         prop: "prop_workflowName", default: "",
         name: Keys.category.components.workflow.settings.workflowName,
         description: Keys.category.components.workflow.settings.workflowName,
+    },
+    prop_workflowDescription: {
+        prop: "prop_workflowDescription", default: "",
+        name: Keys.category.components.workflow.settings.description,
+        description: Keys.category.components.workflow.settings.description,
     },
     /** Runtime data; deliberately excluded from call_getSchema / call_setSchema. */
     prop_configs: {
@@ -47,12 +66,12 @@ export const Props = {
         default: UtilStyle.Css_Color(UtilConst.ColorMain.SHAN, UtilConst.ColorGrad.GRADE_1),
     },
     prop_sideBarHas: {...MouseScrollerProps.prop_sideBarHas, default: true},
-    prop_sideBarWidth: {...MouseScrollerProps.prop_sideBarWidth, default: 150},
+    prop_sideBarWidth: {...MouseScrollerProps.prop_sideBarWidth, default: 240},
     prop_sideBarTopHas: {...MouseScrollerProps.prop_sideBarTopHas, default: true},
     prop_sideBarBottomHas: {...MouseScrollerProps.prop_sideBarBottomHas, default: true},
     prop_workflowSelectedShape: {
         prop: "prop_workflowSelectedShape",
-        default: null as WorkflowPaletteShape | null,
+        default: null as string | null,
         name: Keys.category.components.workflow.selectedShape,
         description: Keys.category.components.workflow.selectedShapeDescription,
     },

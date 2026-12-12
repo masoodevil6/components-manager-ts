@@ -6,7 +6,8 @@ import {loadComponent} from "../../src/consumer/ui";
 describe("lazy Framework category API", () => {
     it("generates category paths for all registered components without importing eager category barrels", () => {
         const slugs = new Set(lazyCategoryPaths.map(({slug}) => slug));
-        expect(slugs.size).toBe(91);
+        expect(slugs.size).toBe(94);
+        for (const slug of ["title-bar", "selection-card", "message-position"]) expect(slugs.has(slug)).toBe(true);
         expect(Framework.UI.Category.UI.Fetch.Inputs.V1.InputIcon.info.slug).toBe("input-icon");
         expect(Framework.UI.Category.UI.Contents.Table.info).toEqual({
             id: "component_table",

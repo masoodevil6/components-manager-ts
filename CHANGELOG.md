@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.0.41 — 2026-12-12
+
+- Added TitleBar with responsive RTL/LTR geometry, SelectionCard with accessible action callbacks and stable decorative layouts, and MessagePosition with timed dismissal and animated cleanup.
+- Added Workflow step types with per-type programs, grouped/searchable palettes, response fields, service result models, and conditional routes. Replaced `prop_program` with each step type's `programs`; consumers using the previous API must migrate to `prop_stepTypes`.
+- Added table pagination and configurable selection behavior, and refreshed the consumer catalog, API reference, MCP discovery metadata, and version-matched source snapshots.
+- Aligned utility declaration bundling with the other entry points so Workflow palette CSS does not interrupt package builds.
+- Restored documented Input corners for both directions, removed disposed InputSize DOM, and restored the internal JSON input runtime entry.
+- Excluded hidden schema-upload controls from form performance counts and reduced icon-gallery construction work by rendering static preview cards directly.
+
+- Preserved table row DOM, input focus, and text selection when changing the selected cell; grouped row/column selection updates before `SELECT_COL`.
+- Released replaced table-body computations and used snapshot translation reads for fixed inline icon titles without creating subscriptions.
+- Kept InputPrice calculator structure when only the amount or color changes, with independent cleanup for replaced calculation definitions.
+- Reused Text nodes for direct reactive string/number updates and deferred interaction-state Observable allocation until first access.
+- Added synchronous, opt-in `Framework.Observable.App.batch()` with documented nested batches, derived reads, callback ordering, errors, async boundaries, and disposal.
+- Documented measured rendering results and limitations, and refreshed consumer guides and the version-matched MCP documentation/source snapshot. Interaction-state resource counts decreased; initial construction speed has not improved in the recorded benchmark.
+- Compacted icon bundle whitespace to restore the existing gzip budget without raising its thresholds.
+
 ## 0.0.39 — 2026-12-08
 
 - Added `prop_marginAfterHoverRow` to `componentTableResponsible` (default `false`) to opt into reserving last-cell space for row options on row hover; `componentTableEdit` enables it for its internal responsible table.

@@ -29,6 +29,8 @@ export const Keys = {category: {components: {table: {
                     tableItemBodyStyles:        { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     tableItemBodyHoverStyles:   { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     data:                       { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    pageSize:                   { name: CreateTranslationKey() , description: CreateTranslationKey() },
+                    pageSelected:               { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     valueType:                  { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     valueRow:                   { name: CreateTranslationKey() , description: CreateTranslationKey() },
                     valueCol:                   { name: CreateTranslationKey() , description: CreateTranslationKey() },

@@ -6,7 +6,7 @@ import type {WorkflowProgram, WorkflowProgramContext} from "../../src/framework/
 import {validateWorkflowSchema} from "../../src/framework/module_ui/module_components/lists/componentWorkflow/WorkflowSchema";
 
 function setup(programs: WorkflowProgram[] | null) {
-    const workflow = UiCategory.UI.Contents.Workflow({prop_program: programs});
+    const workflow = UiCategory.UI.Contents.Workflow({prop_stepTypes: stepTypes(programs)});
     document.body.append(workflow.getElement());
     workflow.call_setSchema({nodes: [
         {id: "a", type: "start", title: "Start", x: 0, y: 0, config: [{id: "f", name: "host", label: "Host", type: "text"}], progress: {unknown: {keep: true}, request: {url: "/old"}}},
@@ -25,6 +25,10 @@ function setup(programs: WorkflowProgram[] | null) {
         },
         dispose() {workflow.dispose(); workflow.getElement().remove();},
     };
+}
+
+function stepTypes(programs: WorkflowProgram[] | null) {
+    return ["start", "process", "end"].map((id) => ({id, ...(programs === null ? {} : {programs})}));
 }
 
 describe("Workflow consumer programs", () => {
@@ -94,16 +98,15 @@ describe("Workflow consumer programs", () => {
         try {
             test.open();
             expect(context!.value).toBeNull();
-            test.workflow.set("prop_program", []);
+            test.workflow.set("prop_stepTypes", stepTypes([]));
             expect(cleanup).toHaveBeenCalledOnce();
             expect(document.querySelector('[data-workflow-node-window="settings"]')).toBeNull();
             context!.setValue("stale");
             expect(test.workflow.call_getSchema().nodes[0].progress!.custom).toBeUndefined();
-            test.workflow.set("prop_program", [program, {name: "broken", title: "Broken", render() {throw new Error("failed");}}]);
+            test.workflow.set("prop_stepTypes", stepTypes([program, {name: "broken", title: "Broken", render() {throw new Error("failed");}}]));
             expect(() => test.open()).toThrow("failed");
             expect(cleanup).toHaveBeenCalledTimes(2);
-            test.workflow.set("prop_program", [program, program]);
-            expect(() => test.open()).toThrow("duplicate");
+            expect(() => test.workflow.set("prop_stepTypes", stepTypes([program, program]))).toThrow("duplicate");
         } finally {test.dispose();}
     });
 

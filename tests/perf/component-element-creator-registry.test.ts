@@ -19,6 +19,7 @@ describe("ComponentElementCreator registry loading", () => {
         expect(contentsCategories?.map(({key}) => key)).toEqual([
             "contents",
             "contents/cards",
+            "contents/selectionCards",
             "contents/collapse",
             "contents/windows",
             "contents/table",
@@ -30,6 +31,8 @@ describe("ComponentElementCreator registry loading", () => {
         ]);
         expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_progress_linear")?.categoryPath)
             .toBe("charts/progress");
+        expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_selection_card")?.categoryPath)
+            .toBe("contents/selectionCards");
         expect(COMPONENT_REGISTRY_CATALOG.find(({componentId}) => componentId === "component_input_icon")?.categoryPath)
             .toBe("inputs");
     });

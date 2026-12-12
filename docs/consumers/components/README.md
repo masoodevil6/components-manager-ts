@@ -70,6 +70,7 @@
 | Breadcrumb | Breadcrumb With Arrow | `componentBreadcrumbWithArrow` | [راهنما](./contents/breadcrumb/breadcrumb-with-arrow.md) |
 | Breadcrumb | Breadcrumb Shadow | `componentBreadcrumbShadow` | [راهنما](./contents/breadcrumb/breadcrumb-shadow.md) |
 | Titles | Magnific Title | `componentTitleMagnific` | [راهنما](./contents/titles/title-magnific.md) |
+| Titles | Title Bar | `componentTitleBar` | [راهنما](./contents/titles/title-bar.md) |
 | Page Init | Page Number | `componentPageNumber` | [راهنما](./contents/page-init/page-number.md) |
 | Page Init | Page Data | `componentPageData` | [راهنما](./contents/page-init/page-data.md) |
 | QR Code | QR Code Generator | `componentQrCode` | [راهنما](./contents/qr-code/generator.md) |
@@ -82,6 +83,8 @@
 | Table | Table Responsible | `componentTableResponsible` | [راهنما](./contents/table/table-responsible.md) |
 | Table | Table Edit | `componentTableEdit` | [راهنما](./contents/table/table-edit.md) |
 | Messages | Messages | `componentMessages` | [راهنما](./contents/messages/messages.md) |
+| Messages | Floating Message | `componentMessagePosition` | [راهنما](./contents/message-position.md) |
+| Selection Cards | Selection Card | `componentSelectionCard` | [راهنما](./contents/selection-card.md) |
 | مستقیم زیر Content Components | Border | `componentBorder` | [راهنما](./contents/border/border.md) |
 | مستقیم زیر Content Components | Error Is Empty | `componentErrorIsEmpty` | [راهنما](./contents/error-is-empty/error-is-empty.md) |
 | مستقیم زیر Content Components | Recycler View | `componentRecyclerView` | [راهنما](./contents/recycler-view/recycler-view.md) |

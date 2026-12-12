@@ -66,7 +66,9 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
 
 
     dispose(): void {
+        if (this._DISPOSED) return;
         this._DISPOSED = true;
+        this.getScope().dispose();
         this.disposeStep();
     }
 
@@ -310,6 +312,8 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const prop_order              = data?.["prop_order"]              ?? bind.prop_order;
         const prop_header             = data?.["prop_header"]             ?? bind.prop_header;
         const prop_data               = data?.["prop_data"]               ?? bind.prop_data;
+        const prop_pageSize           = data?.["prop_pageSize"]           ?? bind.prop_pageSize;
+        const prop_pageSelected       = data?.["prop_pageSelected"]       ?? bind.prop_pageSelected;
         const prop_valueType          = data?.["prop_valueType"]          ?? bind.prop_valueType;
         const prop_valueRow           = data?.["prop_valueRow"]           ?? bind.prop_valueRow;
         const prop_valueCol           = data?.["prop_valueCol"]           ?? bind.prop_valueCol;
@@ -326,16 +330,39 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         const prop_size               = data?.["prop_size"]               ?? bind.prop_size;
         const directionRtl            = CoreConfig.Settings.DirectionRtl.observable();
 
+        type SelectableCell = {element: HTMLElement; selected: CoreObservable.App<boolean>};
+        const selectionRows = new Map<number, {element: HTMLElement; cells: Map<number, SelectableCell>}>();
+        let selectedRow: HTMLElement | undefined;
+        let selectedCell: SelectableCell | undefined;
+        // One replaceable scope for the current body; do not accumulate child scopes on the parent.
+        let bodyScope = new CoreObservable.Scope();
+        this.getScope().track(() => {
+            bodyScope.dispose();
+            selectionRows.clear();
+            selectedRow = undefined;
+            selectedCell = undefined;
+        });
+
         const bodyRows = CoreObservable.App.computed(
-            (order, header, tableData, valueType, valueRow, valueCol, valueColBackgroundColor, valueColTextColor, itemBodyClass, itemBodyStyles, itemBodyHoverStyles, hasColNumber, rowOptions, marginAfterHoverRow, rowOptionsColor, rowOptionsItemColor, size, isRtl) => {
+            (order, header, tableData, itemBodyClass, itemBodyStyles, itemBodyHoverStyles, hasColNumber, rowOptions, marginAfterHoverRow, rowOptionsColor, rowOptionsItemColor, size, isRtl, pageSize, pageSelected) => {
+                bodyScope.dispose();
+                bodyScope = new CoreObservable.Scope();
+                selectionRows.clear();
                 if (!header || !Array.isArray(header)) return [];
                 const orderedHeader = this.fn_getOrderedHeader(order, header);
                 if (!tableData || !Array.isArray(tableData)) return [];
                 const rows: any[] = [];
-                for (let bodyIndex = 0; bodyIndex < tableData.length; bodyIndex++) {
+                // Invalid/non-positive sizes retain the unpaged default. Indices stay global.
+                const sizeValue = Math.floor(Number(pageSize));
+                const paged = Number.isFinite(sizeValue) && sizeValue > 0;
+                const pageValue = Math.floor(Number(pageSelected));
+                const page = paged ? Math.min(Math.max(1, Math.ceil(tableData.length / sizeValue)), Math.max(1, Number.isFinite(pageValue) ? pageValue : 1)) : 1;
+                const start = paged ? (page - 1) * sizeValue : 0;
+                const end = paged ? Math.min(tableData.length, start + sizeValue) : tableData.length;
+                for (let bodyIndex = start; bodyIndex < end; bodyIndex++) {
                     const itemBody = tableData[bodyIndex];
-                    const isRowSelected = valueRow === bodyIndex && (valueType === TableSelectedType.ROW || valueType === TableSelectedType.BOTH);
                     const cells: any[] = [];
+                    const selectableCells = new Map<number, SelectableCell>();
                     const isRowHovered = new CoreObservable.App(false);
                     const lastCellHeader = orderedHeader.filter((item) => item && Object.prototype.hasOwnProperty.call(itemBody, item.id)).pop();
                     const optionsWidth = Array.isArray(rowOptions) && rowOptions.length > 0
@@ -354,8 +381,8 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                                                 ...(baseStyles ?? {}),
                                                 ...(isHovered ? (hoverStyles ?? {}) : {}),
                                             }),
-                                            [itemBodyStyles, itemBodyHoverStyles, isRowHovered],
-                                            this.getScope(),
+                                             [itemBodyStyles, itemBodyHoverStyles, isRowHovered],
+                                             bodyScope,
                                         ) as any,
                                     children: [`${bodyIndex + 1}`],
                                 }),
@@ -370,58 +397,87 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                             const rawValue = itemBody[itemHeader.id];
                             const cellValue = typeof rawValue === "object" && rawValue !== null ? rawValue.content : rawValue;
                             const content = cellValue == null ? "" : String(cellValue);
-                            const isColSelected = valueRow === bodyIndex && valueCol === headerIndex && (valueType === TableSelectedType.COL || valueType === TableSelectedType.BOTH);
+                            const isColSelected = new CoreObservable.App(false);
+                            const cellContent = CoreReactive.App.span({
+                                className: ["p-0", "text-center", "cursor-pointer", ...(itemBodyClass || [])],
+                                stylesBind: CoreObservable.App.computed(
+                                    (baseStyles: Record<string, string>, hoverStyles: Record<string, string>, isHovered: boolean, selectedBackgroundColor: string, selectedTextColor: string, selectedSize: UtilConst.Sizes, selected: boolean) => {
+                                        const styles = {...(baseStyles ?? {}), ...(isHovered ? (hoverStyles ?? {}) : {})};
+                                        return {
+                                            display: "block",
+                                            width: "100%",
+                                            cursor: "pointer",
+                                            ...styles,
+                                            // Clear the old selection overlay while preserving base/hover styles.
+                                            backgroundColor: selected && selectedBackgroundColor ? selectedBackgroundColor : (styles.backgroundColor ?? styles["background-color"] ?? ""),
+                                            color: selected && selectedTextColor ? selectedTextColor : (styles.color ?? ""),
+                                            borderRadius: selected ? UtilStyle.Css_BorderRadius(selectedSize) : (styles.borderRadius ?? styles["border-radius"] ?? ""),
+                                            ...(itemHeader === lastCellHeader && marginAfterHoverRow && optionsWidth ? {
+                                                width: isHovered ? `calc(100% - ${optionsWidth})` : "100%",
+                                                marginInlineEnd: isHovered ? optionsWidth : "0",
+                                            } : {}),
+                                        };
+                                    },
+                                    [itemBodyStyles, itemBodyHoverStyles, isRowHovered, prop_valueCol_backgroundColor, prop_valueCol_textColor, prop_size, isColSelected],
+                                    bodyScope,
+                                ) as any,
+                                on: {
+                                    click: (event: Event) => {
+                                        this.fn_onSelectCol(event, itemHeader.id, headerIndex, bodyIndex, content);
+                                    },
+                                },
+                                children: [itemHeader.renderCell ? itemHeader.renderCell(itemBody, bodyIndex) : content],
+                            });
+                            selectableCells.set(headerIndex, {element: cellContent.getElement(), selected: isColSelected});
                             cells.push(CoreReactive.App.part("td", {
                                 className: ["p-0", "text-center"],
-                                children: [
-                                    CoreReactive.App.span({
-                                        className: ["p-0", "text-center", "cursor-pointer", ...(itemBodyClass || []), isColSelected ? "selected_table_col" : ""],
-                                        stylesBind: CoreObservable.App.computed(
-                                            (baseStyles: Record<string, string>, hoverStyles: Record<string, string>, isHovered: boolean, selectedBackgroundColor: string, selectedTextColor: string, selectedSize: UtilConst.Sizes) => ({
-                                                display: "block",
-                                                width: "100%",
-                                                cursor: "pointer",
-                                                ...(baseStyles ?? {}),
-                                                ...(isHovered ? (hoverStyles ?? {}) : {}),
-                                                ...(isColSelected && selectedBackgroundColor ? {backgroundColor: selectedBackgroundColor} : {}),
-                                                ...(isColSelected && selectedTextColor ? {color: selectedTextColor} : {}),
-                                                ...(isColSelected ? {borderRadius: UtilStyle.Css_BorderRadius(selectedSize)} : {}),
-                                                ...(itemHeader === lastCellHeader && marginAfterHoverRow && optionsWidth ? {
-                                                    width: isHovered ? `calc(100% - ${optionsWidth})` : "100%",
-                                                    marginInlineEnd: isHovered ? optionsWidth : "0",
-                                                } : {}),
-                                            }),
-                                            [itemBodyStyles, itemBodyHoverStyles, isRowHovered, valueColBackgroundColor, valueColTextColor, prop_size],
-                                            this.getScope(),
-                                        ) as any,
-                                        on: {
-                                            click: (event: Event) => {
-                                                this.fn_onSelectCol(event, itemHeader.id, headerIndex, bodyIndex, content);
-                                            },
-                                        },
-                                        children: [itemHeader.renderCell ? itemHeader.renderCell(itemBody, bodyIndex) : content],
-                                    }),
-                                ],
+                                children: [cellContent],
                             }));
                         }
                     }
                     if (hasRow) {
                         if (Array.isArray(rowOptions) && rowOptions.length > 0) {
-                            cells.push(this.fn_renderRowOptions(itemBody, bodyIndex, rowOptions, rowOptionsColor, rowOptionsItemColor, size, isRowHovered, isRtl));
+                            cells.push(this.fn_renderRowOptions(itemBody, bodyIndex, rowOptions, rowOptionsColor, rowOptionsItemColor, size, isRowHovered, isRtl, bodyScope));
                         }
-                        rows.push(CoreReactive.App.part("tr", {
-                            className: ["position-relative", isRowSelected ? "selected_table_row" : ""],
+                        const row = CoreReactive.App.part("tr", {
+                            className: ["position-relative"],
                             on: {
                                 mouseenter: () => isRowHovered.set(true),
                                 mouseleave: () => isRowHovered.set(false),
                             },
                             children: cells,
-                        }));
+                        });
+                        rows.push(row);
+                        selectionRows.set(bodyIndex, {element: row.getElement(), cells: selectableCells});
                     }
                 }
                 return rows;
             },
-            [prop_order, prop_header, prop_data, prop_valueType, prop_valueRow, prop_valueCol, prop_valueCol_backgroundColor, prop_valueCol_textColor, prop_tableItemBodyClass, prop_tableItemBodyStyles, prop_tableItemBodyHoverStyles, prop_hasColNumber, prop_rowOptions, prop_marginAfterHoverRow, prop_rowOptionsColor, prop_rowOptionsItemColor, prop_size, directionRtl],
+            [prop_order, prop_header, prop_data, prop_tableItemBodyClass, prop_tableItemBodyStyles, prop_tableItemBodyHoverStyles, prop_hasColNumber, prop_rowOptions, prop_marginAfterHoverRow, prop_rowOptionsColor, prop_rowOptionsItemColor, prop_size, directionRtl, prop_pageSize, prop_pageSelected],
+            this.getScope(),
+        );
+
+        // Selection touches only the old/new row and cell, independent of table size.
+        // Observe bodyRows too so structural changes restore the current selection.
+        CoreObservable.App.computed(
+            (valueType: TableSelectedType, valueRow: number | null, valueCol: number | null) => {
+                const row = valueRow == null ? undefined : selectionRows.get(valueRow);
+                const nextRow = valueType === TableSelectedType.ROW || valueType === TableSelectedType.BOTH ? row?.element : undefined;
+                const nextCell = valueCol != null && (valueType === TableSelectedType.COL || valueType === TableSelectedType.BOTH) ? row?.cells.get(valueCol) : undefined;
+                if (selectedRow !== nextRow) {
+                    selectedRow?.classList.remove("selected_table_row");
+                    nextRow?.classList.add("selected_table_row");
+                    selectedRow = nextRow;
+                }
+                if (selectedCell !== nextCell) {
+                    selectedCell?.element.classList.remove("selected_table_col");
+                    selectedCell?.selected.set(false);
+                    nextCell?.element.classList.add("selected_table_col");
+                    nextCell?.selected.set(true);
+                    selectedCell = nextCell;
+                }
+            },
+            [prop_valueType, prop_valueRow, prop_valueCol, bodyRows],
             this.getScope(),
         );
 
@@ -462,6 +518,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
         size: UtilConst.Sizes,
         isRowHovered: CoreObservable.App<boolean>,
         directionRtl: boolean,
+        scope: CoreObservable.Scope,
     ): CoreReactive.App {
         const panelBackground = UtilStyle.Css_Color(UtilConst.ColorMain.SECONDARY, UtilConst.ColorGrad.GRADE_1);
         const panelColor = rowOptionsColor || UtilStyle.Css_Color(UtilConst.ColorMain.DARK, UtilConst.ColorGrad.GRADE_1);
@@ -488,7 +545,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                 zIndex: "4",
             }),
             [isRowHovered, directionRtl, size],
-            this.getScope(),
+            scope,
         );
         const arrowStyles = CoreObservable.App.computed(
             (hovered: boolean) => ({
@@ -500,7 +557,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                 color: optionColor,
             }),
             [isRowHovered],
-            this.getScope(),
+            scope,
         );
         const optionListStyles = CoreObservable.App.computed(
             (hovered: boolean) => ({
@@ -510,7 +567,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                 width: "max-content",
             }),
             [isRowHovered],
-            this.getScope(),
+            scope,
         );
 
         const optionElements = rowOptions.map((opt) => {
@@ -528,7 +585,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                     transition: "background-color 180ms ease-in-out, color 180ms ease-in-out",
                 }),
                 [isOptionHovered, size],
-                this.getScope(),
+                scope,
             );
             if ("valueKey" in opt) {
                 const value = itemBody?.[opt.valueKey];
@@ -586,7 +643,7 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
                                     {size, primaryColor: optionColor},
                                 ),
                                 [directionRtl, CoreConfig.Settings.Language.observable()],
-                                this.getScope(),
+                                scope,
                             ) as any],
                         }),
                         CoreReactive.App.span({
@@ -605,8 +662,10 @@ export class ComponentTable extends ComponentTableBase<ReturnType<typeof createT
        METHOD: on select col callback
     --------------------------------------------- */
     private fn_onSelectCol(event: Event, key: string, colIndex: number, rowIndex: number, value: string) {
-        this.set("prop_valueRow", rowIndex);
-        this.set("prop_valueCol", colIndex);
+        CoreObservable.App.batch(() => {
+            this.set("prop_valueRow", rowIndex);
+            this.set("prop_valueCol", colIndex);
+        });
         this.executeMethod("SELECT_COL", event, { key, colIndex, rowIndex, value });
     }
 

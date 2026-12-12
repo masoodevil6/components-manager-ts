@@ -1,11 +1,16 @@
 import type {WorkflowSchema} from "../../../module_components/lists/componentWorkflow/WorkflowSchema";
+import {WORKFLOW_ANYWAY_CONDITION} from "../../../module_components/lists/componentWorkflow/WorkflowSchema";
 import type {WorkflowConfig} from "../../../module_components/lists/componentWorkflow/Props";
+import {createOnboardingWorkflowData} from "./OnboardingScenario";
+import {createUserLookupWorkflowData} from "./UserLookupScenario";
 
-export type WorkflowPageData = {title: string; name: string; schema: WorkflowSchema; configs: WorkflowConfig[]; program?: "order"};
+export type WorkflowPageData = {key: string; title: string; name: string; description?: string; guide?: string;
+    schema: WorkflowSchema; configs: WorkflowConfig[]; program?: "order" | "onboarding" | "user_lookup"};
 
 /** Return fresh data so editing a demo never changes the next loaded copy. */
 export function createBasicWorkflowData(): WorkflowPageData {
     return {
+        key: "workflow_demo_basic",
         title: "Request approval",
         name: "request_approval",
         schema: {
@@ -39,8 +44,8 @@ export function createBasicWorkflowData(): WorkflowPageData {
                 {id: "basic-end", type: "end", title: "Request completed", x: 680, y: 200},
             ],
             routes: [
-                {id: "basic-submit-review", source: "basic-start", target: "basic-review"},
-                {id: "basic-review-end", source: "basic-review", target: "basic-end"},
+                {id: "basic-submit-review", source: "basic-start", target: "basic-review", condition: {...WORKFLOW_ANYWAY_CONDITION}},
+                {id: "basic-review-end", source: "basic-review", target: "basic-end", condition: {...WORKFLOW_ANYWAY_CONDITION}},
             ],
         },
         configs: [
@@ -65,6 +70,7 @@ export function createOrderWorkflowData(): WorkflowPageData {
         {id: "order-end", type: "end" as const, title: "تکمیل سفارش", action: "complete_order", endpoint: "/orders/complete", attempts: 1, enabled: false, message: "پردازش سفارش تکمیل شد."},
     ];
     return {
+        key: "workflow_demo_order_processing",
         title: "سناریوی آزمایشی پردازش سفارش",
         name: "demo_order_processing",
         program: "order",
@@ -81,12 +87,15 @@ export function createOrderWorkflowData(): WorkflowPageData {
                     notification: {enabled: stage.enabled, recipient: "customer@example.invalid", message: stage.message},
                 },
             })),
-            routes: stages.slice(1).map((stage, index) => ({id: `order-route-${index + 1}`, source: stages[index].id, target: stage.id})),
+            routes: stages.slice(1).map((stage, index) => ({id: `order-route-${index + 1}`, source: stages[index].id,
+                target: stage.id, condition: {...WORKFLOW_ANYWAY_CONDITION}})),
         },
     };
 }
 
 export const WORKFLOW_PAGE_DATASETS = [
+    {id: "user_lookup", name: "جست‌وجوی کاربر · شرط پاسخ و مسیر در هر حال", create: createUserLookupWorkflowData},
+    {id: "onboarding", name: "فعال‌سازی حساب سازمانی · نوع‌های اختصاصی مراحل", create: createOnboardingWorkflowData},
     {id: "order", name: "پردازش سفارش · تب‌های سفارشی", create: createOrderWorkflowData},
     {id: "basic", name: "basic", create: createBasicWorkflowData},
 ] as const;

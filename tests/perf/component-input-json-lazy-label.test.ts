@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import "./setup";
 import * as ComponentInputJson from "@/ui_components/lists/componentInputJson/runtime";
 
@@ -15,10 +15,7 @@ describe("ComponentInputJson lazy label runtime", () => {
             expect((component as any)._LABEL_RUNTIME_PROMISE).toBeNull();
 
             component.set("prop_labelShow", true);
-            await new Promise<void>((resolve) => setTimeout(resolve, 0));
-            const runtimePromise = (component as any)._LABEL_RUNTIME_PROMISE as Promise<unknown>;
-            expect(runtimePromise).toBeInstanceOf(Promise);
-            await runtimePromise;
+            await vi.waitFor(() => expect((component as any)._LABEL_COMPONENT).not.toBeNull());
 
             expect((component as any)._LABEL_RUNTIME).not.toBeNull();
             expect((component as any)._LABEL_COMPONENT).not.toBeNull();

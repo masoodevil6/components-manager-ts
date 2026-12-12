@@ -4,12 +4,15 @@
 
 مقدار پیش‌فرض فقط وقتی نمایش داده می‌شود که manifest آن را ثبت کرده باشد؛ «ثبت نشده» به معنی undefined یا نبودن مقدار در runtime نیست. این فایل را با `npm run generate:consumer-api` بازسازی کنید.
 
-تعداد کامپوننت‌ها: **91**؛ تعداد آیکون‌ها: **213**.
+تعداد کامپوننت‌ها: **94**؛ تعداد آیکون‌ها: **213**.
 
 ## فهرست کامپوننت‌ها
 
 | کامپوننت | slug | راهنمای استفاده |
 | --- | --- | --- |
+| [componentTitleBar](#title-bar) | `title-bar` | [راهنما](./components/contents/titles/title-bar.md) |
+| [componentSelectionCard](#selection-card) | `selection-card` | [راهنما](./components/contents/selection-card.md) |
+| [componentMessagePosition](#message-position) | `message-position` | [راهنما](./components/contents/message-position.md) |
 | [componentChartMetricGauge](#chart-metric-gauge) | `chart-metric-gauge` | [راهنما](./components/charts/monitor/chart-metric-gauge.md) |
 | [componentChartStatus](#chart-status) | `chart-status` | [راهنما](./components/charts/monitor/chart-status.md) |
 | [componentChartLiner](#chart-liner) | `chart-liner` | [راهنما](./components/charts/charts/chart-liner.md) |
@@ -101,6 +104,122 @@
 | [componentLayoutCreator](#layout-creator) | `layout-creator` | [راهنما](./components/basic/builder/layout-creator.md) |
 | [componentStyles](#styles) | `styles` | [راهنما](./components/pages/menus/styles.md) |
 | [componentPageSetting](#page-setting) | `page-setting` | [راهنما](./components/pages/menus/page-setting.md) |
+
+<a id="title-bar"></a>
+
+## componentTitleBar
+
+شناسه: `component_title_bar`؛ ورودی: `component-manager/lazy/framework`؛ slug: `title-bar`.
+
+مسیرهای تایپ‌شده (با `.load()`):
+
+- `Framework.UI.Category.UI.Contents.TitleBar`
+- `Framework.UI.Category.UI.Contents.Titles.TitleBar`
+
+| Prop | نوع TypeScript / JSON | پیش‌فرض ثبت‌شده |
+| --- | --- | --- |
+| `selector` | `string \| null` | `null` |
+| `append` | `boolean` | `false` |
+| `classList` | `string[]` | `[]` |
+| `styles` | `Record<string, any>` | `{}` |
+| `prop_show` | `boolean` | `true` |
+| `prop_structureClass` | `string[]` | `[]` |
+| `prop_structureStyles` | `Record<string, any>` | `{}` |
+| `prop_workflowChildName` | `string \| null` | `null` |
+| `prop_title` | `string` | `""` |
+| `prop_icon` | `IconDefinition \| null` | `null` |
+| `prop_dir` | `"rtl" \| "ltr" \| null` | `null` |
+| `prop_backgroundColor` | `string` | ثبت نشده |
+| `prop_color` | `string` | ثبت نشده |
+| `prop_iconColor` | `string` | `"currentColor"` |
+| `prop_height` | `string` | `"60px"` |
+| `prop_iconSize` | `string` | `"36px"` |
+| `prop_fontSize` | `string` | `"24px"` |
+| `prop_gap` | `string` | `"16px"` |
+| `prop_paddingInline` | `string` | `"20px"` |
+
+Callback methods: در manifest ثبت نشده.
+
+Events: در manifest ثبت نشده.
+
+Examples: `title_bar_rtl`، `title_bar_ltr`، `title_bar_inherited`.
+
+<a id="selection-card"></a>
+
+## componentSelectionCard
+
+شناسه: `component_selection_card`؛ ورودی: `component-manager/lazy/framework`؛ slug: `selection-card`.
+
+مسیرهای تایپ‌شده (با `.load()`):
+
+- `Framework.UI.Category.UI.Contents.SelectionCard`
+
+| Prop | نوع TypeScript / JSON | پیش‌فرض ثبت‌شده |
+| --- | --- | --- |
+| `selector` | `string \| null` | `null` |
+| `append` | `boolean` | `false` |
+| `classList` | `string[]` | `[]` |
+| `styles` | `Record<string, any>` | `{}` |
+| `prop_show` | `boolean` | `true` |
+| `prop_structureClass` | `string[]` | `[]` |
+| `prop_structureStyles` | `Record<string, any>` | `{}` |
+| `prop_workflowChildName` | `string \| null` | `null` |
+| `prop_title` | `string` | `""` |
+| `prop_description` | `string` | `""` |
+| `prop_buttonTitle` | `string` | `"Select"` |
+| `prop_icon` | `IconDefinition \| null` | `null` |
+| `prop_decorationIcons` | `IconDefinition[]` | `[]` |
+| `prop_color` | `string` | ثبت نشده |
+| `prop_iconColor` | `string` | `"#e000ef"` |
+| `prop_backgroundColor` | `string` | ثبت نشده |
+| `prop_disabled` | `boolean` | `false` |
+| `prop_decorationSeed` | `number \| null` | `null` |
+
+Callback methods: `{"key":"SELECT","callback":"fn_onSelectCard","description":"Called each time the user activates the card.","componentArguments":["TITLE"],"dataArguments":[]}`.
+
+Events: `{"name":"SELECT","callback":"fn_onSelectCard"}`.
+
+Examples: `selection_card_default`.
+
+<a id="message-position"></a>
+
+## componentMessagePosition
+
+شناسه: `component_message_position`؛ ورودی: `component-manager/lazy/framework`؛ slug: `message-position`.
+
+مسیرهای تایپ‌شده (با `.load()`):
+
+- `Framework.UI.Category.UI.Contents.MessagePosition`
+
+| Prop | نوع TypeScript / JSON | پیش‌فرض ثبت‌شده |
+| --- | --- | --- |
+| `selector` | `string \| null` | `null` |
+| `append` | `boolean` | `false` |
+| `classList` | `string[]` | `[]` |
+| `styles` | `Record<string, any>` | `{}` |
+| `prop_show` | `boolean` | `true` |
+| `prop_structureClass` | `string[]` | `[]` |
+| `prop_structureStyles` | `Record<string, any>` | `{}` |
+| `prop_workflowChildName` | `string \| null` | `null` |
+| `prop_type` | `unknown` | ثبت نشده |
+| `prop_backgroundColor` | `unknown` | ثبت نشده |
+| `prop_textColor` | `unknown` | ثبت نشده |
+| `prop_borderColor` | `unknown` | ثبت نشده |
+| `prop_iconColor` | `unknown` | ثبت نشده |
+| `prop_message` | `string` | `""` |
+| `prop_position` | `MessagePosition` | `"bottom"` |
+| `prop_distance` | `string` | `"50px"` |
+| `prop_duration` | `number` | `1500` |
+| `prop_icon` | `MessagePositionIcon` | `null` |
+| `prop_width` | `string` | `"300px"` |
+| `prop_iconWidth` | `string` | `"60px"` |
+| `prop_padding` | `UtilConst.Sizes` | ثبت نشده |
+
+Callback methods: در manifest ثبت نشده.
+
+Events: در manifest ثبت نشده.
+
+Examples: در manifest ثبت نشده.
 
 <a id="chart-metric-gauge"></a>
 
@@ -1554,6 +1673,8 @@ Examples: `window_confirm_default`.
 | `prop_tableItemBodyStyles` | `Record<string, string>` | `{}` |
 | `prop_tableItemBodyHoverStyles` | `Record<string, string>` | `{}` |
 | `prop_data` | `TableDataRow[]` | `[]` |
+| `prop_pageSize` | `number \| null` | `null` |
+| `prop_pageSelected` | `number` | `1` |
 | `prop_valueType` | `TableSelectedType` | `0` |
 | `prop_valueRow` | `number \| null` | `null` |
 | `prop_valueCol` | `number \| null` | `null` |
@@ -3389,18 +3510,21 @@ Examples: `mouse_scroller_default`.
 | `prop_structureClass` | `string[]` | `[]` |
 | `prop_structureStyles` | `Record<string, any>` | `{}` |
 | `prop_workflowChildName` | `string \| null` | `null` |
-| `prop_program` | `WorkflowProgram[] \| null` | `null` |
+| `prop_key` | `string` | `""` |
+| `prop_stepTypes` | `WorkflowStepType[]` | ثبت نشده |
+| `prop_stepGroups` | `WorkflowStepGroup[]` | `[]` |
 | `prop_workflowTitle` | `string` | `""` |
 | `prop_workflowName` | `string` | `""` |
+| `prop_workflowDescription` | `string` | `""` |
 | `prop_configs` | `WorkflowConfig[]` | `[]` |
 | `prop_content` | `SVGElement \| null` | `null` |
 | `prop_borderBackgroundColor_light` | `unknown` | ثبت نشده |
 | `prop_borderBackgroundColor_dark` | `unknown` | ثبت نشده |
 | `prop_sideBarHas` | `boolean` | `true` |
-| `prop_sideBarWidth` | `number` | `150` |
+| `prop_sideBarWidth` | `number` | `240` |
 | `prop_sideBarTopHas` | `boolean` | `true` |
 | `prop_sideBarBottomHas` | `boolean` | `true` |
-| `prop_workflowSelectedShape` | `WorkflowPaletteShape \| null` | `null` |
+| `prop_workflowSelectedShape` | `string \| null` | `null` |
 | `prop_workflowSelectedNode` | `string \| null` | `null` |
 
 Callback methods: `{"key":"CONFIG_CONFIRM","callback":"fn_onConfigConfirm","componentArguments":[],"dataArguments":[]}`، `{"key":"CONFIG_DELETE","callback":"fn_onConfigDelete","componentArguments":[],"dataArguments":[]}`.

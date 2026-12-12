@@ -1,0 +1,20 @@
+    private pr_animateReorderPreview(container: HTMLElement): void {
+        const before = new Map<string, DOMRect>();
+        for (const node of Array.from(container.querySelectorAll<HTMLElement>("[data-order]"))) {
+            const id = node.getAttribute("data-order");
+            if (id != null) before.set(id, node.getBoundingClientRect());
+        }
+        requestAnimationFrame(() => {
+            for (const node of Array.from(container.querySelectorAll<HTMLElement>("[data-order]"))) {
+                const previous = before.get(node.getAttribute("data-order") ?? "");
+                if (!previous) continue;
+                const offsetY = previous.top - node.getBoundingClientRect().top;
+                if (Math.abs(offsetY) < 1) continue;
+                node.style.transition = "none";
+                node.style.transform = `translateY(${offsetY}px)`;
+                node.getBoundingClientRect();
+                node.style.transition = "transform 180ms ease";
+                node.style.transform = "";
+            }
+        });
+    }

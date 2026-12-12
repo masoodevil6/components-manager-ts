@@ -1,7 +1,10 @@
 import {Keys} from "./Keys";
+import {En as SelectionCardEn} from "./keys/components/selectionCard";
+import {En as TitleBarEn} from "./keys/components/titleBar";
 import {En as InputColorSimpleEn} from "./keys/components/inputColorSimple";
 import {En as InputIconEn} from "./keys/components/inputIcon";
 import {En as WorkflowEn} from "./keys/components/workflow";
+import {En as MessagePositionEn} from "./keys/components/messagePosition";
 import {En as TableEditEn} from "./keys/components/tableEdit";
 import {CustomFormValidationMessages} from "./keys/components/customFormValidation";
 import {TranslationKey} from "@/util_brands"
@@ -9,9 +12,12 @@ import {TranslationKey} from "@/util_brands"
 
 export const En =
     new Map<TranslationKey, string>([
+        ...SelectionCardEn,
+        ...TitleBarEn,
         ...InputColorSimpleEn,
         ...InputIconEn,
         ...WorkflowEn,
+        ...MessagePositionEn,
         ...TableEditEn,
 
 
@@ -6082,6 +6088,22 @@ export const En =
         [
             Keys.category.components.table.props.data.description,
             "Table data as an array of objects"
+        ],
+        [
+            Keys.category.components.table.props.pageSize.name,
+            "Page Size"
+        ],
+        [
+            Keys.category.components.table.props.pageSize.description,
+            "Maximum rows per page; null or an invalid size disables pagination"
+        ],
+        [
+            Keys.category.components.table.props.pageSelected.name,
+            "Selected Page"
+        ],
+        [
+            Keys.category.components.table.props.pageSelected.description,
+            "One-based page number; rendering is clamped to available data while row indices remain global"
         ],
         [
             Keys.category.components.table.props.valueType.name,

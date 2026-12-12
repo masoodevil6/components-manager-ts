@@ -1,6 +1,6 @@
 {
   "name": "component-manager",
-  "version": "0.0.39",
+  "version": "0.0.41",
   "description": "A TypeScript UI framework with reactive components, pages, controllers, and consumer registries.",
   "main": "./dist/package/index.mjs",
   "module": "./dist/package/index.mjs",

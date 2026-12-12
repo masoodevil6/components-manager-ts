@@ -99,17 +99,17 @@ npm view "component-manager@$version" --registry=http://localhost:3000/api/packa
 
 پیش از اعلام آماده‌بودن نسخه، این ترتیب را اجرا کنید:
 
-1. `git status --short` را بررسی و تغییرات موردنظر را commit کنید.
-2. `CHANGELOG.md` و شمارهٔ نسخهٔ `package.json` را بررسی کنید.
-3. `npm run verify:packed-consumer` را اجرا کنید.
-4. خروجی `npm pack --dry-run --ignore-scripts` را برای کنترل فایل‌های داخل tarball بررسی کنید.
-5. نسخه را با `npm version patch`، `npm version minor` یا `npm version major` افزایش دهید.
-6. تغییرات نسخه، commit و tag تولیدشده را بازبینی کنید.
-7. `npm publish --registry=<gitea-npm-registry-url>` را اجرا کنید.
+1. `git status --short` را بررسی و تغییرات موردنظر برای انتشار را بازبینی کنید.
+2. نسخهٔ منتشرشده را با `npm view component-manager version --registry=<gitea-npm-registry-url>` بررسی کنید. اگر نسخهٔ محلی قبلاً برای همین release افزایش یافته و هنوز منتشر نشده، آن را دوباره افزایش ندهید؛ در غیر این صورت از `npm version patch --no-git-tag-version` استفاده کنید.
+3. `CHANGELOG.md`، نسخهٔ `package.json` و `package-lock.json` و مثال نصب نسخه‌دار در راهنمای MCP را هماهنگ کنید. سپس `npm run generate:consumer-api` و `node scripts/consumer-docs-manifest.mjs --write` را اجرا کنید.
+4. `npm run verify:packed-consumer` و سپس `npm pack --dry-run --ignore-scripts` را اجرا کنید. بررسی باید روی شمارهٔ نسخهٔ نهایی انجام شود تا snapshot سورس MCP نیز هم‌نسخه باشد.
+5. تغییرات نهایی release و نتایج بررسی‌ها را بازبینی کنید و در صورت استفاده از Git، commit و tag متناظر را بسازید.
+6. بستهٔ بررسی‌شده، شمارهٔ نسخه و registry مقصد را برای تأیید انتشار ارائه کنید.
+7. پس از تأیید انتشار، `npm publish --registry=<gitea-npm-registry-url>` را اجرا کنید.
 8. با `npm view component-manager@<new-version> --registry=<gitea-npm-registry-url>` نسخهٔ منتشرشده را بررسی کنید.
 9. در صورت استفاده از مخزن Git، branch و tag release را به Gitea push کنید.
 
-اگر یکی از بررسی‌های مرحلهٔ ۳ یا ۴ شکست خورد، انتشار را متوقف کنید و علت را اصلاح کنید. تا زمانی که نسخه در registry منتشر نشده، می‌توانید تغییرات همان release را اصلاح کنید؛ پس از انتشار، برای اصلاحات بعدی شمارهٔ نسخهٔ جدید بسازید.
+اگر یکی از بررسی‌های مرحلهٔ ۴ شکست خورد، انتشار را متوقف کنید و علت را اصلاح کنید. تا زمانی که نسخه در registry منتشر نشده، می‌توانید تغییرات همان release را اصلاح کنید؛ پس از انتشار، برای اصلاحات بعدی شمارهٔ نسخهٔ جدید بسازید.
 
 ## نصب در پروژهٔ مصرف‌کننده
 

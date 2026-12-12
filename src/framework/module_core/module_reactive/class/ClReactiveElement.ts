@@ -10,6 +10,7 @@ import {
 } from "../../module_components/tools/workflow/ComponentWorkflowComposition";
 ///------------------------------
 import {EnElementNamespace} from "../enums/EnElementNamespace";
+import {ClKeyedChildren, type KeyedChildrenOptions, type KeyedChildrenSource} from "./ClKeyedChildren";
 
 type ClassValue = string | string[];
 type StyleMap = Record<string, string>;
@@ -64,10 +65,42 @@ export class ClReactiveElement {
     private _children: any[] = [];
     private _hoverHandlers: Record<string, any> = {};
     private _bindings: (() => void)[] = [];
+    private _hoverState?: CoreObservable.App<boolean>;
+    private _focusState?: CoreObservable.App<boolean>;
+    private _activeState?: CoreObservable.App<boolean>;
+    // Track events before the first Observable read, including reads inside user callbacks.
+    private _hoverValue = false;
+    private _focusValue = false;
+    private _activeValue = false;
 
-    hover:  CoreObservable.App<boolean>;
-    focus:  CoreObservable.App<boolean>;
-    active: CoreObservable.App<boolean>;
+    get hover(): CoreObservable.App<boolean> {
+        return this._hoverState ??= new CoreObservable.App(this._hoverValue);
+    }
+
+    set hover(value: CoreObservable.App<boolean>) { this._hoverState = value; }
+
+    get focus(): CoreObservable.App<boolean> {
+        return this._focusState ??= new CoreObservable.App(this._focusValue);
+    }
+
+    set focus(value: CoreObservable.App<boolean>) { this._focusState = value; }
+
+    get active(): CoreObservable.App<boolean> {
+        return this._activeState ??= new CoreObservable.App(this._activeValue);
+    }
+
+    set active(value: CoreObservable.App<boolean>) { this._activeState = value; }
+
+    private _trackInteraction(state: "hover" | "focus" | "active", events: string[], capture = false) {
+        const valueKey = `_${state}Value` as "_hoverValue" | "_focusValue" | "_activeValue";
+        const observableKey = `_${state}State` as "_hoverState" | "_focusState" | "_activeState";
+        const handler = (event: Event) => {
+            const value = event.type === events[0];
+            this[valueKey] = value;
+            this[observableKey]?.set(value);
+        };
+        events.forEach(event => this.element.addEventListener(event, handler, capture));
+    }
 
     constructor(
         tagName: string,
@@ -90,21 +123,12 @@ export class ClReactiveElement {
             this.element = document.createElement(this.tagName);
         }
 
-        this.hover = new CoreObservable.App(false);
-        this.element.addEventListener("mouseenter", () => this.hover.set(true));
-        this.element.addEventListener("mouseleave", () => this.hover.set(false));
-
-        this.focus = new CoreObservable.App(false);
-        // Focus listeners make SVG shapes implicitly focusable in Chromium.
+        this._trackInteraction("hover", ["mouseenter", "mouseleave"]);
+        // Preserve capture order and avoid implicitly focusable SVG shapes.
         if (this.element.namespaceURI !== "http://www.w3.org/2000/svg") {
-            this.element.addEventListener("focus", () => this.focus.set(true), true);
-            this.element.addEventListener("blur", () => this.focus.set(false), true);
+            this._trackInteraction("focus", ["focus", "blur"], true);
         }
-
-        this.active = new CoreObservable.App(false);
-        this.element.addEventListener("mousedown", () => this.active.set(true));
-        this.element.addEventListener("mouseup", () => this.active.set(false));
-        this.element.addEventListener("mouseleave", () => this.active.set(false));
+        this._trackInteraction("active", ["mousedown", "mouseup", "mouseleave"]);
 
         // Phase 7 (بخش ۳.۱ ب پلن): ثبت emit handler این المان در CoreEvents
         // bind(this) → this در emit به این ClReactiveElement instance اشاره می‌کند
@@ -399,6 +423,11 @@ export class ClReactiveElement {
                 return;
             }
 
+            if (child?.__isKeyedChildren === true && typeof child.mount === "function") {
+                child.mount(this.element, withWorkflowComposition, attachEmbeddedWorkflowComponents);
+                return;
+            }
+
             if (typeof child?.getComponentWorkflow === "function") {
                 append(renderWorkflowComponent(child));
                 return;
@@ -411,7 +440,20 @@ export class ClReactiveElement {
                 this.element.appendChild(start);
                 this.element.appendChild(end);
 
+                let textNode: Text | null = null;
                 const render = (value: any) => {
+                    const isSimpleText = typeof value === "number" || (
+                        typeof value === "string" && (
+                            this.tagName === "text" || !value.trim().startsWith("<")
+                        )
+                    );
+                    // Reuse only a direct text result still occupying this entire range.
+                    if (isSimpleText && textNode && start.nextSibling === textNode && textNode.nextSibling === end) {
+                        textNode.nodeValue = String(value);
+                        return;
+                    }
+                    textNode = null;
+
                     // پاک کردن فقط محدوده خود observable
                     let node = start.nextSibling;
                     while (node && node !== end) {
@@ -461,6 +503,7 @@ export class ClReactiveElement {
                     };
 
                     insert(value);
+                    if (isSimpleText) textNode = start.nextSibling as Text;
                 };
 
                 render(child.get());
@@ -699,6 +742,14 @@ export class ClReactiveElement {
 
     static create(tagName: string, options?: Options) {
         return new ClReactiveElement(tagName, options);
+    }
+
+    static keyed<T, K extends string | number>(
+        source: KeyedChildrenSource<T>,
+        options: KeyedChildrenOptions<T, K>,
+        scope: CoreObservable.Scope,
+    ): ClKeyedChildren<T, K> {
+        return new ClKeyedChildren(source, options, scope);
     }
 
     static component(componentName: string ,o?: Options) { return new ClReactiveElement(`component-${componentName}`, o) }

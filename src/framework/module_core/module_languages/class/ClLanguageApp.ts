@@ -600,16 +600,7 @@ export class ClLanguageApp {
     ): CoreObservable.App<string> {
 
         return CoreObservable.App.computed(
-                (lang: TLanguageDefinition) => {
-                    const text = this._getTranslation(lang?.code, key)
-                        ?? this._getTranslation(this._fallback?.code, key)
-                        ?? "";
-
-                    return this._template(
-                        text,
-                        params
-                    );
-                },
+                (lang: TLanguageDefinition) => this._translateText(lang, key, params),
                 [
                     CoreConfig.App.state(CoreConfig.States.Language).observable(),
                     this._directoryRevision,
@@ -622,7 +613,22 @@ export class ClLanguageApp {
         key: UtilBrands.TranslationKey,
         params: Record<string, unknown> = {}
     ): string {
-        return this.translate(key, params).get();
+        return this._translateText(
+            CoreConfig.App.state(CoreConfig.States.Language).observable().get(),
+            key,
+            params,
+        );
+    }
+
+    private static _translateText(
+        language: TLanguageDefinition,
+        key: UtilBrands.TranslationKey,
+        params: Record<string, unknown>,
+    ): string {
+        const text = this._getTranslation(language?.code, key)
+            ?? this._getTranslation(this._fallback?.code, key)
+            ?? "";
+        return this._template(text, params);
     }
 
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 import "@/framework";
 import "@/ui_components/lists";
 import * as UiCategory from "@/ui_categories";
@@ -19,12 +19,13 @@ describe("ComponentTooltip hover", () => {
         const position = selector.querySelector('[data-part-name="part-selector-position"]') as HTMLElement;
         expect(icon).not.toBeNull();
         expect(position).not.toBeNull();
-        expect(position.querySelector(".d-none")).not.toBeNull();
+        expect(position.querySelector("component-border")).toBeNull();
 
         position.dispatchEvent(new MouseEvent("mouseover", {bubbles: true}));
-        expect(position.querySelector(".d-none")).not.toBeNull();
+        expect(position.querySelector("component-border")).toBeNull();
 
         icon?.dispatchEvent(new MouseEvent("mouseover", {bubbles: true}));
+        await vi.waitFor(() => expect(document.body.querySelector("component-border")).not.toBeNull());
         expect(position.querySelector(".d-none")).toBeNull();
 
         icon?.dispatchEvent(new MouseEvent("mouseout", {bubbles: true, relatedTarget: document.body}));

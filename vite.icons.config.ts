@@ -2,6 +2,7 @@ import {defineConfig, mergeConfig} from "vite";
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {gzipSync} from "node:zlib";
+import {transform} from "esbuild";
 import {iconEntries} from "./scripts/icon-entries.mjs";
 import baseConfig from "./vite.config";
 
@@ -21,6 +22,13 @@ export default mergeConfig(baseConfig, defineConfig({
         rollupOptions: {output: {chunkFileNames: "chunks/[name]-[hash].mjs"}},
     },
     plugins: [{
+        name: "component-manager-icon-whitespace",
+        async renderChunk(code) {
+            // Vite library mode retains whitespace; compact it without changing names or expressions.
+            const result = await transform(code, {minifyWhitespace: true, format: "esm", target: "es2020"});
+            return {code: result.code, map: null};
+        },
+    }, {
         name: "component-manager-lazy-icon-manifest",
         generateBundle(_options, bundle) {
             const facade = bundle["lazy.mjs"];

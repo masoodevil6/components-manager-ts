@@ -198,23 +198,32 @@ export class ComponentInputPrice extends ComponentInputPriceBase<ReturnType<type
         const bind = this._COMPONENT_PROPS_BIND;
         const calculator = data?.prop_calculator ?? bind.prop_calculator;
         const color = data?.prop_calculatorColor ?? bind.prop_calculatorColor;
-        return CoreObservable.App.conditionWhen([calculator, color, this._NUMERIC_VALUE], (items: CalculatorItem[] | null, textColor: string | null, amount: number | null) =>
+        let calculatorScope = new CoreObservable.Scope();
+        this.getScope().track(() => calculatorScope.dispose());
+        const resetScope = () => {
+            calculatorScope.dispose();
+            calculatorScope = new CoreObservable.Scope();
+        };
+        return CoreObservable.App.conditionWhen([calculator], (items: CalculatorItem[] | null) =>
             Array.isArray(items) && items.length > 0, () => {
+            resetScope();
             const items = calculator.get() as CalculatorItem[];
-            const textColor = color.get() as string | null;
-            const amount = this._NUMERIC_VALUE.get() ?? 0;
+            const textColor = color.map((value: string | null) => value ?? "", calculatorScope);
             return CoreReactive.App.section({attrs: {...attrs}, className: ["d-block", "w-100"], children: items.map((item) => {
-                const result = (item.coefficient ?? 1) * amount;
+                const result = this._NUMERIC_VALUE.map(
+                    (amount) => formatPrice((item.coefficient ?? 1) * (amount ?? 0)),
+                    calculatorScope,
+                );
                 return CoreReactive.App.section({className: ["d-flex", "align-items-center"], styles: {
                     lineHeight: UtilStyle.Css_Height(CoreConfig.Settings.SizeName.get()),
                     fontSize: UtilStyle.Css_FontSize(CoreConfig.Settings.SizeName.get()),
                 }, children: [
                     `${item.title ?? ""}: `,
-                    CoreReactive.App.b({attrs: {"data-calc-name": item.name}, styles: {color: textColor ?? ""}, children: [formatPrice(result)]}),
+                    CoreReactive.App.b({attrs: {"data-calc-name": item.name}, stylesBind: {color: textColor}, children: [result]}),
                     CoreReactive.App.b({children: [item.extension ?? ""]}),
                 ]});
             })});
-        }, () => null, this.getScope()) as any;
+        }, () => { resetScope(); return null; }, this.getScope()) as any;
     }
 
     private renderInformation(attrs: PartAttrDefault, data: Record<string, CoreObservable.App<any>>): CoreReactive.App {

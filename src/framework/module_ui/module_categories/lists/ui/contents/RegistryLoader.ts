@@ -1,5 +1,6 @@
 import type {TCategoryComponentDefinition} from "@/ui_categories";
 import {Keys} from "../../../languages";
+import {Keys as SelectionCardKeys} from "../../../languages/keys/components/selectionCard";
 
 type DefinitionModule = {Definition: TCategoryComponentDefinition};
 type DirectComponentModule = Record<string, any>;
@@ -14,6 +15,12 @@ const ROOT_DEFINITION: TCategoryComponentDefinition = {
             id: "cards",
             name: Keys.category.components.contents.cards.name,
             description: Keys.category.components.contents.cards.description,
+            components: [],
+        },
+        {
+            id: "selectionCards",
+            name: SelectionCardKeys.categoryName,
+            description: SelectionCardKeys.categoryDescription,
             components: [],
         },
         {
@@ -69,6 +76,7 @@ const ROOT_DEFINITION: TCategoryComponentDefinition = {
 
 const GROUP_LOADERS: Record<string, () => Promise<DefinitionModule>> = {
     cards: () => import("./groups/cards/Definition"),
+    selectionCards: () => import("./groups/selectionCards/Definition"),
     collapse: () => import("./groups/collapse/Definition"),
     windows: () => import("./groups/windows/Definition"),
     table: () => import("./groups/table/Definition"),

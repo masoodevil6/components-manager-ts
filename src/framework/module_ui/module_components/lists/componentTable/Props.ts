@@ -232,6 +232,20 @@ export const Props = {
         description:  Keys.category.components.table.props.data.description,
     }),
 
+    prop_pageSize: Define_ComponentProp<number | null>({
+        prop:         "prop_pageSize",
+        default:      null,
+        name:         Keys.category.components.table.props.pageSize.name,
+        description:  Keys.category.components.table.props.pageSize.description,
+    }),
+
+    prop_pageSelected: Define_ComponentProp<number>({
+        prop:         "prop_pageSelected",
+        default:      1,
+        name:         Keys.category.components.table.props.pageSelected.name,
+        description:  Keys.category.components.table.props.pageSelected.description,
+    }),
+
     prop_valueType: Define_ComponentProp<TableSelectedType>({
         prop:         "prop_valueType",
         default:      TableSelectedType.NONE,

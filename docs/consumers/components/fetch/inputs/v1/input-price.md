@@ -96,6 +96,8 @@ const price = createPrice({prop_labelTitle: "Price", prop_value: "1250", prop_ca
 document.querySelector<HTMLElement>("#app")!.append(price.getElement());
 ```
 
+با ثابت‌بودن `prop_calculator`، تغییر مبلغ یا `prop_calculatorColor` ساختار محاسبه‌گر را بازسازی نمی‌کند؛ متن نتیجه و رنگ روی المان‌های موجود به‌روز می‌شوند. جایگزینی تعریف محاسبات، تغییر ضریب/عنوان/extension یا خالی‌شدن لیست همچنان ساختار را عوض می‌کند و scope محاسبات قبلی را آزاد می‌کند. `dispose()` نیز این scope را آزاد می‌کند. رفتار عمومی شرط‌های Observable تغییر نکرده است؛ برای این کامپوننت هنوز زمان قبل/بعد مرورگر اندازه‌گیری نشده است.
+
 ### Add button (`input_price_add_button`)
 
 ```ts

@@ -1,13 +1,14 @@
 import * as CoreReactive from "@/core_reactive";
 import {ComponentInput} from "../../../module_components/lists/componentInput/ComponentInput";
 import {ComponentInputCheckBox} from "../../../module_components/lists/componentInputCheckBox/ComponentInputCheckBox";
+import {InputSimpleTypes} from "../../../module_components/lists/componentInputSimple/Props";
 import type {WorkflowProgram, WorkflowProgramContext, WorkflowProgramEditor} from "../../../module_components/lists/componentWorkflow/Program";
 import type {WorkflowSettingValue} from "../../../module_components/lists/componentWorkflow/WorkflowSchema";
 
 type Field = {name: string; title: string; type?: "number" | "boolean"; required?: boolean; min?: number};
 type Group = {title: string; description: string; fields: Field[]};
 
-function renderSettings(context: WorkflowProgramContext, groups: Group[]): WorkflowProgramEditor {
+export function renderSettings(context: WorkflowProgramContext, groups: Group[]): WorkflowProgramEditor {
     const values: Record<string, WorkflowSettingValue> = context.value && typeof context.value === "object" && !Array.isArray(context.value)
         ? {...context.value} : {};
     const components: Array<ComponentInput | ComponentInputCheckBox> = [];
@@ -27,7 +28,7 @@ function renderSettings(context: WorkflowProgramContext, groups: Group[]): Workf
                     })
                     : new ComponentInput({
                         prop_value: String(values[field.name] ?? ""), prop_title: field.title, prop_labelTitle: field.title,
-                        prop_type: field.type === "number" ? "number" : "text",
+                        prop_type: field.type === "number" ? InputSimpleTypes.NUMBER : InputSimpleTypes.STRING,
                     }, {
                         INPUT_CHANGE: (_event, _data, args) => update(args.VALUE ?? ""),
                     });

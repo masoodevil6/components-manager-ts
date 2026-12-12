@@ -16,7 +16,7 @@
 نسخهٔ دارای MCP را در پروژه نصب کنید. آدرس registry و نسخه را مطابق تنظیمات پروژهٔ خود جایگزین کنید:
 
 ```powershell
-npm install --save-dev component-manager@0.0.37 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
+npm install --save-dev component-manager@0.0.41 --registry=http://localhost:3000/api/packages/masoodevil6/npm/
 ```
 
 برای یک registry خصوصی، احراز هویت npm را در تنظیمات کاربر یا CI انجام دهید؛ token را داخل فایل config پروژه یا کد منبع ثبت نکنید.
@@ -73,6 +73,16 @@ MCP همچنین resourceهای راهنماها را با URIهای ثابت `c
 برای تنظیمات و فرم اجرای گردش‌کار، `search_consumer_docs` را با `query: "prop_configs CONFIG_CONFIRM"` و `kind: "component-guide"` اجرا کنید. راهنمای Workflow قرارداد پیکربندی‌ها، callbackها و انتقال config انتخاب‌شده به فرم `render` را توضیح می‌دهد. برای بررسی پیاده‌سازی همان نسخه، `search_sources` را با `query: "componentWorkflow"` و `category: "components"` فراخوانی کنید و فایل موردنظر را با `read_source` بخوانید.
 
 برای مشاهدهٔ تمام موارد موجود، resourceهای `component-manager://discovery/components` و `component-manager://discovery/icons` را بخوانید. مرجع خوانای همهٔ propها، مسیرها، callbackها و مثال‌های ثبت‌شده نیز در `component-manager://consumer-docs/consumer.api-reference` و [مرجع کامل API](../api-reference.md) در دسترس است. helper methodهای نمونه و توضیح رفتار در راهنمای اختصاصی هر کامپوننت آمده‌اند. پس از نصب نسخهٔ تازه، MCP host را دوباره متصل کنید تا server و فهرست‌ها از همان نسخه بارگذاری شوند.
+
+## کشف راهنماهای عملکرد رندر
+
+برای قرارداد API، `search_consumer_docs` را با `query: "Observable.App.batch"` اجرا کنید و راهنمای reactivity را بخوانید. برای دامنه و زمان‌های سنجیده‌شده از `query: "render performance"` یا resource `component-manager://consumer-docs/consumer.render-performance` استفاده کنید. تغییرات جدول و محاسبه‌گر قیمت نیز در راهنماهای اختصاصی آن‌ها و snapshot سورس همان نسخه قابل بررسی‌اند. این سنجش‌ها تضمین سرعت برنامهٔ مصرف‌کننده نیستند.
+
+## کشف قابلیت‌های جدید نسخهٔ 0.0.41
+
+برای کامپوننت‌های تازه، نام‌های `componentTitleBar`، `componentSelectionCard` و `componentMessagePosition` را با `search_components` جست‌وجو کنید و قرارداد ورودی‌ها را با `get_component` بخوانید. راهنماهای اختصاصی آن‌ها با همین نام‌ها در `search_consumer_docs` پیدا می‌شوند.
+
+برای گروه‌بندی و جست‌وجوی مراحل Workflow از `query: "prop_stepGroups prop_stepTypes"` و برای مدل نتیجه‌ها و مسیرهای شرطی از `query: "WorkflowCondition"` با `kind: "component-guide"` استفاده کنید. API قبلی `prop_program` با `programs` هر عضو `prop_stepTypes` جایگزین شده است؛ نمونه‌های مهاجرت در راهنمای Workflow آمده‌اند. برای صفحه‌بندی جدول نیز `query: "prop_pageSize"` را جست‌وجو کنید.
 
 ## حریم دسترسی
 

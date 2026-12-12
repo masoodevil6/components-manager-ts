@@ -355,14 +355,22 @@ export class ComponentDraggableOrdersY extends ComponentDraggableOrdersYBase<Ret
             if (id != null) before.set(id, node.getBoundingClientRect());
         }
         requestAnimationFrame(() => {
+            // Read every final position before writing any inverse transform.
+            const changes: {node: HTMLElement; offsetY: number}[] = [];
             for (const node of Array.from(container.querySelectorAll<HTMLElement>("[data-order]"))) {
                 const previous = before.get(node.getAttribute("data-order") ?? "");
                 if (!previous) continue;
                 const offsetY = previous.top - node.getBoundingClientRect().top;
                 if (Math.abs(offsetY) < 1) continue;
+                changes.push({node, offsetY});
+            }
+            for (const {node, offsetY} of changes) {
                 node.style.transition = "none";
                 node.style.transform = `translateY(${offsetY}px)`;
-                node.getBoundingClientRect();
+            }
+            // One shared flush commits all inverse transforms before playing FLIP.
+            if (changes.length) container.getBoundingClientRect();
+            for (const {node} of changes) {
                 node.style.transition = "transform 180ms ease";
                 node.style.transform = "";
             }

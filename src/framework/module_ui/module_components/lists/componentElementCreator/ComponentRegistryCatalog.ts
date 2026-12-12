@@ -5,6 +5,9 @@ type ComponentCatalogSlug = string;
 type ComponentCatalogLoader = () => Promise<Function>;
 
 const componentLoaders: Record<ComponentCatalogSlug, ComponentCatalogLoader> = {
+    "title-bar": () => Promise.all([import("../componentTitleBar/ComponentTitleBar"), import("../componentTitleBar/Definition")]).then(([componentModule, definitionModule]) => MtCreateComponentFactory(definitionModule.Definition, componentModule["ComponentTitleBar"])),
+    "selection-card": () => Promise.all([import("../componentSelectionCard/ComponentSelectionCard"), import("../componentSelectionCard/Definition")]).then(([componentModule, definitionModule]) => MtCreateComponentFactory(definitionModule.Definition, componentModule["ComponentSelectionCard"])),
+    "message-position": () => Promise.all([import("../componentMessagePosition/ComponentMessagePosition"), import("../componentMessagePosition/Definition")]).then(([componentModule, definitionModule]) => MtCreateComponentFactory(definitionModule.Definition, componentModule["ComponentMessagePosition"])),
     "chart-metric-gauge": () => Promise.all([import("../componentChartMetricGauge/ComponentChartMetricGauge"), import("../componentChartMetricGauge/Definition")]).then(([componentModule, definitionModule]) => MtCreateComponentFactory(definitionModule.Definition, componentModule["ComponentChartMetricGauge"])),
     "chart-status": () => Promise.all([import("../componentChartStatus/ComponentChartStatus"), import("../componentChartStatus/Definition")]).then(([componentModule, definitionModule]) => MtCreateComponentFactory(definitionModule.Definition, componentModule["ComponentChartStatus"])),
     "chart-liner": () => Promise.all([import("../componentChartLiner/ComponentChartLiner"), import("../componentChartLiner/Definition")]).then(([componentModule, definitionModule]) => MtCreateComponentFactory(definitionModule.Definition, componentModule["ComponentChartLiner"])),

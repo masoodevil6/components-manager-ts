@@ -1,7 +1,10 @@
 import {Keys} from "./Keys"
+import {Fa as SelectionCardFa} from "./keys/components/selectionCard";
+import {Fa as TitleBarFa} from "./keys/components/titleBar";
 import {Fa as InputColorSimpleFa} from "./keys/components/inputColorSimple";
 import {Fa as InputIconFa} from "./keys/components/inputIcon";
 import {Fa as WorkflowFa} from "./keys/components/workflow";
+import {Fa as MessagePositionFa} from "./keys/components/messagePosition";
 import {Fa as TableEditFa} from "./keys/components/tableEdit";
 import {CustomFormValidationMessages} from "./keys/components/customFormValidation";
 import {TranslationKey} from "@/util_brands"
@@ -9,9 +12,12 @@ import {TranslationKey} from "@/util_brands"
 
 export const Fa =
     new Map<TranslationKey, string>([
+        ...SelectionCardFa,
+        ...TitleBarFa,
         ...InputColorSimpleFa,
         ...InputIconFa,
         ...WorkflowFa,
+        ...MessagePositionFa,
         ...TableEditFa,
 
 
@@ -6056,6 +6062,22 @@ export const Fa =
         [
             Keys.category.components.table.props.data.description,
             "داده‌های جدول به‌صورت آرایه‌ای از آبجکت‌ها"
+        ],
+        [
+            Keys.category.components.table.props.pageSize.name,
+            "تعداد ردیف در صفحه"
+        ],
+        [
+            Keys.category.components.table.props.pageSize.description,
+            "حداکثر ردیف هر صفحه؛ مقدار null یا اندازهٔ نامعتبر صفحه‌بندی را غیرفعال می‌کند"
+        ],
+        [
+            Keys.category.components.table.props.pageSelected.name,
+            "صفحهٔ انتخاب‌شده"
+        ],
+        [
+            Keys.category.components.table.props.pageSelected.description,
+            "شمارهٔ صفحه از یک؛ نمایش به محدودهٔ داده محدود می‌شود و شمارهٔ ردیف‌ها سراسری می‌ماند"
         ],
         [
             Keys.category.components.table.props.valueType.name,

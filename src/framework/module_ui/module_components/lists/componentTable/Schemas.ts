@@ -71,6 +71,8 @@ export const Schemas = {
             Props.prop_order,
             Props.prop_header,
             Props.prop_data,
+            Props.prop_pageSize,
+            Props.prop_pageSelected,
             Props.prop_valueType,
             Props.prop_valueRow,
             Props.prop_valueCol,

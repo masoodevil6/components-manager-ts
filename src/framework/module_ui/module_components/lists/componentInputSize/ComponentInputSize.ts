@@ -62,6 +62,7 @@ export class ComponentInputSize extends ComponentInputSizeBase<ReturnType<typeof
         this._VALIDATOR = null;
         this.getScope().dispose();
         this.disposeStep();
+        this.getReactiveElement().remove();
     }
 
     override renderContentComponent(attrsDefault: PartAttrDefault, _data: Record<string, CoreObservable.App<any>>, _extra?: any): CoreReactive.App {

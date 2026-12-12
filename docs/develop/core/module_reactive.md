@@ -13,11 +13,17 @@
 | `static create(tag, options)` | ساخت یک المان جدید با تنظیمات اولیه. |
 | `static div()`, `static button()` ... | متدهای کمکی برای ساخت سریع انواع تگ‌های HTML. |
 | `static part(el, o)` | ایجاد یک بخش (Section) مخصوص برای مدیریت رندرینگ جزئی. |
+| `static keyed(source, {key, create}, scope)` | محدودهٔ اختیاری لیست با حفظ نود بر اساس key، Observable آیتم/index و scope مستقل هر آیتم. |
 | `on(event, handler)` | اضافه کردن یک شنیده (Listener) به المان با قابلیت مدیریت وضعیت (مانند disabled). |
 | `off(event, handler)` | حذف شنیده از المان. |
 | `getElement()` | بازگرداندن شیء اصلی `HTMLElement`. |
-| `remove()` | حذف کامل المان از DOM و پاکسازی حافظه. |
+| `remove()` | جداکردن المان از DOM؛ subscriptionها و scopeهای سفارشی باید جداگانه آزاد شوند. |
 | `focusFn() / blurFn()` | مدیریت تمرکز (Focus) روی المان به صورت زنجیره‌ای. |
+| `hover / focus / active` | وضعیت Observable تعامل؛ هر وضعیت هنگام اولین دسترسی ساخته می‌شود. |
+
+وضعیت‌های تعامل با اولین دسترسی هویت ثابت می‌گیرند و رویدادهای قبلی را نیز منعکس می‌کنند؛ برای مثال، اولین خواندن `hover.get()` داخل callback ورود ماوس مقدار `true` دارد. انتساب یک Observable دیگر به این ویژگی‌ها همچنان پشتیبانی می‌شود. listenerها هنگام ساخت المان و پیش از callbackهای مصرف‌کننده ثبت می‌شوند؛ focus و blur برای HTML در مرحلهٔ capture هستند و برای SVG ثبت نمی‌شوند. این مسیر تعداد listenerها را تغییر نمی‌دهد، ولی handler ورود و خروج هر وضعیت مشترک است و المان صرفاً نمایشی Observable وضعیت نمی‌سازد.
+
+`keyed` فقط به‌صورت descriptor مستقیم در children یا آرایهٔ ثابت پذیرفته می‌شود و خروجی factory یک Element تازه و detached است. کلید یکتای string/finite number پیش از commit اعتبارسنجی می‌شود؛ کلید ثابت نود را حفظ، مقدار آیتم و index را به‌روز و کلید حذف‌شده scope مستقل را dispose می‌کند. یک cleanup در scope مالک کل محدوده را آزاد می‌کند؛ scopeهای آیتم در children والد انباشته نمی‌شوند. مالکیت منابع سفارشی و dispose کامپوننت‌ها باید با `itemScope.track` ثبت شود. factoryهای دیرهنگام همان workflow composition زمان mount را دریافت می‌کنند. قرارداد کامل خطا، فوکوس، دامنه و نمونه در [راهنمای مصرف‌کننده](../../consumers/reactivity/README.md#لیست-با-کلید-ثابت) آمده است.
 
 ---
 

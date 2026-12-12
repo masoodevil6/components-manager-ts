@@ -69,7 +69,7 @@ const createScenario = (id: string, title: string, mode: CustomFormMode, operati
                     },
                     runAfterReady() {
                         if (operation !== "input-change") return;
-                        const controls = element.querySelectorAll<HTMLInputElement>("input:not([type='hidden'])");
+                        const controls = element.querySelectorAll<HTMLInputElement>("input:not([type='hidden']):not([type='submit']):not([type='button'])");
                         const input = controls[controls.length - 1];
                         if (!input) throw new Error("The form has no editable input.");
                         input.value = "Updated value";
@@ -94,13 +94,13 @@ const createScenario = (id: string, title: string, mode: CustomFormMode, operati
                             .filter((promise: unknown): promise is Promise<unknown> => Boolean(promise)));
                     },
                     validate() {
-                        const controls = element.querySelectorAll("input:not([type='hidden'])");
+                        const controls = element.querySelectorAll("input:not([type='hidden']):not([type='submit']):not([type='button'])");
                         if (controls.length < size) throw new Error(`Expected at least ${size} form controls, found ${controls.length}.`);
                         if (operation === "input-change" && valueChanges < 1) throw new Error("The input change did not reach the CustomForm callback.");
                         if (operation === "edit-to-run" && element.querySelector('[data-mode="EDIT"]')) throw new Error("The form remained in edit mode.");
                         if (expectedMode === CustomFormMode.RUN && !element.querySelector("form")) throw new Error("The run-mode form was not rendered.");
                     },
-                    countVisibleNodes() { return element.querySelectorAll("input:not([type='hidden']), textarea, select").length; },
+                    countVisibleNodes() { return element.querySelectorAll("input:not([type='hidden']):not([type='submit']):not([type='button']):not([hidden]), textarea:not([hidden]), select:not([hidden])").length; },
                     dispose() { form.dispose(); },
                 };
             },
